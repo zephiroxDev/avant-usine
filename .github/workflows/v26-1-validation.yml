@@ -1,4 +1,5 @@
 name: V26.1 — validation Windows
+# Déclenchée par un envoi sur release/v26-1.
 # Déclenchée par un envoi sur release/v26-1 (gh absent du PC : pas de lancement manuel).
 run-name: V26.1 — compilation de l’appli Windows 0.12.0
 on:
