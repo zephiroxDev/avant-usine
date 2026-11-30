@@ -1,11 +1,11 @@
-import { h, icon } from '../core/dom.js?v=202611232000';
-import { on } from '../core/bus.js?v=202611232000';
-import * as acc from '../core/account.js?v=202611232000';
-import { toast, confirm } from '../ui/overlay.js?v=202611232000';
-import { go } from '../router.js?v=202611232000';
+import { h, icon } from '../core/dom.js?v=202611302350';
+import { on } from '../core/bus.js?v=202611302350';
+import * as acc from '../core/account.js?v=202611302350';
+import { toast, confirm } from '../ui/overlay.js?v=202611302350';
+import { go } from '../router.js?v=202611302350';
 
 export default function accountPage(page, { section }) {
-  if (section) return import('./settings.js?v=202611232000').then((m) => m.default(page, section));
+  if (section) return import('./settings.js?v=202611302350').then((m) => m.default(page, section));
   const body = h('div.wrap');
   page.append(body);
   paint();
@@ -26,9 +26,9 @@ export default function accountPage(page, { section }) {
         me.confirmed ? null : h('p.note', { style: { color: 'var(--warn)' }, text: 'Confirme ton adresse e-mail grâce au lien reçu pour accéder aux fonctions de la communauté.' })),
       h('div.tiles',
         link('Profil', 'Pseudo, avatar, bannière et présentation.', '/compte/profil'),
-        link('Réglages', 'Écoute, affichage, manettes et notifications.', '/compte/reglages'),
+        link('Réglages', 'Écoute, affichage et notifications.', '/compte/reglages'),
         link('Sauvegarde', 'Exporter ou restaurer tes favoris et tes playlists.', '/compte/sauvegarde'),
-        link('Applications', 'Avant l’usine sur iPhone, iPad et Windows.', '/a-propos/applications'),
+        link('Applications', 'Windows et Android, et le site sur l’écran d’accueil de ton iPhone.', '/a-propos/applications'),
         me.roles.creator || me.roles.moderator ? link('Studio', 'Outils du créateur et de la modération.', '/compte/studio') : null),
       h('div.row-actions', { style: { marginTop: '32px' } },
         h('button.btn.btn-line', { type: 'button', onclick: async () => { try { await acc.signOut(); toast('Tu es déconnecté.'); } catch (e) { toast(e.message); } } }, h('span', { text: 'Se déconnecter' })),

@@ -1,11 +1,11 @@
-import { h, icon } from '../../core/dom.js?v=202611232000';
-import { rpc } from '../../core/api.js?v=202611232000';
-import * as cat from '../../core/catalog.js?v=202611232000';
-import * as player from '../../core/player.js?v=202611232000';
-import { account } from '../../core/account.js?v=202611232000';
-import { record } from '../../core/stats.js?v=202611232000';
-import * as local from '../../core/local.js?v=202611232000';
-import { localOnly } from '../../core/platform.js?v=202611232000';
+import { h, icon } from '../../core/dom.js?v=202611302350';
+import { rpc } from '../../core/api.js?v=202611302350';
+import * as cat from '../../core/catalog.js?v=202611302350';
+import * as player from '../../core/player.js?v=202611302350';
+import { account } from '../../core/account.js?v=202611302350';
+import { record } from '../../core/stats.js?v=202611302350';
+import * as local from '../../core/local.js?v=202611302350';
+import { localOnly } from '../../core/platform.js?v=202611302350';
 
 const LEVELS = [
   { id: 'easy', label: 'Tranquille', seconds: 10, hint: '10 secondes d’écoute' },
@@ -102,7 +102,7 @@ export default function blindTest(body, query) {
       after));
     game.view = { grid, after, clock, listen, t };
     game.started = 0;
-    extract.src = t.src;
+    if (t.local && !t.src && t.prepare) t.prepare().then((u) => { if (game?.view?.t === t) extract.src = u; }); else extract.src = t.src;
     body.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
   }
 

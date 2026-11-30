@@ -1,6 +1,6 @@
 // Pied de page commun : pages d'information, réseaux officiels et compteur de visites.
-import { h } from '../core/dom.js?v=202611232000';
-import { rpc } from '../core/api.js?v=202611232000';
+import { h } from '../core/dom.js?v=202611302350';
+import { rpc } from '../core/api.js?v=202611302350';
 
 const OFFICIAL = [
   ['Instagram', 'https://www.instagram.com/juldetp/'], ['TikTok', 'https://www.tiktok.com/@juldetp'], ['Snapchat', 'https://www.snapchat.com/add/jul135city'],
@@ -22,7 +22,7 @@ export function buildFooter() {
   const visits = h('span.note');
   const col = (title, links) => h('div', { style: { display: 'grid', gap: '10px', alignContent: 'start' } },
     h('h2', { style: { fontFamily: 'var(--body)', fontSize: '13px', fontWeight: '700', letterSpacing: '.08em', textTransform: 'uppercase', color: 'var(--muted)' }, text: title }),
-    h('ul', { style: { display: 'grid', gap: '8px' } }, links.map(([label, href, ext]) => h('li', h('a', { href, ...(ext ? { target: '_blank', rel: 'noopener noreferrer' } : {}), style: { fontSize: '15px' }, text: label + (ext ? ' ↗' : '') })))));
+    h('ul', { style: { display: 'grid', gap: '8px' } }, links.map(([label, href, ext]) => h('li', h('a', { href, ...(ext ? { target: '_blank', rel: 'noopener noreferrer' } : {}), style: { fontSize: '15px' }, text: label })))));
   const el = h('footer.site-foot', h('div.wrap',
     h('div.foot-grid',
       h('div', { style: { display: 'grid', gap: '10px', alignContent: 'start' } }, h('a.brand', { href: '#/' }, 'Avant l’', h('b', 'usine')), h('p.note', { text: 'Les premiers sons de JuL, réunis par des fans. Projet non officiel.' })),

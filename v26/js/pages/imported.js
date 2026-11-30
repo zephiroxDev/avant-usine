@@ -1,13 +1,13 @@
 // Mes musiques importées : import, écoute, paroles (surlignage estimé ou synchronisé dans l'Atelier),
 // pochettes classiques ou animées, Blind Test. Tout reste sur l'appareil.
-import { h, icon, clock } from '../core/dom.js?v=202611232000';
-import { on } from '../core/bus.js?v=202611232000';
-import * as local from '../core/local.js?v=202611232000';
-import * as player from '../core/player.js?v=202611232000';
-import { forgetLyrics } from '../core/lyrics.js?v=202611232000';
-import { app, inApp, localOnly, standalone, isIOS, isPhone } from '../core/platform.js?v=202611232000';
-import { sheet, toast, confirm } from '../ui/overlay.js?v=202611232000';
-import { markCurrent } from '../ui/track.js?v=202611232000';
+import { h, icon, clock } from '../core/dom.js?v=202611302350';
+import { on } from '../core/bus.js?v=202611302350';
+import * as local from '../core/local.js?v=202611302350';
+import * as player from '../core/player.js?v=202611302350';
+import { forgetLyrics } from '../core/lyrics.js?v=202611302350';
+import { app, inApp, localOnly, standalone, isIOS, isPhone } from '../core/platform.js?v=202611302350';
+import { sheet, toast, confirm } from '../ui/overlay.js?v=202611302350';
+import { markCurrent } from '../ui/track.js?v=202611302350';
 
 const pick = (accept, multiple = false) => new Promise((resolve) => {
   const input = h('input', { type: 'file', accept, multiple, style: { display: 'none' } });
@@ -73,7 +73,7 @@ export default function imported(body) {
       const t0 = tracks[0];
       const keys = tracks.map((t) => t.key);
       const head = h('div.local-head',
-        coverNode(t0.volume.cover, t0.volume.motion, 'local-cover'),
+        lazyCover(h('img.local-cover', { src: t0.volume.cover, alt: '' }), t0), // image fixe seulement dans la liste (les pochettes animées tournent dans le lecteur)
         h('div', { style: { display: 'grid', gap: '4px', minWidth: '0' } },
           h('h3', { text: album?.name || 'Sans album' }),
           h('p.note', { text: tracks.length + (tracks.length > 1 ? ' morceaux' : ' morceau') }),
@@ -88,9 +88,9 @@ export default function imported(body) {
 
   function row(t, keys) {
     const r = local.record(t.id);
-    const sub = [r.artist, clock(t.duration), t.lyricsData?.sync_mode === 'highlight' ? 'synchronisé' : t.plain ? 'paroles' : ''].filter(Boolean).join(' · ');
+    const sub = [r.artist, clock(t.duration), ['highlight', 'blocks'].includes(t.lyricsData?.sync_mode) ? 'synchronisé' : t.plain ? 'paroles' : ''].filter(Boolean).join(' · ');
     return h('div.trk.with-cover', { dataset: { key: t.key } },
-      h('img.trk-cover', { src: t.volume.cover, alt: '', width: '44', height: '44' }),
+      lazyCover(h('img.trk-cover', { src: t.volume.cover, alt: '', width: '44', height: '44' }), t),
       h('button.trk-main', { type: 'button', 'aria-label': 'Écouter ' + t.title, onclick: () => { if (t.unavailable) { toast('Ce fichier n’est plus lisible sur cet appareil. Importe-le à nouveau.'); return; } player.playList(keys, t.key); } },
         h('span.trk-title', { text: t.title }), sub ? h('span.trk-sub', { text: sub }) : null),
       h('span.trk-tools', h('button.icon-btn', { type: 'button', 'aria-label': 'Options de ' + t.title, onclick: () => options(t) }, icon('more'))));
@@ -117,7 +117,7 @@ export default function imported(body) {
         act('Écouter', 'play', () => player.playList(t.volume.tracks.map((x) => x.key), t.key)),
         act('Modifier les infos', 'edit', () => editInfo(t)),
         act('Paroles', 'lyrics', () => editLyrics(t)),
-        act('Synchroniser dans l’Atelier', 'lyrics', () => import('./community/studio.js?v=202611232000').then((m) => m.openStudio(t.key))),
+        act('Synchroniser dans l’Atelier', 'lyrics', () => import('./community/studio.js?v=202611302350').then((m) => m.openStudio(t.key))),
         act('Pochette (classique ou animée)', 'cover', () => coverSheet({ t })),
         act('Supprimer de l’appareil', 'trash', () => remove(t), '.btn-soft')));
     });
@@ -142,7 +142,7 @@ export default function imported(body) {
     sheet('Paroles', (b, s) => {
       const area = h('textarea.input', { rows: '12', placeholder: 'Une phrase par ligne. Les chœurs entre parenthèses s’affichent sous la phrase.', 'aria-label': 'Paroles' });
       area.value = r.plain || (r.lyrics?.lines || []).join('\n');
-      const synced = r.lyrics?.sync_mode === 'highlight';
+      const synced = ['highlight', 'blocks'].includes(r.lyrics?.sync_mode);
       b.append(h('div', { style: { display: 'grid', gap: '14px' } },
         h('p.note', { text: synced ? 'Ce morceau est synchronisé. Si tu modifies le texte, la synchronisation sera retirée et le surlignage redeviendra estimé.' : 'Sans synchronisation, les paroles défilent avec un surlignage estimé. Pour un surlignage exact, passe ensuite par l’Atelier.' }),
         area,
@@ -160,7 +160,8 @@ export default function imported(body) {
       const choose = async () => {
         const [file] = await pick(local.COVER_TYPES);
         if (!file) return;
-        if (file.size > 60 * 1024 * 1024) { toast('Fichier trop lourd (60 Mo au maximum).'); return; }
+        // 26.1 : plus de limite de taille ; seul l'espace libre de l'appareil compte.
+        const free = await local.freeSpace(); if (free !== null && file.size > free) { toast('Pas assez de place sur cet appareil pour cette pochette (' + Math.ceil(file.size / 1e6) + ' Mo).'); return; }
         try { await (album ? local.setAlbumCover(album.id, file) : local.setCover(t.id, file)); s.close(); toast('Pochette enregistrée.'); } catch (e) { toast(e.message); }
       };
       b.append(h('div', { style: { display: 'grid', gap: '14px' } },
@@ -180,12 +181,29 @@ export default function imported(body) {
 
 /** Applis iPhone et Android : emplacement où ios.js / android.js (mises à jour de l'appli) range son bouton « Forcer une mise à jour ».
  *  ios.js cherche #accountDialog et appelle sa méthode close() avant de vérifier. */
-function updateHost() {
+export function updateHost() {
   if (app !== 'ios' && app !== 'android') return null;
   document.getElementById('accountDialog')?.remove();
   const host = h('div#accountDialog');
   host.close = () => {};
   return host;
+}
+
+/** Grande pochette (plus de 2 Mo) : lue dans la base seulement quand sa ligne devient visible. */
+let seen = null;
+function lazyCover(img, t) {
+  if (!t.coverPending) return img;
+  seen ||= new IntersectionObserver((entries) => {
+    for (const e of entries) {
+      if (!e.isIntersecting) continue;
+      seen.unobserve(e.target);
+      const tr = e.target._track;
+      tr.loadCovers().then(() => { e.target.src = tr.volume.cover; }).catch(() => {});
+    }
+  }, { rootMargin: '200px' });
+  img._track = t;
+  seen.observe(img);
+  return img;
 }
 
 /** Pochette : vidéo animée en boucle si elle existe, sinon image. */

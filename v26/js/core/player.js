@@ -1,6 +1,6 @@
 // Moteur de lecture unique : un seul élément audio pour tout le site.
-import { emit, store } from './bus.js?v=202611232000';
-import { track as findTrack } from './catalog.js?v=202611232000';
+import { emit, store } from './bus.js?v=202611302350';
+import { track as findTrack } from './catalog.js?v=202611302350';
 
 const audio = new Audio();
 audio.preload = 'metadata';
@@ -33,9 +33,17 @@ function load(i, { autoplay = true, at = 0 } = {}) {
   index = i;
   const t = current();
   if (!t) return;
-  audio.src = t.src;
-  if (at > 0) audio.addEventListener('loadedmetadata', () => { audio.currentTime = Math.min(at, (audio.duration || at + 1) - 1); }, { once: true });
-  if (autoplay) audio.play().catch(() => emit('player', { type: 'blocked' }));
+  const start = (src) => {
+    audio.src = src;
+    if (at > 0) audio.addEventListener('loadedmetadata', () => { audio.currentTime = Math.min(at, (audio.duration || at + 1) - 1); }, { once: true });
+    if (autoplay) audio.play().catch(() => emit('player', { type: 'blocked' }));
+  };
+  // Musique importée (26.1) : le son est lu dans la base de l'appareil seulement maintenant.
+  if (t.local && !t.src && t.prepare) {
+    audio.pause();
+    t.prepare().then((src) => { if (current() === t && src) start(src); else if (!src) emit('player', { type: 'error' }); })
+      .catch(() => emit('player', { type: 'error' }));
+  } else start(t.src);
   mediaSession(t);
   remember();
   emit('player', { type: 'track', track: t });

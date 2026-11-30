@@ -1,14 +1,14 @@
 {
   "id": "./",
-  "name": "Avant l’usine — La collection",
+  "name": "Avant l’usine",
   "short_name": "Avant l’usine",
   "description": "Les premières archives de JuL, à écouter et à explorer.",
   "lang": "fr",
-  "start_url": "./",
+  "start_url": "./v26/",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#121212",
-  "theme_color": "#121212",
+  "background_color": "#0f0d0c",
+  "theme_color": "#0f0d0c",
   "icons": [
     {
       "src": "./icon-192.png",

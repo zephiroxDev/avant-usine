@@ -1,7 +1,7 @@
 // Paroles : texte (au_sync source) et synchronisation publiée (au_sync published).
-import { act } from './api.js?v=202611232000';
-import { track as catalogTrack } from './catalog.js?v=202611232000';
-import { on } from './bus.js?v=202611232000';
+import { act } from './api.js?v=202611302350';
+import { track as catalogTrack } from './catalog.js?v=202611302350';
+import { on } from './bus.js?v=202611302350';
 
 // Une connexion ou déconnexion change les paroles accessibles : on vide le cache.
 on('account', () => cache.clear());
@@ -39,7 +39,7 @@ async function fetchLyrics(key) {
   if (key.startsWith('local:')) { const t = catalogTrack(key); return t ? localLyrics(t) : { synced: false, lines: [] }; }
   let published = null;
   try { published = await act('au_sync', 'published', { track: key }); } catch { /* pas de synchronisation */ }
-  if (published?.sync_mode === 'highlight' && Array.isArray(published.lines) && published.lines.length) {
+  if (['highlight', 'blocks'].includes(published?.sync_mode) && Array.isArray(published.lines) && published.lines.length) { // 26.1 : phrase par phrase aussi
     const keep = published.lines.map((l, i) => ({ text: String(l), i })).filter((x) => isSung(x.text));
     return {
       synced: true,

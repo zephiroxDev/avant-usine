@@ -1,8 +1,8 @@
 // Outils du Studio. Chaque fonction reçoit le conteneur de l'outil et le remplit.
-import { h } from '../../core/dom.js?v=202611232000';
-import { act, rpc, client } from '../../core/api.js?v=202611232000';
-import * as cat from '../../core/catalog.js?v=202611232000';
-import { sheet, toast, confirm } from '../../ui/overlay.js?v=202611232000';
+import { h } from '../../core/dom.js?v=202611302350';
+import { act, rpc, client } from '../../core/api.js?v=202611302350';
+import * as cat from '../../core/catalog.js?v=202611302350';
+import { sheet, toast, confirm } from '../../ui/overlay.js?v=202611302350';
 
 const when = (iso) => { try { return new Date(iso).toLocaleString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }); } catch { return ''; } };
 const title = (key) => cat.track(key)?.title || key || 'Morceau';
@@ -48,7 +48,7 @@ export async function synchros(box) {
       const lines = detail.lines || [];
       const times = detail.times || [];
       b.append(
-        h('p.note', { text: who(r) + ' · ' + lines.length + ' phrases · ' + (detail.sync_mode || 'highlight') }),
+        h('p.note', { text: who(r) + ' · ' + lines.length + ' phrases · ' + (detail.sync_mode === 'blocks' ? 'phrase par phrase' : 'lettre par lettre') }),
         h('ol', { style: { display: 'grid', gap: '4px', paddingLeft: '22px', listStyle: 'decimal', maxHeight: '46vh', overflowY: 'auto' } },
           lines.map((l, i) => h('li', h('span.note', { text: (Number(times[i]) || 0).toFixed(2).replace('.', ',') + ' s · ' }), String(l)))),
         h('div.row-actions',

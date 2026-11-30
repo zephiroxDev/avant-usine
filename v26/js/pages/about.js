@@ -1,7 +1,7 @@
 // Pages « À propos » : guide, nouveautés, applications, soutenir, confidentialité.
-import { h, icon } from '../core/dom.js?v=202611232000';
-import { go } from '../router.js?v=202611232000';
-import { toast, sheet } from '../ui/overlay.js?v=202611232000';
+import { h, icon } from '../core/dom.js?v=202611302350';
+import { go } from '../router.js?v=202611302350';
+import { toast, sheet } from '../ui/overlay.js?v=202611302350';
 
 const PAGES = {
   guide: ['Guide', guide],
@@ -27,20 +27,21 @@ const GUIDE = [
   ['Écouter', 'Dans Volumes, ouvre un volume et touche un morceau. Le lecteur reste en bas de l’écran pendant que tu navigues.', ['Choisis un morceau. ', 'Appuie', ' ensuite sur Lecture pour commencer.']],
   ['Commandes', 'Dans le lecteur : lecture/pause, précédent/suivant, position, aléatoire et répétition. Sur ordinateur, Espace met en pause et Maj + flèches change de morceau ; les touches multimédia fonctionnent aussi.', ['Pour une écoute de ', '7', ' minutes comme pour une longue session, les commandes restent disponibles.']],
   ['Ma musique', 'Le cœur ajoute un favori, le + ajoute à une playlist. Sans compte, tes choix restent sur cet appareil ; avec un compte, ils te suivent partout.', ['Tu peux retrouver tes morceaux favoris autant de ', 'fois', ' que tu le souhaites.']],
-  ['Immersion', 'Dans les applications, le mode Immersion affiche la pochette d’un côté et les paroles de l’autre.', ['L’immersion reste accessible ', 'sur', ' la page, sans imposer le plein écran.']],
+  ['Paroles seules', 'Après 5 secondes sans toucher l’écran des paroles, tout s’efface pour ne laisser que les paroles ; sur ordinateur, elles prennent tout l’écran.', ['Touche l’écran ou bouge la souris : les commandes reviennent ', 'sur', ' la page aussitôt.']],
   ['Paroles', 'Dans le lecteur, l’onglet Paroles affiche le texte. S’il est synchronisé, chaque phrase s’éclaire au rythme du chant ; sinon, le défilement est estimé et le lecteur le signale.', ['Ouvre ', 'le', ' texte pendant l’écoute pour retrouver le passage chanté.']],
   ['Lire à ton rythme', 'Fais défiler les paroles pour les lire librement, puis touche une phrase synchronisée pour y sauter.', ['Le ', 'bouton', ' de suivi permet de reprendre le défilement après une pause manuelle.']],
   ['Compte', 'Ton avatar, en haut à droite, ouvre ton compte : connexion, profil, réglages et sauvegarde.', ['Les options de connexion sont regroupées dans « ', 'Mon', ' compte ».']],
   ['Profil', 'Personnalise ton pseudo, ton avatar, ta bannière et ta présentation. Les autres membres peuvent consulter ton profil et t’écrire.', ['Les réglages de ton ', 'compte', ' accompagnent la présentation de ton profil.']],
   ['Messages', 'Les messages privés sont réservés aux membres connectés. Tu peux bloquer un membre ou refuser les messages.', ['Choisis tes préférences de réception ', 'et', ' respecte celles des autres membres.']],
   ['Contribuer', 'Dans Communauté › Contribuer : écris ou corrige des paroles, explique un passage, envoie un fichier ou synchronise un morceau.', ['Avant d’envoyer une proposition, ', 'tu', ' peux relire les paroles et vérifier le résultat.']],
-  ['Synchroniser', 'Lance le morceau, maintiens la barre au début de chaque phrase et fais-la glisser au rythme des mots. Ralentis la musique si besoin.', ['En reprenant les passages difficiles, tu ', 'deviendras', ' plus à l’aise avec les outils de synchronisation.']],
+  ['Synchroniser', 'Choisis « Lettre par lettre » ou « Phrase par phrase », puis pose le doigt sur la barre et garde-le posé jusqu’à la fin : glisse au rythme des mots, et un petit glissement vers le bas passe à la phrase suivante. Lever le doigt met en pause.', ['En reprenant les passages difficiles, tu ', 'deviendras', ' plus à l’aise avec les outils de synchronisation.']],
   ['Corrections', 'Une synchronisation publique peut être corrigée ; la nouvelle version est vérifiée avant de remplacer l’ancienne.', ['Une correction ', 'peut', ' améliorer une publication après vérification.']],
   ['Communauté', 'Raconte une histoire, vote pour tes pépites, aide à retrouver des archives, date les morceaux dans la Chronologie.', ['Les échanges doivent ', 'être', ' respectueux et rester liés aux morceaux.']],
   ['Équipe', 'Les modérateurs vérifient les contributions avant leur publication. Chaque action importante est tracée.', ['Une proposition peut être vérifiée par un ', 'modérateur.', '']],
 ];
 const REST = [
-  ['Sur cet appareil', 'Dans Ma musique › Sur cet appareil, prépare un volume complet à emporter : chaque morceau avec son titre, sa pochette et ses paroles synchronisées. Garde l’onglet ouvert jusqu’au téléchargement.'],
+  ['Sur cet appareil', 'Dans Ma musique › Sur cet appareil, importe tes propres musiques (paroles, Atelier, pochettes classiques ou animées, Blind Test), ou prépare un volume complet à emporter avec ses paroles synchronisées.'],
+  ['Sur iPhone', 'Ouvre le site dans Safari, touche le bouton Partager puis « Sur l’écran d’accueil » : Avant l’usine s’ouvre ensuite en plein écran, comme une application.'],
   ['Mon année', 'Ton temps d’écoute, tes morceaux préférés, tes résumés et tes trophées, mois par mois ou sur l’année.'],
   ['Blind Test', 'Trois niveaux : 10 secondes, 5 secondes ou une seule note. « Je ne sais pas » compte comme une erreur ; un extrait illisible peut être passé sans compter.'],
   ['Sauvegarde', 'Dans Mon compte › Sauvegarde, télécharge un fichier avec tes favoris et tes playlists pour les retrouver sur un autre appareil.'],
@@ -88,7 +89,7 @@ async function applications(body) {
   const and = h('div.tile', h('h3', { text: 'Android' }), h('p.note', { text: 'Recherche de la dernière version…' }));
   const tests = h('div');
   body.append(
-    h('p.lede', { text: 'Sur ordinateur, l’application Windows reprend tout le site et garde tes musiques importées pour toujours. Sur téléphone, les applications iPhone et Android sont l’espace de tes musiques importées, avec l’Atelier et le Blind Test.' }),
+    h('p.lede', { text: 'Sur ordinateur, l’application Windows reprend tout le site et garde tes musiques importées pour toujours. Sur Android, l’application reprend tout le site, avec tes musiques importées. Sur iPhone, ajoute le site à ton écran d’accueil.' }),
     h('div.tiles', win, ios, and), tests,
     h('div.tile', h('h3', { text: 'PS4' }), h('p', { text: 'La version PS4 est en pause pour le moment. Tes données et ton compte sont conservés.' })));
   let releases = [];
@@ -103,9 +104,14 @@ async function applications(body) {
       asset(w, /Installation.*\.exe$/) ? h('a.btn.btn-main.btn-sm', { href: asset(w, /Installation.*\.exe$/).browser_download_url }, icon('download'), h('span', { text: 'Installer (' + mb(asset(w, /Installation.*\.exe$/).size) + ')' })) : null,
       asset(w, /Portable.*\.exe$/) ? h('a.btn.btn-line.btn-sm', { href: asset(w, /Portable.*\.exe$/).browser_download_url, text: 'Version portable' }) : null));
   const ipa = asset(i, /\.ipa$/);
-  ios.replaceChildren(h('h3', { text: 'iPhone et iPad' }), i ? h('p.note', { text: 'Version ' + i.tag_name.slice(5) }) : h('p.note', { text: 'Version indisponible pour le moment.' }),
-    h('p', { text: 'Le fichier n’est pas signé par Apple : installe-le avec SideStore ou AltStore, puis renouvelle-le tous les 7 jours depuis ces applications.' }),
-    ipa ? h('div.row-actions', h('a.btn.btn-main.btn-sm', { href: ipa.browser_download_url }, icon('download'), h('span', { text: 'Télécharger l’IPA (' + mb(ipa.size) + ')' }))) : null);
+  // Fin de l'appli iPhone (patch 26.1) : l'IPA 2.5.0 reste téléchargeable, mais les nouveautés passent par le site sur l'écran d'accueil.
+  ios.replaceChildren(h('h3', { text: 'iPhone et iPad' }), i ? h('p.note', { text: 'Version ' + i.tag_name.slice(5) + ' · dernière version' }) : h('p.note', { text: 'Version indisponible pour le moment.' }),
+    h('div.notice-strong', { role: 'note' },
+      h('p', { style: { fontWeight: '600', color: 'var(--ink)' }, text: 'L’application iPhone ne sera plus mise à jour.' }),
+      h('p', { text: 'Pour profiter des nouveautés sur iPhone et iPad, ajoute simplement le site à ton écran d’accueil : il s’ouvre en plein écran, comme une application.' }),
+      h('ol.steps', h('li', { text: 'Ouvre ce site dans Safari.' }), h('li', { text: 'Touche le bouton Partager (le carré avec une flèche vers le haut).' }), h('li', { text: 'Choisis « Sur l’écran d’accueil », puis « Ajouter ».' }))),
+    h('p.note', { text: 'L’ancienne application reste disponible : le fichier n’est pas signé par Apple, installe-le avec SideStore ou AltStore puis renouvelle-le tous les 7 jours.' }),
+    ipa ? h('div.row-actions', h('a.btn.btn-line.btn-sm', { href: ipa.browser_download_url }, icon('download'), h('span', { text: 'Télécharger l’IPA ' + i.tag_name.slice(5) + ' (' + mb(ipa.size) + ')' }))) : null);
   const a = live.filter((r) => /^android-v\d/.test(r.tag_name)).sort((x, y) => cmp(y.tag_name.slice(9), x.tag_name.slice(9)))[0];
   const apk = asset(a, /\.apk$/);
   and.replaceChildren(h('h3', { text: 'Android' }), a ? h('p.note', { text: 'Version ' + a.tag_name.slice(9) }) : h('p.note', { text: 'Version indisponible pour le moment.' }),

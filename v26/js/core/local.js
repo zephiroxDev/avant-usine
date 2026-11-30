@@ -3,8 +3,8 @@
 // tables tracks / albums / playlists, fichiers découpés et vérifiés par SHA-256) :
 // les musiques déjà importées dans les applis restent disponibles après le passage à la v26.
 // Rien n'est envoyé au serveur.
-import { emit } from './bus.js?v=202611232000';
-import { registerExtra } from './catalog.js?v=202611232000';
+import { emit } from './bus.js?v=202611302350';
+import { registerExtra } from './catalog.js?v=202611302350';
 
 const DB_NAME = 'au-personal-library-18';
 const STORES = ['tracks', 'albums', 'playlists'];
@@ -79,23 +79,79 @@ async function tx(stores, mode, fn) {
     t.onerror = t.onabort = () => ko(t.error || Error('L’enregistrement sur l’appareil a échoué.'));
   });
 }
-async function readAll(name) {
-  let req;
-  await tx([name], 'readonly', (t) => { req = t.objectStore(name).getAll(); });
-  return Promise.all((req.result || []).map(async (v) => {
-    try { return await decode(v); } catch {
-      const r = { ...v, unavailable: false };
-      for (const k of ['blob', 'cover', 'motion']) if (v[k]) { try { r[k] = await decode(v[k]); } catch { r[k] = k === 'blob' ? new Blob([]) : null; if (k === 'blob') r.unavailable = true; } }
-      return r;
-    }
-  }));
+/* 26.1 : chargement à la demande. À l'ouverture, on ne garde en mémoire que les informations des morceaux
+   (titre, ordre, paroles…) et les petites pochettes fixes. Le son, les grandes pochettes et les pochettes
+   animées ne sont lus dans la base qu'au moment où on les écoute ou les affiche (un enregistrement à la fois,
+   par un curseur), pour qu'un téléphone ne sature pas avec de très gros fichiers. Le format stocké ne change pas. */
+const FILES = ['blob', 'cover', 'motion'];
+const SMALL = 2 * 1024 * 1024; // pochettes fixes gardées en mémoire dès l'ouverture
+// Ancien site : une pochette peut être rangée comme { blob, name } plutôt que directement.
+const unwrap = (v) => (v && v.auOwnedBinary !== 1 && !(v instanceof Blob) && v.blob ? { data: v.blob, name: v.name || '' } : { data: v, name: v?.name || '' });
+const sizeOf = (v) => (v?.auOwnedBinary === 1 ? v.size : v instanceof Blob ? v.size : 0);
+const typeOf = (v) => (v?.auOwnedBinary === 1 ? v.mime || '' : v?.type || '');
+const intact = (v) => (v?.auOwnedBinary === 1 ? Number.isSafeInteger(v.size) && Array.isArray(v.chunks) && v.chunks.length === Math.ceil(v.size / CHUNK) : v instanceof Blob);
+
+async function readMeta(name) {
+  const out = [];
+  await tx([name], 'readonly', (t) => {
+    const req = t.objectStore(name).openCursor();
+    req.onsuccess = () => {
+      const c = req.result;
+      if (!c) return;
+      const v = c.value;
+      const m = { files: {} };
+      for (const [k, x] of Object.entries(v)) if (!FILES.includes(k)) m[k] = x;
+      for (const k of FILES) {
+        if (!v[k]) continue;
+        const { data, name: fileName } = unwrap(v[k]);
+        const size = sizeOf(data);
+        m.files[k] = { size, type: typeOf(data), name: fileName, ok: intact(data), raw: k !== 'blob' && size <= SMALL ? data : null };
+      }
+      out.push(m);
+      c.continue();
+    };
+  });
+  for (const m of out) {
+    for (const f of Object.values(m.files)) if (f.raw) { try { f.blob = await decode(f.raw); } catch { f.ok = false; } f.raw = null; }
+    if (name === 'tracks') m.unavailable = !m.files.blob || !m.files.blob.ok;
+  }
+  return out;
 }
-/** Écritures en file : une seule à la fois, fichiers encodés avant la transaction. */
+
+/** Lit un seul fichier (son ou pochette) d'un enregistrement, au moment où on en a besoin. */
+async function loadFile(store, id, field) {
+  let req;
+  await tx([store], 'readonly', (t) => { req = t.objectStore(store).get(id); });
+  const v = req.result?.[field];
+  if (!v) return null;
+  const { data } = unwrap(v);
+  return decode(data);
+}
+
+const QUOTA = 'Plus assez de place sur cet appareil pour enregistrer ce fichier. Libère de l’espace ou supprime des musiques importées, puis réessaie.';
+/** Écritures en file : une seule à la fois, fichiers encodés avant la transaction.
+ *  put = enregistrement complet ; merge = ne modifie que les champs donnés (le son déjà stocké est conservé) ; delete. */
 let queue = Promise.resolve();
 function write(ops) {
   const job = queue.then(async () => {
-    for (const op of ops) if (op.value !== undefined && op.method === 'put') op.value = await encode(op.value);
-    await tx(STORES, 'readwrite', (t) => { for (const op of ops) t.objectStore(op.store)[op.method](op.method === 'delete' ? op.id : op.value); });
+    for (const op of ops) {
+      if (op.method === 'put') op.value = await encode(op.value);
+      if (op.method === 'merge') op.patch = await encode(op.patch);
+    }
+    try {
+      await tx(STORES, 'readwrite', (t) => {
+        for (const op of ops) {
+          const s = t.objectStore(op.store);
+          if (op.method === 'delete') s.delete(op.id);
+          else if (op.method === 'put') s.put(op.value);
+          else { const r = s.get(op.id); r.onsuccess = () => { if (r.result) s.put({ ...r.result, ...op.patch }); }; }
+        }
+      });
+    } catch (e) {
+      if (e?.name === 'QuotaExceededError' || /quota/i.test(e?.message || '')) throw Error(QUOTA);
+      throw e;
+    }
+    for (const op of ops) forget(op.store, op.id ?? op.value?.id, op.method === 'merge' ? Object.keys(op.patch) : FILES);
     await reload();
   });
   queue = job.catch(() => {});
@@ -105,36 +161,91 @@ function write(ops) {
 /* ---------- État en mémoire + objets « morceau » compatibles avec le lecteur ---------- */
 let state = { tracks: [], albums: [], playlists: [] };
 let loaded = null;
-const urls = new Map(); // blob → URL
+const urls = new Map(); // blob → URL (petites pochettes gardées en mémoire)
 const urlOf = (blob) => { if (!blob || !blob.size) return ''; if (!urls.has(blob)) urls.set(blob, URL.createObjectURL(blob)); return urls.get(blob); };
-const isVideo = (asset) => !!asset && ((asset.type || '').startsWith('video/') || VIDEO_EXT.test(asset.name || ''));
+const isVideo = (f) => !!f && ((f.type || '').startsWith('video/') || VIDEO_EXT.test(f.name || ''));
 const PLACEHOLDER = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" fill="#1f1a17"/><path d="M52 36v38.5a11 11 0 1 0 6 9.8V48l22-6v26.5a11 11 0 1 0 6 9.8V30z" fill="#7e746a"/></svg>');
 
+/* Fichiers lus à la demande : « magasin:id:champ » → adresse. Les sons sont limités aux 3 derniers écoutés. */
+const loadedUrls = new Map();
+const pending = new Map();
+const audioOrder = [];
+const keyOf = (store, id, field) => store + ':' + id + ':' + field;
+function forget(store, id, fields) {
+  for (const f of fields) { const k = keyOf(store, id, f); const u = loadedUrls.get(k); if (u) { URL.revokeObjectURL(u); loadedUrls.delete(k); } }
+}
+function fetchUrl(store, id, field) {
+  const k = keyOf(store, id, field);
+  if (loadedUrls.has(k)) return Promise.resolve(loadedUrls.get(k));
+  if (!pending.has(k)) {
+    pending.set(k, loadFile(store, id, field).then((blob) => {
+      const u = blob && blob.size ? URL.createObjectURL(blob) : '';
+      if (u) loadedUrls.set(k, u);
+      if (u && field === 'blob') {
+        audioOrder.push(k);
+        while (audioOrder.length > 3) { const old = audioOrder.shift(); const ou = loadedUrls.get(old); if (ou && old !== k) { URL.revokeObjectURL(ou); loadedUrls.delete(old); } }
+      }
+      return u;
+    }).finally(() => pending.delete(k)));
+  }
+  return pending.get(k);
+}
+
 export function albumOf(id) { return state.albums.find((a) => a.ids?.includes(id)) || null; }
-/** Pochette fixe (image) et animée (vidéo) : celles du morceau, sinon celles de son album. */
-export function coversOf(record) {
-  const a = albumOf(record.id);
-  const still = [record.cover, a?.cover].find((x) => x && !isVideo(x)) || null;
-  const motion = [record.motion, a?.motion, record.cover, a?.cover].find((x) => x && isVideo(x)) || null;
-  return { still: still ? urlOf(still) : PLACEHOLDER, motion: motion ? urlOf(motion) : '' };
+/** Où se trouvent la pochette fixe et l'animée : celles du morceau, sinon celles de son album. */
+function coverSources(r) {
+  const a = albumOf(r.id);
+  const pick = (test) => [['tracks', r, 'cover'], ['tracks', r, 'motion'], ['albums', a, 'cover'], ['albums', a, 'motion']]
+    .map(([store, rec, field]) => (rec?.files?.[field] ? { store, rec, field, f: rec.files[field] } : null))
+    .filter((x) => x && test(x.f))[0] || null;
+  return { still: pick((f) => !isVideo(f)), motion: pick((f) => isVideo(f)) };
+}
+const sourceUrl = (s) => (!s ? '' : s.f.blob ? urlOf(s.f.blob) : loadedUrls.get(keyOf(s.store, s.rec.id, s.field)) || '');
+
+/* Noms abîmés par une extraction de ZIP sous Windows : « Pose╠ü a╠Ç » au lieu de « Posé à ».
+   Les octets UTF-8 ont été lus comme du code page 437 : on les retrouve puis on relit en UTF-8. */
+const CP437 = 'ÇüéâäàåçêëèïîìÄÅÉæÆôöòûùÿÖÜ¢£¥₧ƒáíóúñÑªº¿⌐¬½¼¡«»░▒▓│┤╡╢╖╕╣║╗╝╜╛┐└┴┬├─┼╞╟╚╔╩╦╠═╬╧╨╤╥╙╘╒╓╫╪┘┌█▄▌▐▀αßΓπΣσµτΦΘΩδ∞φε∩≡±≥≤⌠⌡÷≈°∙·√ⁿ²■ ';
+export function repairName(s) {
+  const text = String(s || '');
+  if (!/[╠╬╦╩┤├┬┴│─┼╣║╗╝]/.test(text)) return text.normalize('NFC');
+  const bytes = [];
+  for (const ch of text) {
+    const code = ch.codePointAt(0);
+    if (code < 128) bytes.push(code);
+    else { const i = CP437.indexOf(ch); if (i < 0) return text.normalize('NFC'); bytes.push(128 + i); }
+  }
+  try { return new TextDecoder('utf-8', { fatal: true }).decode(new Uint8Array(bytes)).normalize('NFC'); } catch { return text.normalize('NFC'); }
 }
 
 const objects = new Map();
 function toTrack(r) {
   const album = albumOf(r.id);
   const siblings = album ? album.ids : state.tracks.map((t) => t.id);
-  const { still, motion } = coversOf(r);
-  const label = album?.name || r.album || 'Sur cet appareil';
+  const label = repairName(album?.name || r.album || 'Sur cet appareil');
   const t = {
     key: 'local:' + r.id, id: r.id, local: true,
     number: (siblings.indexOf(r.id) + 1) || 1,
-    title: r.title || r.name || 'Sans titre', feat: '', artist: r.artist || '',
-    fullTitle: r.title || r.name || '',
-    get src() { return urlOf(r.blob); },
+    title: repairName(r.title || r.name || 'Sans titre'), feat: '', artist: repairName(r.artist || ''),
+    fullTitle: repairName(r.title || r.name || ''),
+    /** Adresse du son si déjà lu ; sinon '' (appeler prepare()). */
+    get src() { return loadedUrls.get(keyOf('tracks', r.id, 'blob')) || ''; },
+    /** Lit le son dans la base (une seule fois) et renvoie son adresse. */
+    prepare: () => fetchUrl('tracks', r.id, 'blob'),
+    /** Lit les grandes pochettes (fixe, et animée si motion) ; émet « local-cover » quand elles sont prêtes. */
+    async loadCovers({ motion = false } = {}) {
+      const { still, motion: anim } = coverSources(r);
+      const jobs = [];
+      if (still && !still.f.blob) jobs.push(fetchUrl(still.store, still.rec.id, still.field));
+      if (motion && anim && !anim.f.blob) jobs.push(fetchUrl(anim.store, anim.rec.id, anim.field));
+      if (jobs.length) { await Promise.all(jobs); emit('local-cover', { id: r.id }); }
+    },
+    get coverPending() { const { still } = coverSources(r); return !!still && !sourceUrl(still); },
     lyricsData: r.lyrics || null, plain: r.plain || '',
     duration: r.duration || 0, unavailable: !!r.unavailable,
     volume: {
-      number: null, local: true, label, title: label, cover: still, motion,
+      number: null, local: true, label, title: label,
+      get cover() { return sourceUrl(coverSources(r).still) || PLACEHOLDER; },
+      get motion() { return sourceUrl(coverSources(r).motion); },
       get tracks() { return siblings.map((id) => objects.get('local:' + id)).filter(Boolean); },
     },
   };
@@ -147,7 +258,7 @@ function rebuild() {
 registerExtra((key) => (key.startsWith('local:') ? objects.get(key) || null : null));
 
 async function reload() {
-  const [tracks, albums, playlists] = await Promise.all(STORES.map(readAll));
+  const [tracks, albums, playlists] = await Promise.all(STORES.map(readMeta));
   state = { tracks: tracks.sort((a, b) => (a.order ?? a.created ?? 0) - (b.order ?? b.created ?? 0)), albums, playlists };
   rebuild();
   emit('local');
@@ -249,6 +360,26 @@ export async function persist() {
   try { if (navigator.storage?.persisted && await navigator.storage.persisted()) return true; return !!(await navigator.storage?.persist?.()); } catch { return false; }
 }
 
+/** Longueur à lire pour trouver les infos intégrées, pochette comprise : tout le bloc ID3 ou tous les blocs
+ *  de métadonnées FLAC, même au-delà de 16 Mo (grosse pochette intégrée) ; 16 Mo pour les autres formats. */
+async function tagLength(file) {
+  const DEFAULT = 16 * 1024 * 1024;
+  try {
+    const head = new Uint8Array(await file.slice(0, 10).arrayBuffer());
+    if (dec.decode(head.slice(0, 3)) === 'ID3') return Math.min(file.size, 10 + unsync(head, 6) + 10);
+    if (dec.decode(head.slice(0, 4)) === 'fLaC') {
+      let p = 4;
+      for (let i = 0; i < 128 && p + 4 <= file.size; i++) {
+        const b = new Uint8Array(await file.slice(p, p + 4).arrayBuffer());
+        p += 4 + num(b, 1, 3);
+        if (b[0] & 128) break;
+      }
+      return Math.min(file.size, Math.max(p, 4));
+    }
+  } catch { /* lecture partielle : valeur par défaut */ }
+  return Math.min(file.size, DEFAULT);
+}
+
 /** Importe des fichiers audio. Les morceaux d'un même album (d'après leurs infos) sont regroupés. */
 export async function importFiles(files, onprogress = () => {}) {
   await ready();
@@ -262,10 +393,10 @@ export async function importFiles(files, onprogress = () => {}) {
     onprogress({ position: i + 1, total: list.length, name: file.name });
     try {
       const length = await audioDuration(file);
-      const tags = readTags(new Uint8Array(await file.slice(0, 16 * 1024 * 1024).arrayBuffer()));
+      const tags = readTags(new Uint8Array(await file.slice(0, await tagLength(file)).arrayBuffer()));
       made.push({
         id: uid(), importTrack: tags.track || '', name: file.name, blob: file,
-        title: tags.title || file.name.replace(/\.[^.]+$/, ''), artist: tags.artist || '', album: tags.album || '',
+        title: repairName(tags.title || file.name.replace(/\.[^.]+$/, '')), artist: repairName(tags.artist || ''), album: repairName(tags.album || ''),
         genre: tags.genre || '', year: tags.year || '', duration: length,
         cover: tags.cover && tags.cover.size ? tags.cover : null, motion: null,
         favorite: false, lyrics: null, plain: '', created: Date.now(), order: 0,
@@ -282,17 +413,16 @@ export async function importFiles(files, onprogress = () => {}) {
   for (const t of ranked) if (t.album.trim()) { const k = t.album.trim(); if (!byName.has(k)) byName.set(k, []); byName.get(k).push(t.id); }
   for (const [name, ids] of byName) {
     const existing = state.albums.find((a) => (a.name || '').trim() === name);
-    ops.push({ store: 'albums', method: 'put', value: existing ? { ...existing, ids: [...existing.ids, ...ids] } : { id: uid(), name, ids, cover: null, motion: null } });
+    ops.push(existing ? { store: 'albums', method: 'merge', id: existing.id, patch: { ids: [...existing.ids, ...ids] } } : { store: 'albums', method: 'put', value: { id: uid(), name, ids, cover: null, motion: null } });
   }
   if (ops.length) await write(ops);
   return { added: ranked.length, failed };
 }
 
-/** Modifie un morceau (titre, artiste, paroles, pochettes…). */
+/** Modifie un morceau (titre, artiste, paroles, pochettes…) : seuls les champs donnés changent, le son stocké est conservé. */
 export function updateTrack(id, patch) {
-  const r = record(id);
-  if (!r) return Promise.reject(Error('Morceau introuvable.'));
-  return write([{ store: 'tracks', method: 'put', value: { ...r, ...patch } }]);
+  if (!record(id)) return Promise.reject(Error('Morceau introuvable.'));
+  return write([{ store: 'tracks', method: 'merge', id, patch }]);
 }
 /** Pochette d'un morceau : image fixe ou vidéo courte (pochette animée). null pour la retirer. */
 export function setCover(id, file) {
@@ -305,7 +435,7 @@ export function setAlbumCover(albumId, file) {
   const a = state.albums.find((x) => x.id === albumId);
   if (!a) return Promise.reject(Error('Album introuvable.'));
   const patch = !file ? { cover: null, motion: null } : isVideo(file) ? { motion: file } : { cover: file };
-  return write([{ store: 'albums', method: 'put', value: { ...a, ...patch } }]);
+  return write([{ store: 'albums', method: 'merge', id: albumId, patch }]);
 }
 /** Supprime des morceaux (et les retire de leurs albums et playlists). */
 export function removeTracks(ids) {
@@ -313,8 +443,8 @@ export function removeTracks(ids) {
   const ops = ids.map((id) => ({ store: 'tracks', method: 'delete', id }));
   for (const g of state.albums) if (g.ids?.some((x) => gone.has(x))) {
     const rest = g.ids.filter((x) => !gone.has(x));
-    ops.push(rest.length ? { store: 'albums', method: 'put', value: { ...g, ids: rest } } : { store: 'albums', method: 'delete', id: g.id });
+    ops.push(rest.length ? { store: 'albums', method: 'merge', id: g.id, patch: { ids: rest } } : { store: 'albums', method: 'delete', id: g.id });
   }
-  for (const p of state.playlists) if (p.ids?.some((x) => gone.has(x))) ops.push({ store: 'playlists', method: 'put', value: { ...p, ids: p.ids.filter((x) => !gone.has(x)) } });
+  for (const p of state.playlists) if (p.ids?.some((x) => gone.has(x))) ops.push({ store: 'playlists', method: 'merge', id: p.id, patch: { ids: p.ids.filter((x) => !gone.has(x)) } });
   return write(ops);
 }

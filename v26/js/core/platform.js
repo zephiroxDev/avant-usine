@@ -5,8 +5,9 @@
 const flag = document.documentElement.dataset.auApp || new URLSearchParams(location.search).get('au-app') || '';
 export const app = ['desktop', 'ios', 'android'].includes(flag) ? flag : (window.Capacitor?.getPlatform?.() === 'ios' ? 'ios' : window.Capacitor?.getPlatform?.() === 'android' ? 'android' : '');
 export const inApp = !!app;
-/** Appli téléphone : uniquement les musiques importées. */
-export const localOnly = app === 'ios' || app === 'android';
+/** Ancienne appli iPhone : uniquement les musiques importées. */
+// 26.1 : l'appli Android retrouve tout le site (décision d'Iloan) ; seule l'ancienne appli iPhone 2.5.0 reste limitée.
+export const localOnly = app === 'ios';
 /** Site ajouté à l'écran d'accueil (iPhone/Android) : les données y sont mieux protégées. */
 export const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 const ua = navigator.userAgent;

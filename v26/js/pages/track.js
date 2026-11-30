@@ -1,15 +1,15 @@
-import { h, icon } from '../core/dom.js?v=202611232000';
-import { rpc, act } from '../core/api.js?v=202611232000';
-import * as cat from '../core/catalog.js?v=202611232000';
-import * as player from '../core/player.js?v=202611232000';
-import { getLyrics, splitBacks } from '../core/lyrics.js?v=202611232000';
-import { account } from '../core/account.js?v=202611232000';
-import { on } from '../core/bus.js?v=202611232000';
-import { favButton, addToPlaylist } from '../ui/track.js?v=202611232000';
-import { toast } from '../ui/overlay.js?v=202611232000';
-import { go } from '../router.js?v=202611232000';
+import { h, icon } from '../core/dom.js?v=202611302350';
+import { rpc, act } from '../core/api.js?v=202611302350';
+import * as cat from '../core/catalog.js?v=202611302350';
+import * as player from '../core/player.js?v=202611302350';
+import { getLyrics, splitBacks } from '../core/lyrics.js?v=202611302350';
+import { account } from '../core/account.js?v=202611302350';
+import { on } from '../core/bus.js?v=202611302350';
+import { favButton, addToPlaylist } from '../ui/track.js?v=202611302350';
+import { toast } from '../ui/overlay.js?v=202611302350';
+import { go } from '../router.js?v=202611302350';
 
-import { visitorToken } from '../core/visitor.js?v=202611232000';
+import { visitorToken } from '../core/visitor.js?v=202611302350';
 const dateFr = (iso) => { try { return new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }); } catch { return ''; } };
 function songDate(d) {
   if (!d) return '';
@@ -85,7 +85,13 @@ export default function trackPage(page, { key }, query) {
       }
       wrap.append(p);
     }
-    return h('div', wrap, h('p.note', { style: { marginTop: '16px' }, text: data.synced ? 'Paroles synchronisées : elles défilent au rythme du chant dans le lecteur.' : 'Pas encore synchronisé : le lecteur fait défiler ce texte au rythme estimé.' }), contribute());
+    // 26.1 : fichier LRC de la synchronisation publiée, pour les membres connectés.
+    const lrcBtn = data.synced ? h('button.btn.btn-line.btn-sm', { type: 'button', onclick: async () => {
+      if (!account()) { toast('Connecte-toi pour télécharger les paroles synchronisées.', { label: 'Se connecter', run: () => go('/compte') }); return; }
+      const { downloadLrc } = await import('../core/lrc.js?v=202611302350' + new URL(import.meta.url).search);
+      downloadLrc(t, data);
+    } }, icon('download'), h('span', { text: 'Paroles synchronisées (.lrc)' })) : null;
+    return h('div', wrap, lrcBtn ? h('div.row-actions', { style: { marginTop: '16px' } }, lrcBtn) : null, h('p.note', { style: { marginTop: '16px' }, text: data.synced ? 'Paroles synchronisées : elles défilent au rythme du chant dans le lecteur.' : 'Pas encore synchronisé : le lecteur fait défiler ce texte au rythme estimé.' }), contribute());
   }
 
   function loadNotes() {
