@@ -23,7 +23,7 @@ fs.copyFileSync(path.resolve(__dirname,'../assets/logo.png'),path.join(dest,'and
 for(const name of ['android.js','android.css'])fs.copyFileSync(path.resolve(__dirname,'../web',name),path.join(dest,name));
 console.log('Interface mobile Android préparée : '+fs.readdirSync(dest).length+' fichiers.');
 
-// Site 26 (décision d'Iloan, 16 novembre 2026) : l'appli Android rouvre en mode « musiques importées uniquement »
+// Site 26 : l'appli Android affiche la v26 (tout le site depuis la 26.1 ; musiques importées uniquement en 26.0)
 // (le site bloque le reste grâce à data-au-app="android"). L'ancien site reste dans le paquet avec android.js
 // (mises à jour et export de l'appli) ; sa page d'accueil redirige tout de suite vers la v26.
 {
@@ -31,7 +31,9 @@ console.log('Interface mobile Android préparée : '+fs.readdirSync(dest).length
   fs.rmSync(out,{recursive:true,force:true});fs.cpSync(v26,out,{recursive:true});
   // Affiche de la version (Gestion promo) et modules partagés utilisés par la v26.
   const shared=path.resolve(__dirname,'../../experience-integration');
-  for(const name of ['promo-manifest.json','promo-26v00-public.png'])fs.copyFileSync(path.join(shared,name),path.join(dest,name));
+  // Affiche de la version en cours (lue dans le catalogue Gestion promo), pas un nom figé.
+  const promo=JSON.parse(fs.readFileSync(path.join(shared,'promo-manifest.json'),'utf8')).images.find(i=>i.patch===require('../release.json').releaseId);
+  for(const name of ['promo-manifest.json',promo&&promo.image].filter(Boolean))fs.copyFileSync(path.join(shared,name),path.join(dest,name));
   fs.copyFileSync(path.resolve(__dirname,'../web/android-26.css'),path.join(dest,'android-26.css'));
   const page=path.join(out,'index.html');let v=fs.readFileSync(page,'utf8');
   if(!v.includes('<head>')||!v.includes('</head>')||!v.includes('</body>'))throw Error('Page de la v26 incomplète');
@@ -42,5 +44,5 @@ console.log('Interface mobile Android préparée : '+fs.readdirSync(dest).length
   const entry=path.join(dest,'index.html');let old=fs.readFileSync(entry,'utf8');
   old=old.replace('<head>','<head><script>location.replace("./v26/index.html"+location.hash);</script>');
   fs.writeFileSync(entry,old);
-  console.log('Site 26 ajouté à l’appli Android (musiques importées uniquement).');
+  console.log('Site 26 ajouté à l’appli Android (tout le site depuis la 26.1).');
 }
