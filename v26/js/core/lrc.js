@@ -61,3 +61,90 @@ export function downloadLrc(track, data) {
   document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 60000);
 }
+
+/* ---------- 26.2.1 : lecture d'un fichier LRC (musiques importées) ----------
+   Accepte le LRC simple ([mm:ss.xx]texte, plusieurs temps par ligne, [offset:±ms]) et le LRC enrichi
+   (<mm:ss.xx> devant chaque mot). Produit le même format qu'une synchronisation de l'Atelier :
+   phrase par phrase (blocks) sans temps par mot, mot par mot (highlight) avec courbes en lettres. */
+const TIME = /^(\d{1,3}):(\d{1,2})(?:[.:](\d{1,3}))?$/;
+function seconds(raw) {
+  const m = TIME.exec(String(raw).trim());
+  if (!m) return null;
+  const frac = m[3] ? Number(m[3]) / 10 ** m[3].length : 0;
+  return Number(m[1]) * 60 + Number(m[2]) + frac;
+}
+const r3 = (x) => Math.round(x * 1000) / 1000;
+
+export function fromLrc(source, duration = 0) {
+  const text = String(source || '').replace(/^﻿/, '').replace(/\r\n?/g, '\n');
+  let offset = 0;
+  const rows = [];
+  for (const raw of text.split('\n')) {
+    let rest = raw.trim();
+    const times = [];
+    for (;;) {
+      const m = /^\[([^\]]*)\]/.exec(rest);
+      if (!m) break;
+      const t = seconds(m[1]);
+      if (t != null) times.push(t);
+      else { const o = /^offset:\s*([+-]?\d+)$/i.exec(m[1].trim()); if (o) offset = Number(o[1]) / 1000; }
+      rest = rest.slice(m[0].length);
+    }
+    if (!times.length) continue;
+    // Mots chronométrés <mm:ss.xx> : on garde leur position (en lettres) dans le texte nettoyé.
+    const words = [];
+    let clean = '';
+    for (const part of rest.split(/(<[^>]*>)/)) {
+      const w = /^<([^>]*)>$/.exec(part);
+      const t = w ? seconds(w[1]) : null;
+      if (t != null) words.push([Array.from(clean).length, t]);
+      else if (!w) clean += part;
+    }
+    clean = clean.replace(/\s+/g, ' ');
+    const lead = clean.length - clean.trimStart().length;
+    const body = clean.trim();
+    const len = Array.from(body).length;
+    for (const t of times) rows.push({ t, text: body, words: words.map(([x, wt]) => [Math.max(0, Math.min(len, x - lead)), wt + (t - times[0])]) });
+  }
+  if (!rows.length) throw new Error('Ce fichier ne contient aucune ligne datée ([mm:ss.xx]). Ce n’est pas un fichier LRC synchronisé.');
+  for (const r of rows) { r.t = Math.max(0, r.t - offset); r.words = r.words.map(([x, t]) => [x, Math.max(0, t - offset)]); }
+  rows.sort((a, b) => a.t - b.t);
+  const dur = Number(duration) > 0 ? Number(duration) : 0;
+  const sung = [];
+  rows.forEach((r, k) => {
+    if (!r.text) return; // ligne vide = fin de la phrase précédente (passage sans paroles)
+    const next = rows[k + 1];
+    let end = next ? next.t : (dur > r.t ? dur : r.t + 5);
+    if (dur) end = Math.min(end, dur);
+    sung.push({ text: r.text, start: r3(r.t), end: r3(Math.max(end, r.t + 0.2)), words: r.words });
+  });
+  if (!sung.length) throw new Error('Ce fichier LRC ne contient pas de paroles.');
+  const highlight = sung.some((l) => l.words.length >= 2);
+  const total = r3(dur || sung[sung.length - 1].end);
+  const data = {
+    sync_mode: highlight ? 'highlight' : 'blocks',
+    duration: total,
+    lines: sung.map((l) => l.text),
+    times: sung.map((l) => l.start),
+    line_ends: sung.map((l) => l.end),
+    tracks: [{ id: 'main', name: 'Voix principale', kind: 'main' }],
+    line_tracks: sung.map(() => 'main'),
+    version: '2.0',
+  };
+  if (highlight) {
+    data.curves = sung.map((l) => {
+      const len = Array.from(l.text).length;
+      const pts = [[0, l.start]];
+      for (const [x, t] of l.words) {
+        const tt = r3(Math.max(l.start, Math.min(l.end, t)));
+        const last = pts[pts.length - 1];
+        if (x > last[0] && tt > last[1]) pts.push([x, tt]);
+        else if (x === 0 && last[0] === 0) last[1] = Math.max(last[1], tt);
+      }
+      const last = pts[pts.length - 1];
+      if (last[0] < len) { if (l.end > last[1]) pts.push([len, l.end]); else last[0] = len; }
+      return pts;
+    });
+  }
+  return data;
+}
