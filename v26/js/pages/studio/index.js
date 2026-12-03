@@ -1,10 +1,10 @@
 // Studio : outils du créateur et de la modération. Les droits sont vérifiés par le serveur à chaque appel ;
 // l'interface ne fait que masquer ce qui n'est pas utile. Un outil n'est chargé qu'à son ouverture.
-import { h } from '../../core/dom.js?v=202612030200';
-import { account, can } from '../../core/account.js?v=202612030200';
-import { on } from '../../core/bus.js?v=202612030200';
-import { act } from '../../core/api.js?v=202612030200';
-import { loadPrep, isSupported } from '../../core/prep.js?v=202612030200';
+import { h } from '../../core/dom.js?v=202612030800';
+import { account, can } from '../../core/account.js?v=202612030800';
+import { on } from '../../core/bus.js?v=202612030800';
+import { act } from '../../core/api.js?v=202612030800';
+import { loadPrep, isSupported } from '../../core/prep.js?v=202612030800';
 
 export const TOOLS = [
   // [id, groupe, titre, description, réservé au créateur ?]
@@ -33,7 +33,8 @@ export default async function studio(page, params, query) {
   const body = h('div.wrap', { style: { display: 'grid', gap: '28px' } });
   page.append(head, body);
   await loadPrep();
-  let current = TOOLS.some((t) => t[0] === query?.get('outil')) ? query.get('outil') : '';
+  const wanted = (query || new URLSearchParams(location.hash.split('?')[1] || '')).get('outil'); // #/compte/studio?outil=…
+  let current = TOOLS.some((t) => t[0] === wanted) ? wanted : '';
   const paint = () => {
     const me = account();
     if (!me) { body.replaceChildren(h('p.empty', h('a', { href: '#/compte', style: { color: 'var(--accent)', fontWeight: '600' }, text: 'Connecte-toi' }), ' avec un compte créateur ou modérateur.')); return; }
@@ -83,7 +84,7 @@ export default async function studio(page, params, query) {
       h('button.btn.btn-soft.btn-sm', { type: 'button', style: { justifySelf: 'start' }, text: '‹ Tableau de bord', onclick: () => { current = ''; dashboard(); window.scrollTo(0, 0); } }),
       h('h2', { style: { fontSize: '30px' }, text: tool[2] }), h('p.note', { text: tool[3] }), panel));
     window.scrollTo(0, 0);
-    try { const m = await import('./tools.js?v=202612030200'); await m[toolName(id)](panel); }
+    try { const m = await import('./tools.js?v=202612030800'); await m[toolName(id)](panel); }
     catch (e) { panel.replaceChildren(h('p.empty', { text: e.message || 'Outil indisponible.' })); }
   }
 }

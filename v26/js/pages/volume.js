@@ -1,13 +1,13 @@
-import { h, icon } from '../core/dom.js?v=202612030200';
-import { on } from '../core/bus.js?v=202612030200';
-import * as cat from '../core/catalog.js?v=202612030200';
-import * as player from '../core/player.js?v=202612030200';
-import { trackRow, markCurrent } from '../ui/track.js?v=202612030200';
-import { go } from '../router.js?v=202612030200';
-import { can } from '../core/account.js?v=202612030200';
-import { toast } from '../ui/overlay.js?v=202612030200';
-import { openOutside } from '../ui/links.js?v=202612030200';
-import { loadPrep, prepOf, whenText, RICKROLL } from '../core/prep.js?v=202612030200';
+import { h, icon } from '../core/dom.js?v=202612030800';
+import { on } from '../core/bus.js?v=202612030800';
+import * as cat from '../core/catalog.js?v=202612030800';
+import * as player from '../core/player.js?v=202612030800';
+import { trackRow, markCurrent } from '../ui/track.js?v=202612030800';
+import { go } from '../router.js?v=202612030800';
+import { can } from '../core/account.js?v=202612030800';
+import { toast } from '../ui/overlay.js?v=202612030800';
+import { openOutside } from '../ui/links.js?v=202612030800';
+import { loadPrep, prepOf, whenText, RICKROLL } from '../core/prep.js?v=202612030800';
 
 export default function volume(page, { n }) {
   const v = cat.volume(n);
@@ -52,7 +52,7 @@ function upcomingVolume(page, v) {
         h('p.eyebrow', { text: 'Volume ' + v.number + ' · en préparation' }),
         h('h1.title', { text: v.title }),
         h('p.facts', h('span', { text: 'JuL' }), h('span.badge', { text: 'Bientôt' })),
-        can('creator') ? h('div.row-actions', h('a.btn.btn-line.btn-sm', { href: '#/studio?outil=preparation&volume=' + v.number, text: 'Préparer ce volume dans le Studio' })) : null)),
+        can('creator') ? h('div.row-actions', h('a.btn.btn-line.btn-sm', { href: '#/compte/studio?outil=preparation&volume=' + v.number, text: 'Préparer ce volume dans le Studio' })) : null)),
     h('section.wrap', { 'aria-label': 'Morceaux' }, body),
     h('footer.wrap', { style: { paddingTop: '8px', paddingBottom: '24px' } }, foot));
   const paint = () => {

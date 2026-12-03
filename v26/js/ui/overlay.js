@@ -1,5 +1,5 @@
 // Fenêtres (feuilles) et messages courts. Une seule feuille ouverte à la fois, fermée par Échap, le fond ou ✕.
-import { h, icon } from '../core/dom.js?v=202612030200';
+import { h, icon } from '../core/dom.js?v=202612030800';
 
 let toastEl = null;
 let toastTimer = 0;

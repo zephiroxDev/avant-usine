@@ -1,11 +1,11 @@
-import { rich } from '../../ui/links.js?v=202612030200';
-import { h, icon } from '../../core/dom.js?v=202612030200';
-import { act } from '../../core/api.js?v=202612030200';
-import { account } from '../../core/account.js?v=202612030200';
-import { on } from '../../core/bus.js?v=202612030200';
-import { toast, confirm } from '../../ui/overlay.js?v=202612030200';
-import { avatarOf, openProfile } from './membres.js?v=202612030200';
-import { go, setQuery } from '../../router.js?v=202612030200';
+import { rich } from '../../ui/links.js?v=202612030800';
+import { h, icon } from '../../core/dom.js?v=202612030800';
+import { act } from '../../core/api.js?v=202612030800';
+import { account } from '../../core/account.js?v=202612030800';
+import { on } from '../../core/bus.js?v=202612030800';
+import { toast, confirm } from '../../ui/overlay.js?v=202612030800';
+import { avatarOf, openProfile } from './membres.js?v=202612030800';
+import { go, setQuery } from '../../router.js?v=202612030800';
 
 const when = (iso) => { try { const d = new Date(iso); const today = new Date().toDateString() === d.toDateString(); return today ? d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }); } catch { return ''; } };
 
@@ -84,7 +84,7 @@ export default function messages(body, query) {
   async function blocked() {
     try {
       const rows = (await act('au_social', 'blocked')) || [];
-      const { sheet } = await import('../../ui/overlay.js?v=202612030200');
+      const { sheet } = await import('../../ui/overlay.js?v=202612030800');
       sheet('Comptes bloqués', (b, s) => {
         if (!rows.length) b.append(h('p.empty', { text: 'Tu n’as bloqué personne.' }));
         for (const p of rows) b.append(h('div.choice', h('span', { text: p.nickname || 'Membre' }), h('button.btn.btn-soft.btn-sm', { type: 'button', text: 'Débloquer', onclick: async () => { try { await act('au_social', 'block', { peer: p.id, blocked: false }); toast('Membre débloqué.'); s.close(); } catch (e) { toast(e.message); } } })));
