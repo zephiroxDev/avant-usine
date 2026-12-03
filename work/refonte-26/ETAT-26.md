@@ -1,10 +1,10 @@
 # Avant l’usine 26 — état de la refonte (15 novembre 2026)
 
-> **3 décembre 2026 (nuit) : 26.2 en cours de livraison.** Cahier des charges : `PATCH-26.2-cahier.md`.
+> **3 décembre 2026 (nuit) : 26.2 livrée (site, Windows, Android).** Cahier des charges : `PATCH-26.2-cahier.md`.
 > - Fait, en ligne (9772137) : liens des membres cliquables (`ui/links.js`, avertissement imposé, http/https seulement, liens officiels sans avertissement) ; Partager › Télécharger ce morceau (`core/track-download.js`, réutilise `album-download-21.mjs`, ZIP « JuL - Titre.zip », feuille de partage sur iPhone) ; pochettes Local (cause : `local.freeSpace` appelée par imported.js mais absente depuis la 26.1 → le choix de pochette plantait ; + type vidéo forcé d'après l'extension, objets du lecteur qui lisent l'enregistrement à jour, pochettes animées dans la liste) ; volumes à venir ouverts (pochette en couleur, message imposé, date en bas).
 > - Prêt côté site mais INACTIF : « Modifier les infos » (page morceau › Infos), Studio › « Infos des morceaux » et « Volumes en préparation », UNRELEASED + Rickroll, révélations programmées. Ils s'activent seuls quand la migration `serveur-26.2/migration-26.2.sql` sera appliquée (refusée par la sécurité sans accord explicite d'Iloan). Détection : `core/prep.js` (`isSupported`).
 > - Atelier : NON modifié. Proposition + maquette cliquable : `maquettes/atelier-26.2.html` (un seul geste « toucher », mot par mot, ×0,25, décompte, refaire une phrase, entraînement, tutoriel). Attend l'accord d'Iloan.
-> - Applis : Windows 0.13.0 / Android 0.6.0 (branche release/v26-2, 4d16488), affiche promo-26v20 dans work/experience-integration seulement.
+> - Applis publiées : Windows 0.13.0 (v0.13.0) et Android 0.6.0 (android-v0.6.0), source 4d16488 ; affiche promo-26v20 dans work/experience-integration seulement.
 
 > **16 novembre 2026 au soir : version 26.0 sortie partout** (site v26, Windows 0.11.0, iPhone/iPad 2.5.0, Android 0.4.0, affiche dans Gestion promo). État détaillé et reste à faire : `PROCHAIN-PATCH-26.1.md`. Prochaine séance (demande d'Iloan) : corriger les derniers bugs, puis passer à autre chose.
 
