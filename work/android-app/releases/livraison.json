@@ -1,182 +1,187 @@
 {
     "platform":  "android",
-    "version":  "0.8.0",
-    "versionCode":  32,
-    "sourceCommit":  "793a136ebd45eda8a9c3bb65b2ca48ffa866e4f4",
-    "file":  "Avant-Usine-Android-0.8.0.apk",
-    "bytes":  142271001,
-    "sha256":  "2ba642b339d01a752afeb011edda51bd9e63b925011ea4c1804fb17cd347b373",
+    "version":  "0.9.0",
+    "versionCode":  33,
+    "sourceCommit":  "85488d63bafb2b0cce8a67337fa9647cc833c6f4",
+    "file":  "Avant-Usine-Android-0.9.0.apk",
+    "bytes":  146416241,
+    "sha256":  "1a30839dfdce2ab907a7d52b13031373c41cf8d6e33c97a081acb4c9a7d1ad0e",
     "certificateSha256":  "c56f1a5c2043a653b57729f8ad8cb7346c95fae2917c79307c4c699398a751b3",
     "parts":  [
                   {
-                      "file":  "Avant-Usine-Android-0.8.0.apk.b64part000",
+                      "file":  "Avant-Usine-Android-0.9.0.apk.b64part000",
                       "bytes":  4194304,
-                      "sha256":  "ae3c4d91df2549dcc90f8415c93757480d32ccf456adf48ba464c1b17b0399dd"
+                      "sha256":  "efc2be21306c25fad3d1ec6d8e1634ca52c73adc3231e2eb881dacd2e23c792a"
                   },
                   {
-                      "file":  "Avant-Usine-Android-0.8.0.apk.b64part001",
+                      "file":  "Avant-Usine-Android-0.9.0.apk.b64part001",
                       "bytes":  4194304,
-                      "sha256":  "663456bcf94646363d59f8c8612a2f545c65233ed9063e4eb8eec218696a7cc9"
+                      "sha256":  "d2763a289e5972225e8758b6c810415365a72c8ac4bb61eef81ba5fa6e7b6d9c"
                   },
                   {
-                      "file":  "Avant-Usine-Android-0.8.0.apk.b64part002",
+                      "file":  "Avant-Usine-Android-0.9.0.apk.b64part002",
                       "bytes":  4194304,
-                      "sha256":  "c78aaf8ce81cf367ff329303e9cceada606e97d636c389daf992b4bc2644b4f6"
+                      "sha256":  "f719da20d73fa86c9a6f873c60685b357ef752c6074888d91e1631f3f74100e5"
                   },
                   {
-                      "file":  "Avant-Usine-Android-0.8.0.apk.b64part003",
+                      "file":  "Avant-Usine-Android-0.9.0.apk.b64part003",
                       "bytes":  4194304,
-                      "sha256":  "f62981d4b06a1d261cc61ca48e240d9b755a1680a82bd3435f6905e924c6d747"
+                      "sha256":  "eac8e9e69138915ba40ffa46c3fa8cadfa8bb8a18f35cdee362a894886ea484a"
                   },
                   {
-                      "file":  "Avant-Usine-Android-0.8.0.apk.b64part004",
+                      "file":  "Avant-Usine-Android-0.9.0.apk.b64part004",
                       "bytes":  4194304,
-                      "sha256":  "1d1646a716053c7613effb23a5a6d30732d0083080e4daf55c0d45917f6fed3d"
+                      "sha256":  "09e107b1959012a44e5b50ba7675c4a3aa8a8105bfbb3619c872f352e06d74ae"
                   },
                   {
-                      "file":  "Avant-Usine-Android-0.8.0.apk.b64part005",
+                      "file":  "Avant-Usine-Android-0.9.0.apk.b64part005",
                       "bytes":  4194304,
-                      "sha256":  "643d084b03cc9ea621835c91341911d3b76015f4fa78c544d118fcabb5aac257"
+                      "sha256":  "2cfae5a5cc5d9a9eafc7b984d48e5384e66087ebb1447b7a8086fe561f9d488d"
                   },
                   {
-                      "file":  "Avant-Usine-Android-0.8.0.apk.b64part006",
+                      "file":  "Avant-Usine-Android-0.9.0.apk.b64part006",
                       "bytes":  4194304,
-                      "sha256":  "40d7eda70a1ee3be75df2bcbef0cab763db5d9b436ba7f84677b428eb437f3d1"
+                      "sha256":  "68141bdabe74c5f4d3c2ccf00d0192e1c3cef61429edcd8ab33709530169eaa1"
                   },
                   {
-                      "file":  "Avant-Usine-Android-0.8.0.apk.b64part007",
+                      "file":  "Avant-Usine-Android-0.9.0.apk.b64part007",
                       "bytes":  4194304,
-                      "sha256":  "934d31c163858e068623ed70a6efb7a07c3735606007b913d49cfd7b9bee9932"
+                      "sha256":  "3d34855249cde3343faff32c2848eb1d43a2c1bc2b10d526e161d59edcaa2a85"
                   },
                   {
-                      "file":  "Avant-Usine-Android-0.8.0.apk.b64part008",
+                      "file":  "Avant-Usine-Android-0.9.0.apk.b64part008",
                       "bytes":  4194304,
-                      "sha256":  "d683621b599ee30fc8d14c932498e393a30984725524963f1fd3aad0aadbca09"
+                      "sha256":  "f3208f08b5de507efa92c05615b006c58f2836a5803be485641ee5c6071ef529"
                   },
                   {
-                      "file":  "Avant-Usine-Android-0.8.0.apk.b64part009",
+                      "file":  "Avant-Usine-Android-0.9.0.apk.b64part009",
                       "bytes":  4194304,
-                      "sha256":  "20fbadfc95c972c9ab046d9d95e7c4ac39c72a6e683c821d32f46c7caf4b94d0"
+                      "sha256":  "5d87cbe99f35e50f1d91074dd5c5f5b4b71112e54e0f7f99b2ba87eec19cdf71"
                   },
                   {
-                      "file":  "Avant-Usine-Android-0.8.0.apk.b64part010",
+                      "file":  "Avant-Usine-Android-0.9.0.apk.b64part010",
                       "bytes":  4194304,
-                      "sha256":  "79ec1ee999f060c207a089505ebeb378d1bc3859dcdb2fab6e919011ee81322c"
+                      "sha256":  "f270d7981fea7912235c80aa38cb4f93e15a598e57927545ce433a5824c781d9"
                   },
                   {
-                      "file":  "Avant-Usine-Android-0.8.0.apk.b64part011",
+                      "file":  "Avant-Usine-Android-0.9.0.apk.b64part011",
                       "bytes":  4194304,
-                      "sha256":  "4d2f72b230a3651adfd3a54ad13bc90e90345b14a77244afcecf58b06cbaaa24"
+                      "sha256":  "20abf08eabb40ac8fd9ad0da1dd5f30c4359a3124bb36b60a2614cdba6a90d08"
                   },
                   {
-                      "file":  "Avant-Usine-Android-0.8.0.apk.b64part012",
+                      "file":  "Avant-Usine-Android-0.9.0.apk.b64part012",
                       "bytes":  4194304,
-                      "sha256":  "ae323676c7238f27b352d7c7c6eec6f6b97e4f03e92f03a1873ad87d601ecc46"
+                      "sha256":  "9c9cc85b02434a5658554def1ab901ab0f2b3b82416be45d4897bbbb8ad75673"
                   },
                   {
-                      "file":  "Avant-Usine-Android-0.8.0.apk.b64part013",
+                      "file":  "Avant-Usine-Android-0.9.0.apk.b64part013",
                       "bytes":  4194304,
-                      "sha256":  "5b3707c01a1504f33a13b5c620610440b41fc6ffb0c93b0397d74fa0d5103475"
+                      "sha256":  "98c940f694f60bfcd049673d1cc307f49e32dc044f9e0aac1b135377b1329a5f"
                   },
                   {
-                      "file":  "Avant-Usine-Android-0.8.0.apk.b64part014",
+                      "file":  "Avant-Usine-Android-0.9.0.apk.b64part014",
                       "bytes":  4194304,
-                      "sha256":  "1ca0d79e3a2024927a4c29c1776a49bafdff483ed6f8bd30b9b71a5cbce1489c"
+                      "sha256":  "cd66ce75b29453289340971e71d91f37c3f98c23efcccc6196105b7e84b6aefe"
                   },
                   {
-                      "file":  "Avant-Usine-Android-0.8.0.apk.b64part015",
+                      "file":  "Avant-Usine-Android-0.9.0.apk.b64part015",
                       "bytes":  4194304,
-                      "sha256":  "36e2b3903f75696171ea582a2b1316660f73b68bd2d4bbec6862334f19799a51"
+                      "sha256":  "47df7ecbe78a9fc0a7f06d7ce7b1a1b85900e7c8588ae0454f8e58e7b9b4ddb8"
                   },
                   {
-                      "file":  "Avant-Usine-Android-0.8.0.apk.b64part016",
+                      "file":  "Avant-Usine-Android-0.9.0.apk.b64part016",
                       "bytes":  4194304,
-                      "sha256":  "6683a82d242882f253a9cfdb683b7936b40842f920d9337f5f09c039d43322db"
+                      "sha256":  "5de6816f04dbf98d11cdd6aca7a4e0781bf4620c8c0e761cdb49539200537f14"
                   },
                   {
-                      "file":  "Avant-Usine-Android-0.8.0.apk.b64part017",
+                      "file":  "Avant-Usine-Android-0.9.0.apk.b64part017",
                       "bytes":  4194304,
-                      "sha256":  "89fd4a2c48ff66ea7081e169147ad95a044253e15d0f5dcfcd7fe633a38a69fa"
+                      "sha256":  "e2276a9952b554bbd73a75a176021db92566deed6c192701c019dec7efdb6cc7"
                   },
                   {
-                      "file":  "Avant-Usine-Android-0.8.0.apk.b64part018",
+                      "file":  "Avant-Usine-Android-0.9.0.apk.b64part018",
                       "bytes":  4194304,
-                      "sha256":  "2e05e8cb1f24b3147c33b5eec60740d813c4dd8803bc8aff09e9c3b29cb42fd9"
+                      "sha256":  "9bf4d59c86b10f111edb6210d12da1bed814cf300dca18b2260eb5c0afdff8c6"
                   },
                   {
-                      "file":  "Avant-Usine-Android-0.8.0.apk.b64part019",
+                      "file":  "Avant-Usine-Android-0.9.0.apk.b64part019",
                       "bytes":  4194304,
-                      "sha256":  "b626649889f2434c874751ed17cf3bb2e35f6a1aa274447299f1503eeccbd0e3"
+                      "sha256":  "b2445714a2b7bdbf1ac8f7b264c1caab0d8e6db344981604ce62a359c862ae63"
                   },
                   {
-                      "file":  "Avant-Usine-Android-0.8.0.apk.b64part020",
+                      "file":  "Avant-Usine-Android-0.9.0.apk.b64part020",
                       "bytes":  4194304,
-                      "sha256":  "27bf5ebb122898e234c4d0ff06ad1ef93a2610c413466ace60a0e659e03d35e0"
+                      "sha256":  "8cc6c0a971d543a71107d8fd0a064cdad42e8445d243d983f81a79a77c94fb22"
                   },
                   {
-                      "file":  "Avant-Usine-Android-0.8.0.apk.b64part021",
+                      "file":  "Avant-Usine-Android-0.9.0.apk.b64part021",
                       "bytes":  4194304,
-                      "sha256":  "08cc2e3eeddc5db2b63cbcc75401d61f455e6b72bd9f1626cedc27216f91eeba"
+                      "sha256":  "ffe80b9e3cc48abed54f8e62e8654d740ec3e451c8a727daf18b313459a2101c"
                   },
                   {
-                      "file":  "Avant-Usine-Android-0.8.0.apk.b64part022",
+                      "file":  "Avant-Usine-Android-0.9.0.apk.b64part022",
                       "bytes":  4194304,
-                      "sha256":  "ffb131456a18b29910b65c3b5b7d55db2582039b29f826e80268204605410155"
+                      "sha256":  "af9bf5bdf9b00640b62446bb232730ee2b0a797ec38f7e9095bacecd74cd2609"
                   },
                   {
-                      "file":  "Avant-Usine-Android-0.8.0.apk.b64part023",
+                      "file":  "Avant-Usine-Android-0.9.0.apk.b64part023",
                       "bytes":  4194304,
-                      "sha256":  "aa021a07f80d231191082c4a626f9e0b6a6768e09fd9d851f11e52dcb0c53403"
+                      "sha256":  "20253ecfa02151448bc0d6556109bf354217953d8567ccc1eeed149a1c118d54"
                   },
                   {
-                      "file":  "Avant-Usine-Android-0.8.0.apk.b64part024",
+                      "file":  "Avant-Usine-Android-0.9.0.apk.b64part024",
                       "bytes":  4194304,
-                      "sha256":  "547cffca5e5c96f05a5280a65ad1d8ab547bc710b6da661bec51c342688cd906"
+                      "sha256":  "b12d41853c72a9a0ab19d0457f854598d9464c154a5ea2c2ff4529a5bb713141"
                   },
                   {
-                      "file":  "Avant-Usine-Android-0.8.0.apk.b64part025",
+                      "file":  "Avant-Usine-Android-0.9.0.apk.b64part025",
                       "bytes":  4194304,
-                      "sha256":  "8764da68b9661f2a4e20b35e8db19b12e210600826e60dece2d7258751f78ccd"
+                      "sha256":  "3926942c88039a73f0da5bec2d14b4b015ce097f2f5d4eafd6cb224cba23decc"
                   },
                   {
-                      "file":  "Avant-Usine-Android-0.8.0.apk.b64part026",
+                      "file":  "Avant-Usine-Android-0.9.0.apk.b64part026",
                       "bytes":  4194304,
-                      "sha256":  "26551bb4d0af2926cf3d907b1b3033b87e7d819c169f3b5d2e2f05ef401f04b8"
+                      "sha256":  "738475cdd801359041b078a09df36eaf95bec85bb11c28a097a1ed11d5ce1490"
                   },
                   {
-                      "file":  "Avant-Usine-Android-0.8.0.apk.b64part027",
+                      "file":  "Avant-Usine-Android-0.9.0.apk.b64part027",
                       "bytes":  4194304,
-                      "sha256":  "007a814e50b587a63868adf87db03ca74f539225102f04c27a1e29a9ed4111f5"
+                      "sha256":  "0f5d636c086621954aa95c109be6deef8540b7ad974ddb2acd6415cee636eab3"
                   },
                   {
-                      "file":  "Avant-Usine-Android-0.8.0.apk.b64part028",
+                      "file":  "Avant-Usine-Android-0.9.0.apk.b64part028",
                       "bytes":  4194304,
-                      "sha256":  "e1d0d1b295cd71840cd272994fbd1452d241f44238c762129fe49e569dbac868"
+                      "sha256":  "a2faf73922292a20b2d2bd85c0aca6376ab0de36f61fab36eac4429f73126f95"
                   },
                   {
-                      "file":  "Avant-Usine-Android-0.8.0.apk.b64part029",
+                      "file":  "Avant-Usine-Android-0.9.0.apk.b64part029",
                       "bytes":  4194304,
-                      "sha256":  "80f51fcfdc5ee6f2d0db04b52c2f9aa38e0ef85dad3b04ae53971b3112601e13"
+                      "sha256":  "9df579685072683704ef4300324a1ca843a11a8158fdb541e3ed6cf46437029b"
                   },
                   {
-                      "file":  "Avant-Usine-Android-0.8.0.apk.b64part030",
+                      "file":  "Avant-Usine-Android-0.9.0.apk.b64part030",
                       "bytes":  4194304,
-                      "sha256":  "2554e24e326c0758c18189a4467d182a79cfaa9eac1d7b086c860fe02d4f165a"
+                      "sha256":  "7b63ddb03b5987d11e30551eeb077ee3791216ddda9de8d9eb0a8a5b0616de22"
                   },
                   {
-                      "file":  "Avant-Usine-Android-0.8.0.apk.b64part031",
+                      "file":  "Avant-Usine-Android-0.9.0.apk.b64part031",
                       "bytes":  4194304,
-                      "sha256":  "78b7351bdbaa3eda639048c2972e74722c4627c819d6691733de33cba1315461"
+                      "sha256":  "f36f356043952dda5b12ef68ab3b97847ba634bc99bb6be0bd5e785e3a9e25d7"
                   },
                   {
-                      "file":  "Avant-Usine-Android-0.8.0.apk.b64part032",
+                      "file":  "Avant-Usine-Android-0.9.0.apk.b64part032",
                       "bytes":  4194304,
-                      "sha256":  "2a6cbb666d344149e7cd82835028a3ce9234b19af19fe2442d6cfad3af6231be"
+                      "sha256":  "7d060ca93960ad957b0d43fc014d31f5abc106469c8ac5686819c1b937c882af"
                   },
                   {
-                      "file":  "Avant-Usine-Android-0.8.0.apk.b64part033",
-                      "bytes":  3858969,
-                      "sha256":  "3e7135f74b27590b01769c832809f185698b127642ae8f61c3fe01a017b89eef"
+                      "file":  "Avant-Usine-Android-0.9.0.apk.b64part033",
+                      "bytes":  4194304,
+                      "sha256":  "6720a7ad9dbd6c842d8e6809a6cd4b09b52d5e926f0b808aba736f9ca2282d95"
+                  },
+                  {
+                      "file":  "Avant-Usine-Android-0.9.0.apk.b64part034",
+                      "bytes":  3809905,
+                      "sha256":  "3dcf76d30ffc0556ffa38d82cd95c7067f54878de144f0da944cae94d70edbd0"
                   }
               ]
 }
