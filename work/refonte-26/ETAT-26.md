@@ -56,3 +56,6 @@ Reste (ancienne note) : publication sur l'adresse de test /v26/ (feu vert d'Iloa
 ## Serveur — 16 novembre 2026
 - Migration `fix_release22_campaigns_ambiguous_alias` (accord d'Iloan) : alias `c` → `rc` dans la liste des campagnes de `au_private.release22_api`. Les Campagnes s'affichent de nouveau (aussi dans l'ancien site).
 - Studio testé en ligne avec le compte créateur : 16 outils sur 16 s'ouvrent. Aucune action modifiante n'a été lancée pendant le test.
+
+## 26.2.1 — 3 décembre 2026
+- Nouvel Atelier au toucher + import LRC (musiques importées). Site, Windows 0.13.1, Android 0.6.1 publiés. Détails dans AGENTS.md (Livraison 26.2.1).
