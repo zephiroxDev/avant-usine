@@ -1,9 +1,9 @@
 // « Télécharger ce morceau » (patch 26.2) : le son étiqueté exactement comme dans « Emporter un volume »
 // (même outil : titre, artiste, album, numéro de piste, pochette intégrés), avec en option les paroles (.txt)
 // et la synchronisation (.lrc). Un seul fichier : téléchargé tel quel ; plusieurs : réunis dans « JuL - Titre.zip ».
-import { getLyrics } from './lyrics.js?v=202612030800';
-import { toLrc } from './lrc.js?v=202612030800';
-import { isIOS } from './platform.js?v=202612030800';
+import { getLyrics } from './lyrics.js?v=202612030947';
+import { toLrc } from './lrc.js?v=202612030947';
+import { isIOS } from './platform.js?v=202612030947';
 
 const clean = (s) => String(s || '').replace(/[\\/:*?"<>|]+/g, '').replace(/\s+/g, ' ').trim();
 export const baseName = (t) => clean('JuL - ' + t.title);
@@ -30,7 +30,7 @@ export async function extras(t) {
 }
 
 export async function downloadTrack(t, { txt = false, lrc = false, data = null, signal, onstage = () => {} } = {}) {
-  const { loadExport } = await import('../pages/device.js?v=202612030800');
+  const { loadExport } = await import('../pages/device.js?v=202612030947');
   onstage('Chargement des outils…');
   const { prepareAlbum } = await loadExport();
   const v = t.volume;

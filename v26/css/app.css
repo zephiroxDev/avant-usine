@@ -331,3 +331,74 @@ details.tile[open]>summary{margin-bottom:14px}
 .ugc-link{color:var(--accent);text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere;word-break:break-word}
 .ugc-link:hover{text-decoration-thickness:2px}
 .ext-url{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:14px;line-height:1.5;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px 12px;overflow-wrap:anywhere;word-break:break-all;max-height:7.5em;overflow:auto}
+
+/* ---------- Atelier 26.2 : un seul geste, toucher ---------- */
+.sheet-card.atelier-card{height:min(94dvh,880px);max-height:min(94dvh,880px)}
+.sheet-body.atelier{position:relative;overflow:hidden;padding:12px 16px 0;gap:10px;grid-template-rows:auto auto minmax(0,1fr) auto;align-content:stretch}
+.at-top{display:flex;gap:8px;align-items:end}
+.at-top .field{flex:1;min-width:0}
+.at-top .field>span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.at-round{width:46px;height:46px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--surface-2);border:1px solid var(--line-strong);font-weight:700;font-size:18px}
+.at-round[aria-expanded=true]{border-color:var(--ink)}
+.at-ctrl{display:grid;gap:8px}
+.at-modes{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:4px}
+.at-modes button{border-radius:9px;padding:8px 6px;font-size:14px;font-weight:600;color:var(--muted);line-height:1.25}
+.at-modes button[aria-pressed=true]{background:var(--surface-2);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line-strong)}
+.at-modes button:disabled{opacity:.4;cursor:not-allowed}
+.at-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.at-row .chip{height:34px;padding:0 12px;font-variant-numeric:tabular-nums;font-weight:600}
+.at-label{font-size:14px;color:var(--muted);margin-right:2px}
+.at-time{margin-left:auto;color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums}
+.at-train{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted);cursor:pointer}
+.at-train input{accent-color:var(--accent);width:18px;height:18px;margin:0}
+.at-prog{height:4px;border-radius:2px;background:var(--surface-2);overflow:hidden}
+.at-prog i{display:block;height:100%;width:0;background:var(--accent)}
+.at-stage{position:relative;min-height:0;display:grid}
+.at-lyrics{min-height:0;overflow:hidden;display:flex;flex-direction:column;justify-content:center;gap:12px;-webkit-mask-image:linear-gradient(transparent,#000 12%,#000 88%,transparent);mask-image:linear-gradient(transparent,#000 12%,#000 88%,transparent)}
+.at-lyrics.all{justify-content:flex-start;overflow-y:auto;gap:4px;padding:4px 0;-webkit-mask-image:none;mask-image:none}
+.at-ln{margin:0;padding:0;font-family:var(--display);font-weight:600;font-size:20px;line-height:1.3;color:var(--ly-off);display:flex;gap:10px;align-items:baseline;text-align:left;width:100%;transition:color .2s,opacity .2s}
+.at-ln .n{font:600 12px var(--body);color:var(--faint);min-width:1.6em;text-align:right;flex:none}
+.at-ln .tx{flex:1;min-width:0;overflow-wrap:anywhere}
+.at-ln .ok{flex:none;color:var(--ok);font:700 13px var(--body)}
+button.at-ln{cursor:pointer;border-radius:var(--r-sm)}
+button.at-ln:hover .ok,button.at-ln:focus-visible .ok{text-decoration:underline}
+.at-ln.past{opacity:.5;font-size:17px}
+.at-ln.now{color:var(--ink);font-size:26px}
+.at-ln.now .w{color:#8d8379;transition:color .08s}
+.at-ln.now .w.on{color:var(--ly-on);text-shadow:0 0 14px rgb(255 255 255/.25)}
+.at-ln.next{opacity:.8}
+.at-ln.next2{opacity:.5;font-size:18px}
+.at-ln.list{font-size:17px;color:var(--ink);padding:8px 4px;border-bottom:1px solid var(--line)}
+.at-count{position:absolute;inset:0;display:grid;place-items:center;font:600 96px var(--display);color:var(--accent);pointer-events:none;opacity:0;transition:opacity .2s;text-shadow:0 6px 30px rgb(0 0 0/.8)}
+.at-count.show{opacity:1}
+.at-bottom{margin:0 -16px;padding:10px 16px 14px;border-top:1px solid var(--line);background:var(--bg)}
+.at-live{display:grid;gap:10px}
+.at-hint{text-wrap:balance;text-align:center;color:var(--muted);font-size:14px;min-height:2.7em;display:grid;place-items:center;line-height:1.35;margin:0}
+.at-tap{width:100%;height:96px;border-radius:24px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font:700 22px var(--body);box-shadow:0 10px 30px -10px rgb(229 72 59/.6);touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;transition:transform .06s,filter .06s}
+.at-tap span{display:grid;gap:4px;justify-items:center;max-width:100%;padding:0 12px}
+.at-tap small{display:block;max-width:100%;font-weight:500;font-size:15px;opacity:.88;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.at-tap:active,.at-tap.hit{transform:scale(.97);filter:brightness(1.12)}
+.at-tools{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.at-tools button{min-height:56px;border-radius:14px;background:var(--surface-2);border:1px solid var(--line-strong);font-size:12px;font-weight:600;display:grid;place-content:center;gap:3px;line-height:1.2;text-align:center;padding:6px 4px}
+.at-tools button b{font-size:16px;line-height:1}
+.at-tools button:disabled{opacity:.4;cursor:not-allowed}
+.at-done{display:grid;gap:10px;text-align:center;padding:4px 0}
+.at-done h3{font-size:22px}
+.at-done p{color:var(--muted);font-size:15px;margin:0}
+.at-done .row-actions{justify-content:center}
+.at-menu{position:absolute;top:66px;right:12px;left:12px;z-index:6;max-width:340px;margin-left:auto;display:grid;gap:6px;padding:10px;background:var(--surface);border:1px solid var(--line-strong);border-radius:var(--r);box-shadow:var(--shadow-float)}
+.at-menu .choice{min-height:46px;background:var(--surface-2);font-size:15px}
+.at-menu .field{padding:4px 2px;font-size:14px;color:var(--muted)}
+.at-tuto{position:absolute;inset:0;z-index:7;background:rgb(10 9 8/.9);display:grid;align-items:end;padding:16px}
+.at-tcard{background:var(--surface);border:1px solid var(--line-strong);border-radius:22px;padding:22px;display:grid;gap:14px}
+.at-tcard h3{font-size:24px}
+.at-tcard p{color:var(--muted);margin:0}
+.at-dots{display:flex;gap:6px}
+.at-dots i{width:8px;height:8px;border-radius:50%;background:var(--line-strong)}
+.at-dots i.on{background:var(--accent)}
+@media (max-height:720px){
+  .at-tap{height:80px;font-size:20px}
+  .at-tools button{min-height:48px}
+  .at-hint{min-height:2.6em;font-size:13px}
+  .at-ln.now{font-size:23px}
+}

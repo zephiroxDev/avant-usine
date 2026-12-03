@@ -1,7 +1,7 @@
 // Pages « À propos » : guide, nouveautés, applications, soutenir, confidentialité.
-import { h, icon } from '../core/dom.js?v=202612030800';
-import { go } from '../router.js?v=202612030800';
-import { toast, sheet } from '../ui/overlay.js?v=202612030800';
+import { h, icon } from '../core/dom.js?v=202612030947';
+import { go } from '../router.js?v=202612030947';
+import { toast, sheet } from '../ui/overlay.js?v=202612030947';
 
 const PAGES = {
   guide: ['Guide', guide],
@@ -34,7 +34,7 @@ const GUIDE = [
   ['Profil', 'Personnalise ton pseudo, ton avatar, ta bannière et ta présentation. Les autres membres peuvent consulter ton profil et t’écrire.', ['Les réglages de ton ', 'compte', ' accompagnent la présentation de ton profil.']],
   ['Messages', 'Les messages privés sont réservés aux membres connectés. Tu peux bloquer un membre ou refuser les messages.', ['Choisis tes préférences de réception ', 'et', ' respecte celles des autres membres.']],
   ['Contribuer', 'Dans Communauté › Contribuer : écris ou corrige des paroles, explique un passage, envoie un fichier ou synchronise un morceau.', ['Avant d’envoyer une proposition, ', 'tu', ' peux relire les paroles et vérifier le résultat.']],
-  ['Synchroniser', 'Choisis « Lettre par lettre » ou « Phrase par phrase », puis pose le doigt sur la barre et garde-le posé jusqu’à la fin : glisse au rythme des mots, et un petit glissement vers le bas passe à la phrase suivante. Lever le doigt met en pause.', ['En reprenant les passages difficiles, tu ', 'deviendras', ' plus à l’aise avec les outils de synchronisation.']],
+  ['Synchroniser', 'Choisis « Phrase par phrase » ou « Mot par mot », puis touche le gros bouton rouge au début de chaque phrase (ou de chaque mot). Un décompte te laisse le temps de te préparer ; tu peux ralentir jusqu’à ×0,25, refaire une phrase sans tout recommencer et t’entraîner sans rien envoyer. L’ancienne barre à glisser reste dans le menu « ⋯ ».', ['En reprenant les passages difficiles, tu ', 'deviendras', ' plus à l’aise avec les outils de synchronisation.']],
   ['Corrections', 'Une synchronisation publique peut être corrigée ; la nouvelle version est vérifiée avant de remplacer l’ancienne.', ['Une correction ', 'peut', ' améliorer une publication après vérification.']],
   ['Communauté', 'Raconte une histoire, vote pour tes pépites, aide à retrouver des archives, date les morceaux dans la Chronologie.', ['Les échanges doivent ', 'être', ' respectueux et rester liés aux morceaux.']],
   ['Équipe', 'Les modérateurs vérifient les contributions avant leur publication. Chaque action importante est tracée.', ['Une proposition peut être vérifiée par un ', 'modérateur.', '']],

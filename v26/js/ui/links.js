@@ -1,7 +1,7 @@
 // Liens dans les textes de la communauté (patch 26.2) : seules les adresses http(s) deviennent cliquables.
 // Un lien vers un site externe passe par un avertissement ; les liens internes et officiels s'ouvrent directement.
-import { h, fr } from '../core/dom.js?v=202612030800';
-import { sheet } from './overlay.js?v=202612030800';
+import { h, fr } from '../core/dom.js?v=202612030947';
+import { sheet } from './overlay.js?v=202612030947';
 
 const URL_RE = /\bhttps?:\/\/[^\s<>"'`]+/gi;
 const REL = 'noopener noreferrer nofollow ugc';

@@ -1,8 +1,8 @@
 // Outils du Studio. Chaque fonction reçoit le conteneur de l'outil et le remplit.
-import { h } from '../../core/dom.js?v=202612030800';
-import { act, rpc, client } from '../../core/api.js?v=202612030800';
-import * as cat from '../../core/catalog.js?v=202612030800';
-import { sheet, toast, confirm } from '../../ui/overlay.js?v=202612030800';
+import { h } from '../../core/dom.js?v=202612030947';
+import { act, rpc, client } from '../../core/api.js?v=202612030947';
+import * as cat from '../../core/catalog.js?v=202612030947';
+import { sheet, toast, confirm } from '../../ui/overlay.js?v=202612030947';
 
 const when = (iso) => { try { return new Date(iso).toLocaleString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }); } catch { return ''; } };
 const title = (key) => cat.track(key)?.title || key || 'Morceau';
@@ -48,7 +48,7 @@ export async function synchros(box) {
       const lines = detail.lines || [];
       const times = detail.times || [];
       b.append(
-        h('p.note', { text: who(r) + ' · ' + lines.length + ' phrases · ' + (detail.sync_mode === 'blocks' ? 'phrase par phrase' : 'lettre par lettre') }),
+        h('p.note', { text: who(r) + ' · ' + lines.length + ' phrases · ' + (detail.sync_mode === 'blocks' ? 'phrase par phrase' : 'mot par mot') }),
         h('ol', { style: { display: 'grid', gap: '4px', paddingLeft: '22px', listStyle: 'decimal', maxHeight: '46vh', overflowY: 'auto' } },
           lines.map((l, i) => h('li', h('span.note', { text: (Number(times[i]) || 0).toFixed(2).replace('.', ',') + ' s · ' }), String(l)))),
         h('div.row-actions',
@@ -298,4 +298,4 @@ export async function visites(box) {
 }
 
 // 26.2 : outils des propositions d'infos et des volumes en préparation.
-export { infos, preparation } from './prep-tools.js?v=202612030800';
+export { infos, preparation } from './prep-tools.js?v=202612030947';
