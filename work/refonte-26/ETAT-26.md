@@ -1,30 +1,6 @@
-## Reprise — 3 décembre 2026 au soir (26.5 en cours, RIEN publié)
+## 26.5 publiée (3 décembre 2026, 23 h)
 
-Limite d'utilisation atteinte au milieu du travail. État exact :
-- ✅ Tableau de bord privé : https://claude.ai/artifact/BCSuLWQrWvPPNcLes3NrsF (copie locale `tableau-de-bord/`).
-- ✅ Titre « Generation ong back » corrigé (serveur + fichiers) : la mention « õng » à faire plus bas est périmée.
-- 🟡 Paroles sur l'écran de verrouillage Android : code écrit (`work/android-app/native/AuMedia*.java`, `MainActivity.java`, `scripts/configure-native.py`, `v26/js/core/android-media.js`, `v26/js/main.js`), PAS committé sur main. Compilation d'essai réussie sur la branche `essai/android-media` (run 47179271105). Reste : protéger `stopForeground(int)` (Android 7+ seulement : `if (Build.VERSION.SDK_INT >= 24)`), livrer en 26.5 (Android 0.9.0, versionCode 33), le faire tester par Iloan sur son téléphone, supprimer la branche `essai/android-media`.
-- 🟡 Pochettes animées 3D (vol. 1-3) : script `C:\Users\User\Desktop\Avant-l-usine\pochettes-3d\animer.py` (OpenCV dans `outils/cv-libs`, environ 1 s par image en 1080 ; boucle vérifiée avant encodage). Rendus 1080 à 30 i/s lancés vers `pochettes-3d/pochette-animee-0N.mp4` (journaux `rendu-0N.log`). Reste : vérifier la taille (1-2 Mo visés), le raccord sur la vidéo encodée (`controle/diff.py`) et les images, puis remplacer `depot/pochette-animee-01..03.mp4` (mêmes noms, rien à changer sur le serveur).
-- ⏳ Vidéo TikTok « Kassie la Cassette » : scénario validé, pas commencée. Chatterbox s'installait dans `outils/python311` (torch 2.6 CPU installé). Attention : PC lent (Pentium N3700, 8 Go), donc les voix seront très lentes.
-- ⏳ Publication 26.5 (site, Windows 0.16.0, Android 0.9.0, affiche promo-26v50) : rien de fait.
-
-# Avant l’usine 26 — état de la refonte (15 novembre 2026)
-
-> **3 décembre 2026 (soir) : 26.4 « Plus doux, plus net. »** Chasse aux bugs de 2 h : 26 corrections, liste détaillée dans `CHASSE-26.4.md`. Notes : `livraison-26.4/`. Site 202612032100, Windows 0.15.0, Android 0.8.0 (versionCode 32). Affiche promo-26v40 (Gestion promo seulement). À voir avec Iloan : titre « Generation õng back » (caractère « õ » dans le catalogue) ; essai `will-change` sur les lignes de paroles à refaire sur un vrai téléphone.
-
-> **3 décembre 2026 (nuit) : 26.2 livrée (site, Windows, Android).** Cahier des charges : `PATCH-26.2-cahier.md`.
-> - Fait, en ligne (9772137) : liens des membres cliquables (`ui/links.js`, avertissement imposé, http/https seulement, liens officiels sans avertissement) ; Partager › Télécharger ce morceau (`core/track-download.js`, réutilise `album-download-21.mjs`, ZIP « JuL - Titre.zip », feuille de partage sur iPhone) ; pochettes Local (cause : `local.freeSpace` appelée par imported.js mais absente depuis la 26.1 → le choix de pochette plantait ; + type vidéo forcé d'après l'extension, objets du lecteur qui lisent l'enregistrement à jour, pochettes animées dans la liste) ; volumes à venir ouverts (pochette en couleur, message imposé, date en bas).
-> - ACTIVÉ le 3 décembre (migration appliquée avec l’accord d’Iloan) : « Modifier les infos » (page morceau › Infos), Studio › « Infos des morceaux » et « Volumes en préparation », UNRELEASED + Rickroll, révélations programmées. Ils s'activent seuls quand la migration `serveur-26.2/migration-26.2.sql` sera appliquée (refusée par la sécurité sans accord explicite d'Iloan). Détection : `core/prep.js` (`isSupported`).
-> - Atelier : NON modifié. Proposition + maquette cliquable : `maquettes/atelier-26.2.html` (un seul geste « toucher », mot par mot, ×0,25, décompte, refaire une phrase, entraînement, tutoriel). Attend l'accord d'Iloan.
-> - Applis publiées : Windows 0.13.0 (v0.13.0) et Android 0.6.0 (android-v0.6.0), source 4d16488 ; affiche promo-26v20 dans work/experience-integration seulement.
-
-> **16 novembre 2026 au soir : version 26.0 sortie partout** (site v26, Windows 0.11.0, iPhone/iPad 2.5.0, Android 0.4.0, affiche dans Gestion promo). État détaillé et reste à faire : `PROCHAIN-PATCH-26.1.md`. Prochaine séance (demande d'Iloan) : corriger les derniers bugs, puis passer à autre chose.
-
-Nouveau site PC + mobile reconstruit de zéro dans `depot/v26/` (publication prévue à `…/avant-usine/v26/`, adresse de test). Rien n’est publié ni commité. Les applis iPhone/Windows restent sur l’ancien code (`work/experience-integration`). Android et PS4 restent « en pause ».
-
-Aperçu local : `powershell -File work/refonte-26/serveur-local.ps1` puis http://localhost:8126/v26/ (racine = dossier depot, les pochettes et le catalogue sont partagés avec l’ancien site via `../`).
-
-Décisions : identité A « Nuit de vinyle » (Fraunces + Inter, accent #e5483b, jetons dans `v26/css/app.css`), plan du site validé (`work/refonte-26/plan/index.html`) : onglets Accueil · Volumes · Recherche · Ma musique · Communauté ; compte via avatar ; page par morceau ; Studio pour le créateur.
+Pochettes animées 3D, paroles sur l'écran de verrouillage Android, page du morceau depuis le lecteur, lettres sans taches : tout est publié (voir AGENTS.md). Le titre « Generation ong back » est corrigé (la mention « õng » plus bas est périmée). À tester sur un vrai téléphone Android : notification, écran verrouillé, boutons. Vidéo TikTok « Kassie la Cassette » : dossier `tiktok-kassie/` à côté du dépôt (synth.py = voix Chatterbox, environ 16 min par réplique sur ce PC ; video.py = montage).
 
 ## Architecture
 - `js/main.js` démarrage + routes ; `js/router.js` une seule page vivante (DOM libéré à chaque navigation).
