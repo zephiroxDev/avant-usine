@@ -80,3 +80,4 @@ jobs:
             work/desktop-app/update-assets/
           if-no-files-found: error
           retention-days: 7
+# Lancement 26.3 : 2026-12-03T17:29
