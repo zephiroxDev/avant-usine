@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Atelier · proposition 26.2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0f0d0c; --bg-raise:#171412; --surface:#1d1a17; --surface-2:#26221e;
+  --ink:#f4ece0; --muted:#a99f92; --faint:#7b7268; --line:#2c2724; --line-strong:#463f3a;
+  --accent:#e5483b; --accent-ink:#fff6ee; --accent-soft:rgb(229 72 59/.14); --ok:#5fc38c;
+  --ly-on:#ffffff; --ly-off:#7e746a;
+  --display:"Fraunces",Georgia,serif; --body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.55 var(--body);-webkit-font-smoothing:antialiased}
+button,select{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;padding:0;-webkit-tap-highlight-color:transparent}
+h1,h2,h3,p{margin:0}
+h1,h2,h3{font-family:var(--display);font-weight:600;line-height:1.15;text-wrap:balance}
+p{text-wrap:pretty}
+
+/* ---------- Page de présentation (pour Iloan) ---------- */
+.doc{max-width:1180px;margin:0 auto;padding:28px 16px 80px;display:grid;gap:28px}
+.doc h1{font-size:clamp(30px,5vw,44px)}
+.lede{color:var(--muted);max-width:46em}
+.cols{display:grid;gap:28px;grid-template-columns:1fr}
+@media (min-width:980px){.cols{grid-template-columns:400px minmax(0,1fr);align-items:start}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px;display:grid;gap:10px}
+.card h2{font-size:22px}
+.card h3{font-size:17px;font-family:var(--body);font-weight:700}
+.card ul{margin:0;padding-left:1.2em;display:grid;gap:6px;color:var(--muted)}
+.card li b{color:var(--ink);font-weight:600}
+.tag{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--accent)}
+
+/* ---------- Téléphone ---------- */
+.phone{width:100%;max-width:390px;height:800px;margin:0 auto;border:10px solid #000;border-radius:46px;overflow:hidden;background:var(--bg);box-shadow:0 0 0 1px #3a3430,0 30px 60px -30px #000;position:relative}
+.screen{position:absolute;inset:0;display:grid;grid-template-rows:auto auto 1fr auto;overflow:hidden}
+
+.top{display:flex;align-items:center;gap:10px;padding:16px 16px 10px}
+.top .t{flex:1;min-width:0}
+.top .t b{display:block;font-family:var(--display);font-size:19px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top .t small{color:var(--muted);font-size:13px}
+.round{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--surface-2);border:1px solid var(--line-strong);font-weight:700}
+
+.ctrl{display:grid;gap:10px;padding:0 16px 10px}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:4px}
+.modes button{border-radius:9px;padding:8px 6px;font-size:14px;font-weight:600;color:var(--muted);line-height:1.25}
+.modes button[aria-pressed=true]{background:var(--surface-2);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line-strong)}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.chip{height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--line-strong);font-size:14px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.time{margin-left:auto;color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums}
+.train{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted)}
+.train input{accent-color:var(--accent);width:18px;height:18px}
+.prog{height:4px;border-radius:2px;background:var(--surface-2);overflow:hidden}
+.prog i{display:block;height:100%;width:0;background:var(--accent)}
+
+/* Défilé des paroles */
+.lyrics{position:relative;overflow:hidden;padding:0 16px;display:flex;flex-direction:column;justify-content:center;gap:12px;mask-image:linear-gradient(transparent,#000 14%,#000 86%,transparent)}
+.ln{font-family:var(--display);font-weight:600;font-size:21px;line-height:1.3;color:var(--ly-off);transition:color .2s,opacity .2s,transform .2s;display:flex;gap:10px;align-items:baseline}
+.ln .n{font:600 12px var(--body);color:var(--faint);min-width:1.6em;text-align:right}
+.ln.past{opacity:.45;font-size:17px}
+.ln.past .ok{color:var(--ok);font:700 13px var(--body)}
+.ln.now{color:var(--ink);font-size:27px}
+.ln.now .w.on{color:var(--ly-on);text-shadow:0 0 14px rgb(255 255 255/.25)}
+.ln.now .w{color:#8d8379;transition:color .08s}
+.ln.next{opacity:.8}
+.ln.next2{opacity:.5;font-size:18px}
+.count{position:absolute;inset:0;display:grid;place-items:center;font:600 96px var(--display);color:var(--accent);pointer-events:none;opacity:0;transition:opacity .2s}
+.count.show{opacity:1}
+
+/* Bas : grand bouton */
+.bottom{padding:12px 16px calc(16px + env(safe-area-inset-bottom,0px));display:grid;gap:10px;border-top:1px solid var(--line);background:var(--bg-raise)}
+.hint{text-wrap:balance;text-align:center;color:var(--muted);font-size:14px;min-height:2.6em;display:grid;place-items:center;line-height:1.35}
+.tap{height:108px;border-radius:24px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font:700 22px var(--body);letter-spacing:.01em;box-shadow:0 10px 30px -10px rgb(229 72 59/.6);touch-action:manipulation;user-select:none;-webkit-user-select:none;transition:transform .06s}
+.tap span{display:grid;gap:4px;justify-items:center}
+.tap small{display:block;font-weight:500;font-size:14px;opacity:.85}
+.tap:active,.tap.hit{transform:scale(.97);filter:brightness(1.1)}
+.tools{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.tools button{min-height:58px;border-radius:14px;background:var(--surface-2);border:1px solid var(--line-strong);font-size:12px;font-weight:600;display:grid;place-content:center;gap:2px;line-height:1.2;text-align:center;padding:6px 4px}
+.tools button b{display:block;font-size:16px;line-height:1}
+
+/* Tutoriel */
+.tuto{position:absolute;inset:0;background:rgb(10 9 8/.88);backdrop-filter:blur(6px);display:grid;place-items:end center;padding:16px;z-index:5}
+.tuto[hidden]{display:none}
+.tcard{background:var(--surface);border:1px solid var(--line-strong);border-radius:22px;padding:22px;display:grid;gap:14px;width:100%}
+.tcard h3{font-size:24px}
+.tcard p{color:var(--muted)}
+.dots{display:flex;gap:6px}.dots i{width:8px;height:8px;border-radius:50%;background:var(--line-strong)}.dots i.on{background:var(--accent)}
+.btn{height:48px;border-radius:999px;padding:0 20px;font-weight:600;display:inline-flex;align-items:center;justify-content:center}
+.btn-main{background:var(--accent);color:var(--accent-ink)}
+.btn-line{border:1px solid var(--line-strong)}
+.done{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;background:var(--bg);z-index:4}
+.done[hidden]{display:none}
+.done .in{display:grid;gap:14px;justify-items:center}
+</style>
+</head>
+<body>
+<main class="doc">
+  <header style="display:grid;gap:10px">
+    <span class="tag">Proposition · rien n’est encore codé</span>
+    <h1>Un Atelier qu’on comprend sans explication</h1>
+    <p class="lede">Maquette cliquable du nouvel Atelier (téléphone à gauche). La musique est simulée : appuie sur le gros bouton au rythme indiqué pour essayer. Rien n’est enregistré.</p>
+  </header>
+
+  <div class="cols">
+    <!-- Maquette -->
+    <div class="phone" aria-label="Maquette de l’Atelier sur téléphone">
+      <div class="screen">
+        <div class="top">
+          <button class="round" aria-label="Fermer">✕</button>
+          <div class="t"><b>Marre de tout</b><small>Volume 1 · piste 1</small></div>
+          <button class="round" id="helpBtn" aria-label="Revoir le tutoriel">?</button>
+        </div>
+        <div class="ctrl">
+          <div class="modes" role="radiogroup" aria-label="Mode">
+            <button data-mode="blocks" aria-pressed="true">Phrase par phrase</button>
+            <button data-mode="words" aria-pressed="false">Mot par mot</button>
+          </div>
+          <div class="row">
+            <span style="font-size:14px;color:var(--muted)">Vitesse</span>
+            <button class="chip" data-rate="0.25">×0,25</button>
+            <button class="chip" data-rate="0.5" aria-pressed="true">×0,5</button>
+            <button class="chip" data-rate="0.75">×0,75</button>
+            <button class="chip" data-rate="1">×1</button>
+          </div>
+          <div class="row">
+            <label class="train"><input type="checkbox" id="train"> Entraînement (rien n’est envoyé)</label>
+            <span class="time" id="time">0:00</span>
+          </div>
+          <div class="prog"><i id="prog"></i></div>
+        </div>
+        <div class="lyrics" id="lyrics"><div class="count" id="count"></div></div>
+        <div class="bottom">
+          <p class="hint" id="hint">Appuie quand la phrase commence.</p>
+          <button class="tap" id="tap">Touche ici<small>au début de la phrase</small></button>
+          <div class="tools">
+            <button id="back"><b>‹</b>Phrase<br>précédente</button>
+            <button id="redo"><b>↺</b>Refaire<br>la phrase</button>
+            <button id="gap"><b>♪</b>Pause<br>musicale</button>
+            <button id="play"><b>❚❚</b>Pause</button>
+          </div>
+        </div>
+
+        <div class="tuto" id="tuto">
+          <div class="tcard" id="tcard"></div>
+        </div>
+        <div class="done" id="done" hidden>
+          <div class="in">
+            <h2 style="font-size:28px">Toutes les phrases sont placées</h2>
+            <p style="color:var(--muted)">Regarde l’aperçu : si une phrase est décalée, touche-la pour la refaire.</p>
+            <button class="btn btn-line" id="again">Revoir depuis le début</button>
+            <button class="btn btn-main">Envoyer pour validation</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Explications -->
+    <div style="display:grid;gap:18px">
+      <section class="card">
+        <h2>Ce qui coince aujourd’hui</h2>
+        <ul>
+          <li><b>Trois gestes à la fois</b> : garder le doigt posé, glisser vers la droite au rythme des mots, puis faire un petit glissement vers le bas. Sur téléphone, le glissement vers le bas est confondu avec le défilement de la page, et un doigt qui dévie de quelques pixels valide trop tôt.</li>
+          <li><b>Lever le doigt met en pause</b> : à la moindre hésitation, la musique s’arrête et on perd le fil.</li>
+          <li><b>Trop rapide</b> : la vitesse la plus lente est ×0,5, et la musique démarre dès qu’on touche la barre, sans laisser le temps de se préparer.</li>
+          <li><b>On ne voit qu’une phrase</b> (et une ligne « ensuite » en petit) : impossible d’anticiper.</li>
+          <li><b>Pas de mode d’emploi</b> sur l’écran, à part un long paragraphe ; les boutons « Phrase précédente », « Refaire », « Modifier le texte », « Supprimer », « Voix » sont tous au même niveau.</li>
+          <li><b>Refaire une phrase</b> existe, mais il faut ensuite refaire tout le geste depuis le début.</li>
+        </ul>
+      </section>
+      <section class="card">
+        <h2>Ce que je propose</h2>
+        <ul>
+          <li><b>Un seul geste : toucher.</b> Un grand bouton en bas de l’écran, facile à atteindre avec le pouce. Plus de maintien ni de glissement.</li>
+          <li><b>Phrase par phrase</b> : une touche au début de chaque phrase. La touche suivante termine la précédente et lance la nouvelle. Le bouton « Pause musicale » marque la fin d’une phrase quand un passage sans paroles suit.</li>
+          <li><b>Mot par mot</b> (le surlignage actuel) : une touche au début de chaque mot. Le surlignage lettre par lettre est calculé entre deux touches, donc le résultat reste aussi fin qu’aujourd’hui et le format envoyé au Studio ne change pas.</li>
+          <li><b>Vitesses ×0,25, ×0,5, ×0,75 et ×1</b>, et un <b>décompte 3, 2, 1</b> qui reprend 3 secondes avant la phrase à chaque reprise.</li>
+          <li><b>Les paroles défilent</b> : la phrase faite (avec ✓), la phrase en cours en grand, et les deux suivantes.</li>
+          <li><b>Refaire la phrase</b> recule juste avant elle avec le décompte, sans toucher au reste. <b>Toucher une phrase déjà faite</b> permet de la refaire directement.</li>
+          <li><b>Lever le doigt ne coupe plus rien.</b> La pause se fait avec son bouton (ou automatiquement si on quitte l’appli).</li>
+          <li><b>Entraînement</b> : une case à cocher pour s’exercer ; rien n’est enregistré ni envoyé.</li>
+          <li><b>Tutoriel en 3 écrans</b> au premier lancement, à revoir avec le bouton « ? ».</li>
+          <li><b>Sur ordinateur</b> : Espace = toucher, ← = phrase précédente, R = refaire, P = pause, ↑ et ↓ = vitesse.</li>
+        </ul>
+      </section>
+      <section class="card">
+        <h2>Ce qui ne change pas</h2>
+        <ul>
+          <li>Les deux modes (le surlignage s’appelle « Mot par mot » à l’écran, mais c’est le même), l’envoi pour validation, la décision dans le Studio, la publication et les fichiers LRC.</li>
+          <li>Les brouillons enregistrés sur l’appareil, les musiques importées, « Modifier le texte », « Supprimer cette phrase » et les voix (rangés dans un menu « ⋯ » pour alléger l’écran).</li>
+          <li>L’ancienne barre à glisser reste disponible dans ce menu pour ceux qui y sont habitués.</li>
+        </ul>
+      </section>
+      <section class="card">
+        <h2>Ensuite</h2>
+        <p style="color:var(--muted)">Si la maquette te va (ou après tes changements), je code ce nouvel Atelier dans un prochain patch. Rien n’a été modifié dans l’Atelier actuel.</p>
+      </section>
+    </div>
+  </div>
+</main>
+
+<script>
+(() => {
+  const LINES = ['J’en ai marre de tout', 'Quand ça va mal, j’ai personne', 'Cette vie j’la découvre', 'Mais on est tous en chien, tous en manque de maille', 'Faut que tu comprennes que l’état nous l’a mise', 'J’suis pas les autres, moi j’me plie pas aux ordres'];
+  const $ = (s) => document.querySelector(s);
+  const lyrics = $('#lyrics'), hint = $('#hint'), tap = $('#tap'), count = $('#count'), timeEl = $('#time'), prog = $('#prog');
+  let mode = 'blocks', rate = 0.5, i = 0, w = 0, started = false, playing = false, t = 0, last = performance.now(), countdown = 0;
+  const DURATION = 60;
+  const done = new Set();
+  const words = (s) => s.split(' ');
+
+  function paint() {
+    lyrics.querySelectorAll('.ln').forEach((n) => n.remove());
+    const show = [i - 1, i, i + 1, i + 2].filter((x) => x >= 0 && x < LINES.length);
+    for (const x of show) {
+      const el = document.createElement('p');
+      el.className = 'ln ' + (x < i ? 'past' : x === i ? 'now' : x === i + 1 ? 'next' : 'next2');
+      el.innerHTML = '<span class="n">' + (x + 1) + '</span><span class="tx"></span>';
+      const tx = el.querySelector('.tx');
+      if (x === i && mode === 'words') words(LINES[x]).forEach((wd, k) => { const s = document.createElement('span'); s.className = 'w' + (k < w ? ' on' : ''); s.textContent = wd + ' '; tx.append(s); });
+      else if (x === i && mode === 'blocks' && started) { const s = document.createElement('span'); s.className = 'w on'; s.style.color = 'var(--ly-on)'; s.textContent = LINES[x]; tx.append(s); }
+      else tx.textContent = LINES[x];
+      if (x < i) { const ok = document.createElement('span'); ok.className = 'ok'; ok.textContent = '✓ refaire'; el.append(ok); el.style.cursor = 'pointer'; el.onclick = () => redoAt(x); }
+      lyrics.insertBefore(el, count);
+    }
+    if (mode === 'blocks') { tap.innerHTML = started ? '<span>Phrase suivante<small>touche quand la suivante commence</small></span>' : '<span>Touche ici<small>au début de la phrase</small></span>'; hint.textContent = started ? 'Touche quand « ' + (LINES[i + 1] || 'la fin') + ' » commence.' : 'Appuie quand la phrase commence.'; }
+    else { const ws = words(LINES[i] || ''); tap.innerHTML = '<span>Mot suivant<small>' + (ws[w] ? '« ' + ws[w] + ' »' : 'phrase suivante') + '</small></span>'; hint.textContent = 'Touche au début de chaque mot. ' + (w + 1 > ws.length ? '' : 'Mot ' + Math.min(w + 1, ws.length) + ' sur ' + ws.length + '.'); }
+    $('#play').innerHTML = playing ? '<b>❚❚</b>Pause' : '<b>▶</b>Lecture';
+    $('#done').hidden = i < LINES.length;
+  }
+  function startCountdown() {
+    countdown = 3; playing = false; count.textContent = '3'; count.classList.add('show');
+    const step = () => { countdown--; if (countdown > 0) { count.textContent = String(countdown); setTimeout(step, 700); } else { count.classList.remove('show'); playing = true; last = performance.now(); paint(); } };
+    setTimeout(step, 700); paint();
+  }
+  function hit() {
+    tap.classList.add('hit'); setTimeout(() => tap.classList.remove('hit'), 90);
+    if (!playing && !countdown) { startCountdown(); return; }
+    if (mode === 'blocks') {
+      if (!started) started = true; else { done.add(i); i++; }
+    } else {
+      const ws = words(LINES[i] || '');
+      w++; if (w > ws.length) { done.add(i); i++; w = 1; }
+    }
+    paint();
+  }
+  function redoAt(x) { i = x; w = 0; started = false; done.delete(x); t = Math.max(0, x * 9 - 3); startCountdown(); }
+  tap.addEventListener('pointerdown', (e) => { e.preventDefault(); hit(); });
+  $('#back').onclick = () => { if (i > 0) redoAt(i - 1); };
+  $('#redo').onclick = () => redoAt(i);
+  $('#gap').onclick = () => { if (mode === 'blocks' && started) { done.add(i); i++; started = false; } else if (mode === 'words') { done.add(i); i++; w = 0; } hint.textContent = 'Passage sans paroles : touche quand le chant reprend.'; paint(); };
+  $('#play').onclick = () => { if (playing) { playing = false; paint(); } else startCountdown(); };
+  $('#again').onclick = () => { i = 0; w = 0; started = false; done.clear(); t = 0; playing = false; paint(); };
+  document.querySelectorAll('[data-mode]').forEach((b) => b.onclick = () => { mode = b.dataset.mode; document.querySelectorAll('[data-mode]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); w = 0; started = false; paint(); });
+  document.querySelectorAll('[data-rate]').forEach((b) => b.onclick = () => { rate = Number(b.dataset.rate); document.querySelectorAll('[data-rate]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); });
+  addEventListener('keydown', (e) => { if (e.code === 'Space') { e.preventDefault(); hit(); } if (e.key === 'r' || e.key === 'R') redoAt(i); if (e.key === 'ArrowLeft') $('#back').click(); if (e.key === 'p' || e.key === 'P') $('#play').click(); });
+  const tick = (now) => { if (playing) { t = Math.min(DURATION, t + (now - last) / 1000 * rate); } last = now; timeEl.textContent = Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0') + ' / 1:00'; prog.style.width = (t / DURATION * 100) + '%'; requestAnimationFrame(tick); };
+  requestAnimationFrame(tick);
+
+  // Tutoriel (3 écrans)
+  const STEPS = [
+    ['Bienvenue dans l’Atelier', 'Tu vas caler les paroles sur la musique. Un seul geste : toucher le gros bouton rouge au bon moment.'],
+    ['Phrase par phrase ou mot par mot', 'Phrase par phrase : une touche au début de chaque phrase. Mot par mot : une touche au début de chaque mot, pour un surlignage précis.'],
+    ['Prends ton temps', 'Ralentis jusqu’à ×0,25, mets en pause quand tu veux, et refais une phrase sans tout recommencer. Coche « Entraînement » pour t’exercer.'],
+  ];
+  let step = 0;
+  const tuto = $('#tuto'), tcard = $('#tcard');
+  function paintTuto() {
+    const [title, text] = STEPS[step];
+    tcard.innerHTML = '<div class="dots">' + STEPS.map((_, k) => '<i class="' + (k === step ? 'on' : '') + '"></i>').join('') + '</div><h3></h3><p></p><div class="row" style="justify-content:space-between"><button class="btn btn-line" id="skip">Passer</button><button class="btn btn-main" id="nextT"></button></div>';
+    tcard.querySelector('h3').textContent = title; tcard.querySelector('p').textContent = text;
+    tcard.querySelector('#nextT').textContent = step < STEPS.length - 1 ? 'Suivant' : 'C’est parti';
+    tcard.querySelector('#nextT').onclick = () => { if (step < STEPS.length - 1) { step++; paintTuto(); } else tuto.hidden = true; };
+    tcard.querySelector('#skip').onclick = () => { tuto.hidden = true; };
+  }
+  $('#helpBtn').onclick = () => { step = 0; paintTuto(); tuto.hidden = false; };
+  paintTuto(); paint();
+})();
+</script>
+</body>
+</html>

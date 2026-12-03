@@ -16,7 +16,7 @@ export async function prepareAlbum(volume,{signal,onprogress=()=>{},fetchResourc
  try{const blob=await fetchResource(snapshot.cover,signal),jpeg=await jpegCover(blob);result.cover={blob:jpeg,name:'pochette.jpg'};}catch(error){if(signal?.aborted)throw error;result.warnings.push('Pochette principale : '+error.message);}
  if(snapshot.motion)try{result.motion={blob:await fetchResource(snapshot.motion,signal),name:'pochette-animee.'+extension(snapshot.motion)};}catch(error){if(signal?.aborted)throw error;result.warnings.push('Pochette animée : '+error.message);}
  for(let i=0;i<snapshot.tracks.length;i++){
-  signal?.throwIfAborted();const track=snapshot.tracks[i],key=snapshot.number+':'+track.number,title=api.stripTitleNumber(track.title),position=i+1;
+  signal?.throwIfAborted();const track=snapshot.tracks[i],key=snapshot.number+':'+track.number,title=api.stripTitleNumber(track.title),position=track.position||i+1;
   onprogress({position,total:snapshot.tracks.length,title,stage:'Récupération audio'});
   try{
    const original=await fetchResource(track.src,signal),originalDuration=await seconds(original);let sync=null;
@@ -26,7 +26,7 @@ export async function prepareAlbum(volume,{signal,onprogress=()=>{},fetchResourc
    let cover=result.cover,motion=result.motion;
    if(track.cover&&track.cover!==snapshot.cover)try{cover={blob:await jpegCover(await fetchResource(track.cover,signal)),name:'pochette.jpg'};}catch(error){result.warnings.push(title+' — pochette individuelle non récupérée.');}
    if(track.motion&&track.motion!==snapshot.motion)try{motion={blob:await fetchResource(track.motion,signal),name:'pochette-animee.'+extension(track.motion)};}catch(error){result.warnings.push(title+' — pochette animée individuelle non récupérée.');}
-   const tags={title,artist:track.artist||'JuL',album:snapshot.title,trackNumber:position,tracksTotal:snapshot.tracks.length,lyrics:sync?.lines?.join('\n')||track.lyrics||''};
+   const tags={title,artist:track.artist||'JuL',album:snapshot.title,trackNumber:position,tracksTotal:snapshot.tracksTotal||snapshot.tracks.length,lyrics:sync?.lines?.join('\n')||track.lyrics||''};
    if(modified||!['mp3','wav','flac'].includes(ext)){
     onprogress({position,total:snapshot.tracks.length,title,stage:'Fabrication du fichier avec ses métadonnées'});
     const transformed=await exportAudio(original,{edit:track.audio_edit,tags,cover:cover?.blob,signal});blob=transformed.blob;ext=transformed.extension;duration=transformed.duration;

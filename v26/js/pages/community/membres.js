@@ -1,8 +1,9 @@
-import { h, icon } from '../../core/dom.js?v=202611302350';
-import { act } from '../../core/api.js?v=202611302350';
-import { account } from '../../core/account.js?v=202611302350';
-import { sheet } from '../../ui/overlay.js?v=202611302350';
-import { go } from '../../router.js?v=202611302350';
+import { rich } from '../../ui/links.js?v=202612030200';
+import { h, icon } from '../../core/dom.js?v=202612030200';
+import { act } from '../../core/api.js?v=202612030200';
+import { account } from '../../core/account.js?v=202612030200';
+import { sheet } from '../../ui/overlay.js?v=202612030200';
+import { go } from '../../router.js?v=202612030200';
 
 export function avatarOf(p, size = 44) {
   const s = { width: size + 'px', height: size + 'px', flex: 'none' };
@@ -20,7 +21,7 @@ export function openProfile(id) {
           h('div', { style: { display: 'grid', gap: '4px' } }, h('h3', { style: { fontSize: '24px' }, text: p.nickname || 'Membre' }),
             roles.length ? h('p', roles.map((r) => h('span.badge.badge-accent', { style: { marginRight: '6px' }, text: r }))) : null,
             p.state === 'online' ? h('p.note', { style: { color: 'var(--ok)' }, text: 'En ligne' }) : null)),
-        p.bio ? h('p', { style: { whiteSpace: 'pre-line' }, text: p.bio }) : h('p.note', { text: 'Pas encore de présentation.' }),
+        p.bio ? h('p.ugc', { style: { whiteSpace: 'pre-line' } }, rich(p.bio)) : h('p.note', { text: 'Pas encore de présentation.' }),
         account() && account().id !== p.id ? h('div.row-actions', h('button.btn.btn-main', { type: 'button', text: 'Envoyer un message', onclick: () => go('/communaute/messages?avec=' + p.id) })) : null);
     } catch (e) { body.replaceChildren(h('p.empty', { text: e.message })); }
   });

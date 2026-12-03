@@ -1,13 +1,13 @@
 // Mes musiques importées : import, écoute, paroles (surlignage estimé ou synchronisé dans l'Atelier),
 // pochettes classiques ou animées, Blind Test. Tout reste sur l'appareil.
-import { h, icon, clock } from '../core/dom.js?v=202611302350';
-import { on } from '../core/bus.js?v=202611302350';
-import * as local from '../core/local.js?v=202611302350';
-import * as player from '../core/player.js?v=202611302350';
-import { forgetLyrics } from '../core/lyrics.js?v=202611302350';
-import { app, inApp, localOnly, standalone, isIOS, isPhone } from '../core/platform.js?v=202611302350';
-import { sheet, toast, confirm } from '../ui/overlay.js?v=202611302350';
-import { markCurrent } from '../ui/track.js?v=202611302350';
+import { h, icon, clock } from '../core/dom.js?v=202612030200';
+import { on } from '../core/bus.js?v=202612030200';
+import * as local from '../core/local.js?v=202612030200';
+import * as player from '../core/player.js?v=202612030200';
+import { forgetLyrics } from '../core/lyrics.js?v=202612030200';
+import { app, inApp, localOnly, standalone, isIOS, isPhone } from '../core/platform.js?v=202612030200';
+import { sheet, toast, confirm } from '../ui/overlay.js?v=202612030200';
+import { markCurrent } from '../ui/track.js?v=202612030200';
 
 const pick = (accept, multiple = false) => new Promise((resolve) => {
   const input = h('input', { type: 'file', accept, multiple, style: { display: 'none' } });
@@ -73,7 +73,7 @@ export default function imported(body) {
       const t0 = tracks[0];
       const keys = tracks.map((t) => t.key);
       const head = h('div.local-head',
-        lazyCover(h('img.local-cover', { src: t0.volume.cover, alt: '' }), t0), // image fixe seulement dans la liste (les pochettes animées tournent dans le lecteur)
+        lazyCover(h('img.local-cover', { src: t0.volume.cover, alt: '' }), t0, { motion: true }), // pochette animée en tête d'album
         h('div', { style: { display: 'grid', gap: '4px', minWidth: '0' } },
           h('h3', { text: album?.name || 'Sans album' }),
           h('p.note', { text: tracks.length + (tracks.length > 1 ? ' morceaux' : ' morceau') }),
@@ -117,7 +117,7 @@ export default function imported(body) {
         act('Écouter', 'play', () => player.playList(t.volume.tracks.map((x) => x.key), t.key)),
         act('Modifier les infos', 'edit', () => editInfo(t)),
         act('Paroles', 'lyrics', () => editLyrics(t)),
-        act('Synchroniser dans l’Atelier', 'lyrics', () => import('./community/studio.js?v=202611302350').then((m) => m.openStudio(t.key))),
+        act('Synchroniser dans l’Atelier', 'lyrics', () => import('./community/studio.js?v=202612030200').then((m) => m.openStudio(t.key))),
         act('Pochette (classique ou animée)', 'cover', () => coverSheet({ t })),
         act('Supprimer de l’appareil', 'trash', () => remove(t), '.btn-soft')));
     });
@@ -189,19 +189,31 @@ export function updateHost() {
   return host;
 }
 
-/** Grande pochette (plus de 2 Mo) : lue dans la base seulement quand sa ligne devient visible. */
+/** Pochettes lues dans la base seulement quand leur ligne devient visible : grande image fixe (plus de 2 Mo)
+ *  et pochette animée (vidéo). L'animation remplace l'image en tête d'album, et sur une ligne qui n'a pas d'image fixe. */
 let seen = null;
-function lazyCover(img, t) {
-  if (!t.coverPending) return img;
+const animated = () => document.documentElement.dataset.motion !== 'off';
+function lazyCover(img, t, { motion = false } = {}) {
+  const wantMotion = animated() && t.hasMotion && (motion || !t.hasStill);
+  if (!t.coverPending && !wantMotion) return img;
   seen ||= new IntersectionObserver((entries) => {
     for (const e of entries) {
       if (!e.isIntersecting) continue;
       seen.unobserve(e.target);
-      const tr = e.target._track;
-      tr.loadCovers().then(() => { e.target.src = tr.volume.cover; }).catch(() => {});
+      const { tr, wantMotion: m } = e.target._cover;
+      tr.loadCovers({ motion: m }).then(() => {
+        if (!e.target.isConnected) return;
+        e.target.src = tr.volume.cover;
+        if (m && tr.volume.motion) {
+          const v = coverNode(tr.volume.cover, tr.volume.motion, e.target.className);
+          v.width = e.target.width; v.height = e.target.height;
+          v.addEventListener('error', () => v.replaceWith(e.target), { once: true });
+          e.target.replaceWith(v);
+        }
+      }).catch(() => {});
     }
   }, { rootMargin: '200px' });
-  img._track = t;
+  img._cover = { tr: t, wantMotion };
   seen.observe(img);
   return img;
 }

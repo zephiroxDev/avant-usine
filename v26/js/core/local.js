@@ -3,8 +3,8 @@
 // tables tracks / albums / playlists, fichiers découpés et vérifiés par SHA-256) :
 // les musiques déjà importées dans les applis restent disponibles après le passage à la v26.
 // Rien n'est envoyé au serveur.
-import { emit } from './bus.js?v=202611302350';
-import { registerExtra } from './catalog.js?v=202611302350';
+import { emit } from './bus.js?v=202612030200';
+import { registerExtra } from './catalog.js?v=202612030200';
 
 const DB_NAME = 'au-personal-library-18';
 const STORES = ['tracks', 'albums', 'playlists'];
@@ -197,8 +197,10 @@ function coverSources(r) {
   const a = albumOf(r.id);
   const pick = (test) => [['tracks', r, 'cover'], ['tracks', r, 'motion'], ['albums', a, 'cover'], ['albums', a, 'motion']]
     .map(([store, rec, field]) => (rec?.files?.[field] ? { store, rec, field, f: rec.files[field] } : null))
-    .filter((x) => x && test(x.f))[0] || null;
-  return { still: pick((f) => !isVideo(f)), motion: pick((f) => isVideo(f)) };
+    .filter((x) => x && test(x))[0] || null;
+  // Le champ « motion » ne contient que des vidéos (même si leur type n'a pas été enregistré).
+  const video = (x) => isVideo(x.f) || (x.field === 'motion' && !(x.f.type || '').startsWith('image/'));
+  return { still: pick((x) => !video(x)), motion: pick(video) };
 }
 const sourceUrl = (s) => (!s ? '' : s.f.blob ? urlOf(s.f.blob) : loadedUrls.get(keyOf(s.store, s.rec.id, s.field)) || '');
 
@@ -218,7 +220,10 @@ export function repairName(s) {
 }
 
 const objects = new Map();
-function toTrack(r) {
+function toTrack(r0) {
+  // Toujours lire l’enregistrement à jour : après un changement de pochette, l’objet gardé par le lecteur reste juste.
+  const live = () => state.tracks.find((x) => x.id === r0.id) || r0;
+  const r = r0;
   const album = albumOf(r.id);
   const siblings = album ? album.ids : state.tracks.map((t) => t.id);
   const label = repairName(album?.name || r.album || 'Sur cet appareil');
@@ -233,19 +238,21 @@ function toTrack(r) {
     prepare: () => fetchUrl('tracks', r.id, 'blob'),
     /** Lit les grandes pochettes (fixe, et animée si motion) ; émet « local-cover » quand elles sont prêtes. */
     async loadCovers({ motion = false } = {}) {
-      const { still, motion: anim } = coverSources(r);
+      const { still, motion: anim } = coverSources(live());
       const jobs = [];
       if (still && !still.f.blob) jobs.push(fetchUrl(still.store, still.rec.id, still.field));
       if (motion && anim && !anim.f.blob) jobs.push(fetchUrl(anim.store, anim.rec.id, anim.field));
       if (jobs.length) { await Promise.all(jobs); emit('local-cover', { id: r.id }); }
     },
-    get coverPending() { const { still } = coverSources(r); return !!still && !sourceUrl(still); },
+    get hasMotion() { return !!coverSources(live()).motion; },
+    get hasStill() { return !!coverSources(live()).still; },
+    get coverPending() { const { still } = coverSources(live()); return !!still && !sourceUrl(still); },
     lyricsData: r.lyrics || null, plain: r.plain || '',
     duration: r.duration || 0, unavailable: !!r.unavailable,
     volume: {
       number: null, local: true, label, title: label,
-      get cover() { return sourceUrl(coverSources(r).still) || PLACEHOLDER; },
-      get motion() { return sourceUrl(coverSources(r).motion); },
+      get cover() { return sourceUrl(coverSources(live()).still) || PLACEHOLDER; },
+      get motion() { return sourceUrl(coverSources(live()).motion); },
       get tracks() { return siblings.map((id) => objects.get('local:' + id)).filter(Boolean); },
     },
   };
@@ -360,6 +367,17 @@ export async function persist() {
   try { if (navigator.storage?.persisted && await navigator.storage.persisted()) return true; return !!(await navigator.storage?.persist?.()); } catch { return false; }
 }
 
+/** Place encore disponible (en octets) pour le site, ou null si l'appareil ne sait pas le dire.
+ *  Certains navigateurs (Safari, applis) donnent des estimations fausses ou trop basses : on ne refuse
+ *  qu'à partir d'une estimation crédible, la vraie limite étant de toute façon l'erreur de quota à l'écriture. */
+export async function freeSpace() {
+  try {
+    const e = await navigator.storage?.estimate?.();
+    if (!e || !Number.isFinite(e.quota) || !Number.isFinite(e.usage) || e.quota < 500 * 1024 * 1024) return null;
+    return Math.max(0, e.quota - e.usage);
+  } catch { return null; }
+}
+
 /** Longueur à lire pour trouver les infos intégrées, pochette comprise : tout le bloc ID3 ou tous les blocs
  *  de métadonnées FLAC, même au-delà de 16 Mo (grosse pochette intégrée) ; 16 Mo pour les autres formats. */
 async function tagLength(file) {
@@ -424,16 +442,28 @@ export function updateTrack(id, patch) {
   if (!record(id)) return Promise.reject(Error('Morceau introuvable.'));
   return write([{ store: 'tracks', method: 'merge', id, patch }]);
 }
+/* Le nom du fichier n'est pas gardé dans la base : une vidéo dont l'appareil ne donne pas le type (fréquent pour
+   les .mov) serait relue comme une image. On fixe donc le type d'après l'extension avant l'enregistrement. */
+const VIDEO_TYPES = { mp4: 'video/mp4', m4v: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm' };
+const IMAGE_TYPES = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif', avif: 'image/avif' };
+function typed(file) {
+  if (!file || file.type) return file;
+  const ext = (file.name || '').split('.').pop().toLowerCase();
+  const type = VIDEO_TYPES[ext] || IMAGE_TYPES[ext];
+  return type ? new File([file], file.name, { type }) : file;
+}
 /** Pochette d'un morceau : image fixe ou vidéo courte (pochette animée). null pour la retirer. */
 export function setCover(id, file) {
   const r = record(id);
   if (!r) return Promise.reject(Error('Morceau introuvable.'));
   if (!file) return updateTrack(id, { cover: null, motion: null });
+  file = typed(file);
   return isVideo(file) ? updateTrack(id, { motion: file }) : updateTrack(id, { cover: file });
 }
 export function setAlbumCover(albumId, file) {
   const a = state.albums.find((x) => x.id === albumId);
   if (!a) return Promise.reject(Error('Album introuvable.'));
+  file = typed(file);
   const patch = !file ? { cover: null, motion: null } : isVideo(file) ? { motion: file } : { cover: file };
   return write([{ store: 'albums', method: 'merge', id: albumId, patch }]);
 }

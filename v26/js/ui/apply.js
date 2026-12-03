@@ -1,9 +1,9 @@
 // Candidature de modérateur (révélée par la phrase cachée du Guide : 7 appuis sur « Mon compte »).
-import { h } from '../core/dom.js?v=202611302350';
-import { act } from '../core/api.js?v=202611302350';
-import { account } from '../core/account.js?v=202611302350';
-import { sheet, toast } from './overlay.js?v=202611302350';
-import { go } from '../router.js?v=202611302350';
+import { h } from '../core/dom.js?v=202612030200';
+import { act } from '../core/api.js?v=202612030200';
+import { account } from '../core/account.js?v=202612030200';
+import { sheet, toast } from './overlay.js?v=202612030200';
+import { go } from '../router.js?v=202612030200';
 
 export function openApplication() {
   if (!account()) { toast('Connecte-toi d’abord pour envoyer ta candidature.'); go('/compte'); return; }

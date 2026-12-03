@@ -1,13 +1,13 @@
 // En-tête, onglets, mini-lecteur et lecteur plein écran.
-import { h, icon, clock } from '../core/dom.js?v=202611302350';
-import { on } from '../core/bus.js?v=202611302350';
-import * as player from '../core/player.js?v=202611302350';
-import { getLyrics, locate, lineLetters } from '../core/lyrics.js?v=202611302350';
-import { go } from '../router.js?v=202611302350';
-import { favButton, addToPlaylist, markCurrent } from './track.js?v=202611302350';
-import { toast } from './overlay.js?v=202611302350';
-import { account } from '../core/account.js?v=202611302350';
-import { buildFooter } from './footer.js?v=202611302350';
+import { h, icon, clock } from '../core/dom.js?v=202612030200';
+import { on } from '../core/bus.js?v=202612030200';
+import * as player from '../core/player.js?v=202612030200';
+import { getLyrics, locate, lineLetters } from '../core/lyrics.js?v=202612030200';
+import { go } from '../router.js?v=202612030200';
+import { favButton, addToPlaylist, markCurrent } from './track.js?v=202612030200';
+import { toast } from './overlay.js?v=202612030200';
+import { account } from '../core/account.js?v=202612030200';
+import { buildFooter } from './footer.js?v=202612030200';
 
 const TABS = [
   ['accueil', 'Accueil', '/', 'home'],
@@ -26,7 +26,7 @@ export function buildShell(app) {
     e.preventDefault();
     clearTimeout(tapTimer);
     taps++;
-    if (taps === 7) { taps = 0; import('./apply.js?v=202611302350').then((m) => m.openApplication()); return; }
+    if (taps === 7) { taps = 0; import('./apply.js?v=202612030200').then((m) => m.openApplication()); return; }
     tapTimer = setTimeout(() => { taps = 0; go('/compte'); }, 600);
   });
   const top = h('header.top', h('div.wrap',
@@ -87,7 +87,9 @@ export function buildShell(app) {
       playBtn.setAttribute('aria-label', playing ? 'Pause' : 'Lecture');
     };
     on('player', ({ detail }) => { if (detail.type === 'track') paintTrack(); paintState(); });
-    on('local-cover', () => { const t = player.current(); if (t?.local) cover.src = t.volume.cover; }); // grande pochette d'une musique importée, lue à la demande
+    const refreshLocal = () => { const t = player.current(); if (t?.local) cover.src = t.volume.cover; };
+    on('local-cover', refreshLocal); // grande pochette d'une musique importée, lue à la demande
+    on('local', refreshLocal); // pochette changée : l'objet du morceau en cours lit l'état à jour
     on('time', () => { const a = player.el; bar.style.width = a.duration ? (a.currentTime / a.duration) * 100 + '%' : '0'; });
     paintTrack(); paintState();
     return { el, paintTrack };
@@ -197,7 +199,7 @@ export function buildShell(app) {
         idSub.textContent = [t.artist, t.volume.title].filter(Boolean).join(' · ');
         songLink.href = '#/ma-musique/sur-cet-appareil';
         songLink.textContent = 'Voir mes musiques importées';
-        actions.replaceChildren(h('button.btn.btn-line.btn-sm', { type: 'button', onclick: () => { api.close(false); import('../pages/community/studio.js?v=202611302350').then((m) => m.openStudio(t.key)); } }, icon('lyrics'), h('span', { text: 'Synchroniser dans l’Atelier' })));
+        actions.replaceChildren(h('button.btn.btn-line.btn-sm', { type: 'button', onclick: () => { api.close(false); import('../pages/community/studio.js?v=202612030200').then((m) => m.openStudio(t.key)); } }, icon('lyrics'), h('span', { text: 'Synchroniser dans l’Atelier' })));
         if (view === 'lyrics') loadLyrics();
         if (view === 'queue') paintQueue();
         return;
@@ -360,6 +362,7 @@ export function buildShell(app) {
       },
     };
     on('player', ({ detail }) => { if (detail.type === 'track') paintTrack(); paintState(); });
+    on('local', () => { const t = player.current(); if (t?.local) { t._coversAsked = false; paintTrack(); } }); // pochette d'une musique importée modifiée
     on('time', () => { if (el.classList.contains('open') && player.el.paused) loop(); });
     setView('cover');
     return api;

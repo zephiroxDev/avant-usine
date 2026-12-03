@@ -1,10 +1,11 @@
-import { h, icon } from '../../core/dom.js?v=202611302350';
-import { act } from '../../core/api.js?v=202611302350';
-import { account } from '../../core/account.js?v=202611302350';
-import { on } from '../../core/bus.js?v=202611302350';
-import { toast, confirm } from '../../ui/overlay.js?v=202611302350';
-import { avatarOf, openProfile } from './membres.js?v=202611302350';
-import { go, setQuery } from '../../router.js?v=202611302350';
+import { rich } from '../../ui/links.js?v=202612030200';
+import { h, icon } from '../../core/dom.js?v=202612030200';
+import { act } from '../../core/api.js?v=202612030200';
+import { account } from '../../core/account.js?v=202612030200';
+import { on } from '../../core/bus.js?v=202612030200';
+import { toast, confirm } from '../../ui/overlay.js?v=202612030200';
+import { avatarOf, openProfile } from './membres.js?v=202612030200';
+import { go, setQuery } from '../../router.js?v=202612030200';
 
 const when = (iso) => { try { const d = new Date(iso); const today = new Date().toDateString() === d.toDateString(); return today ? d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }); } catch { return ''; } };
 
@@ -46,7 +47,7 @@ export default function messages(body, query) {
     const list = h('div', { style: { display: 'grid', gap: '10px', padding: '8px 0 16px' }, role: 'log', 'aria-live': 'polite' });
     const paintItems = (items) => {
       list.replaceChildren(...items.map((m) => h('div', { style: { justifySelf: m.sender === me ? 'end' : 'start', maxWidth: 'min(80%,520px)', padding: '10px 14px', borderRadius: '16px', background: m.sender === me ? 'var(--accent)' : 'var(--surface)', color: m.sender === me ? 'var(--accent-ink)' : 'var(--ink)' } },
-        h('p', { style: { whiteSpace: 'pre-line' }, text: m.body }), h('p', { style: { fontSize: '12px', opacity: '.75', marginTop: '4px', textAlign: 'right' }, text: when(m.created_at) }))));
+        h('p.ugc', { style: { whiteSpace: 'pre-line' } }, rich(m.body)), h('p', { style: { fontSize: '12px', opacity: '.75', marginTop: '4px', textAlign: 'right' }, text: when(m.created_at) }))));
       if (!items.length) list.replaceChildren(h('p.note', { text: 'Commence la conversation.' }));
       const last = items.at(-1);
       if (last && last.sender !== me) act('au_social', 'read', { peer, id: last.id }).catch(() => {});
@@ -83,7 +84,7 @@ export default function messages(body, query) {
   async function blocked() {
     try {
       const rows = (await act('au_social', 'blocked')) || [];
-      const { sheet } = await import('../../ui/overlay.js?v=202611302350');
+      const { sheet } = await import('../../ui/overlay.js?v=202612030200');
       sheet('Comptes bloqués', (b, s) => {
         if (!rows.length) b.append(h('p.empty', { text: 'Tu n’as bloqué personne.' }));
         for (const p of rows) b.append(h('div.choice', h('span', { text: p.nickname || 'Membre' }), h('button.btn.btn-soft.btn-sm', { type: 'button', text: 'Débloquer', onclick: async () => { try { await act('au_social', 'block', { peer: p.id, blocked: false }); toast('Membre débloqué.'); s.close(); } catch (e) { toast(e.message); } } })));

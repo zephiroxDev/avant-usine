@@ -1,6 +1,6 @@
 // Catalogue : version publiée sur le serveur (au_catalog_read), avec repli sur le fichier local du site.
-import { rpc } from './api.js?v=202611302350';
-import { store, emit } from './bus.js?v=202611302350';
+import { rpc } from './api.js?v=202612030200';
+import { store, emit } from './bus.js?v=202612030200';
 
 const CACHE = 'au26-catalog';
 let volumes = [];
@@ -94,7 +94,16 @@ export const volume = (n) => volumes.find((v) => v.number === Number(n)) || null
 // Musiques importées (« local:<id> ») : fournies par core/local.js, sans dépendance circulaire.
 let extra = () => null;
 export const registerExtra = (fn) => { extra = fn; };
-export const track = (key) => byKey.get(String(key)) || extra(String(key)) || null;
+// 26.2 : morceaux d'un volume en préparation déjà révélés et écoutables (fournis par core/prep.js).
+const prepTracks = new Map(); // clé → morceau
+const prepByVolume = new Map(); // numéro → [morceaux]
+export function setPrepTracks(n, list) {
+  for (const t of prepByVolume.get(n) || []) prepTracks.delete(t.key);
+  prepByVolume.set(n, list);
+  for (const t of list) prepTracks.set(t.key, t);
+}
+export const prepTracksOf = (n) => prepByVolume.get(Number(n)) || [];
+export const track = (key) => byKey.get(String(key)) || prepTracks.get(String(key)) || extra(String(key)) || null;
 export const allTracks = () => volumes.flatMap((v) => v.tracks);
 export const trackCount = () => byKey.size;
 

@@ -1,18 +1,18 @@
 // « Sur cet appareil » (ex-Local). Sur le site web : préparer un volume complet à emporter
 // (audio étiqueté, pochettes, paroles synchronisées en LRC) grâce aux modules d'export de l'ancien site, réutilisés tels quels.
 // L’import de fichiers personnels est dans pages/imported.js (affiché au-dessus).
-import { h, icon } from '../core/dom.js?v=202611302350';
-import * as cat from '../core/catalog.js?v=202611302350';
-import { toast } from '../ui/overlay.js?v=202611302350';
+import { h, icon } from '../core/dom.js?v=202612030200';
+import * as cat from '../core/catalog.js?v=202612030200';
+import { toast } from '../ui/overlay.js?v=202612030200';
 
 let modPromise = null;
-function loadExport() {
+export function loadExport() {
   const add = (src) => new Promise((ok, ko) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = ko; document.head.append(s); });
   modPromise ||= (async () => {
     if (!window.AU_LOCAL_STORAGE_18 && !window.AU_LOCAL_18) await add('../local-storage-18v07.js');
     if (!window.AU_LOCAL_18) await add('../local-18v00.js');
     if (!window.AU_AUDIO_EDITS_19) await add('../audio-edits-19v06.js');
-    return import('../../../album-download-21.mjs?v=202611302350');
+    return import('../../../album-download-21.mjs?v=202612030200');
   })();
   modPromise.catch(() => { modPromise = null; });
   return modPromise;

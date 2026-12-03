@@ -1,18 +1,21 @@
 // Studio : outils du créateur et de la modération. Les droits sont vérifiés par le serveur à chaque appel ;
 // l'interface ne fait que masquer ce qui n'est pas utile. Un outil n'est chargé qu'à son ouverture.
-import { h } from '../../core/dom.js?v=202611302350';
-import { account, can } from '../../core/account.js?v=202611302350';
-import { on } from '../../core/bus.js?v=202611302350';
-import { act } from '../../core/api.js?v=202611302350';
+import { h } from '../../core/dom.js?v=202612030200';
+import { account, can } from '../../core/account.js?v=202612030200';
+import { on } from '../../core/bus.js?v=202612030200';
+import { act } from '../../core/api.js?v=202612030200';
+import { loadPrep, isSupported } from '../../core/prep.js?v=202612030200';
 
 export const TOOLS = [
   // [id, groupe, titre, description, réservé au créateur ?]
   ['synchros', 'À traiter', 'Synchronisations proposées', 'Vérifier, publier ou renvoyer les synchronisations et fichiers reçus.', false],
   ['paroles', 'À traiter', 'Paroles proposées', 'Textes envoyés par les membres.', false],
   ['corrections', 'À traiter', 'Corrections de paroles', 'Corrections des paroles publiques.', false],
+  ['infos', 'À traiter', 'Infos des morceaux', 'Titres et featurings corrigés par les membres.', true, true],
   ['signalements', 'À traiter', 'Signalements', 'Commentaires, messages et contenus signalés.', false],
   ['candidatures', 'À traiter', 'Candidatures', 'Membres qui veulent devenir modérateurs.', true],
   ['catalogue', 'Catalogue', 'Volumes et paroles', 'Titres, paroles, liens Genius, brouillons et publication.', true],
+  ['preparation', 'Catalogue', 'Volumes en préparation', 'Tracklist privée, révélations programmées et date de sortie.', true, true],
   ['audio', 'Catalogue', 'Contrôle audio', 'Doublons et liens Archive.org à vérifier.', true],
   ['avant-premieres', 'Catalogue', 'Avant-premières', 'Codes d’accès anticipé et ouverture au public.', true],
   ['membres', 'Communauté', 'Membres et sanctions', 'Rechercher un membre, suspendre, nommer modérateur.', false],
@@ -25,11 +28,12 @@ export const TOOLS = [
   ['visites', 'Site', 'Fréquentation', 'Compteur de visites du site.', true],
 ];
 
-export default async function studio(page) {
+export default async function studio(page, params, query) {
   const head = h('header.wrap.page-head', h('a.note', { href: '#/compte', text: '‹ Mon compte' }), h('h1.title', { text: 'Studio' }));
   const body = h('div.wrap', { style: { display: 'grid', gap: '28px' } });
   page.append(head, body);
-  let current = '';
+  await loadPrep();
+  let current = TOOLS.some((t) => t[0] === query?.get('outil')) ? query.get('outil') : '';
   const paint = () => {
     const me = account();
     if (!me) { body.replaceChildren(h('p.empty', h('a', { href: '#/compte', style: { color: 'var(--accent)', fontWeight: '600' }, text: 'Connecte-toi' }), ' avec un compte créateur ou modérateur.')); return; }
@@ -40,7 +44,8 @@ export default async function studio(page) {
   const off = on('account', paint);
   return off;
 
-  function visible() { return TOOLS.filter((t) => can('creator') || !t[4]); }
+  // Outils 26.2 : affichés seulement quand le serveur a reçu la mise à jour correspondante.
+  function visible() { return TOOLS.filter((t) => (can('creator') || !t[4]) && (!t[5] || isSupported())); }
 
   async function dashboard() {
     const groups = [...new Set(visible().map((t) => t[1]))];
@@ -64,6 +69,7 @@ export default async function studio(page) {
     if (id === 'synchros') { const q = await act('au_sync_moderation', 'queue'); return (q?.sync?.length || 0) + (q?.files?.filter((f) => f.status === 'pending' || f.status === 'received').length || 0); }
     if (id === 'paroles') return ((await act('au_lyrics_v12', 'queue')) || []).filter((r) => r.status === 'pending').length;
     if (id === 'corrections') return ((await act('au_release22', 'proposals')) || []).filter((r) => r.status === 'pending' || !r.status).length;
+    if (id === 'infos') return ((await act('au_info_proposals_26', 'queue')) || []).length;
     if (id === 'signalements') return ((await act('au_moderation_v12', 'reports')) || []).filter((r) => !r.resolved_at && r.status !== 'resolved').length;
     if (id === 'candidatures') return ((await act('au_moderation_v12', 'applications')) || []).filter((r) => r.status === 'pending' || !r.status).length;
     return null;
@@ -77,7 +83,7 @@ export default async function studio(page) {
       h('button.btn.btn-soft.btn-sm', { type: 'button', style: { justifySelf: 'start' }, text: '‹ Tableau de bord', onclick: () => { current = ''; dashboard(); window.scrollTo(0, 0); } }),
       h('h2', { style: { fontSize: '30px' }, text: tool[2] }), h('p.note', { text: tool[3] }), panel));
     window.scrollTo(0, 0);
-    try { const m = await import('./tools.js?v=202611302350'); await m[toolName(id)](panel); }
+    try { const m = await import('./tools.js?v=202612030200'); await m[toolName(id)](panel); }
     catch (e) { panel.replaceChildren(h('p.empty', { text: e.message || 'Outil indisponible.' })); }
   }
 }

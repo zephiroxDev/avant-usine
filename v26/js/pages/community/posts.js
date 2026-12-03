@@ -1,10 +1,11 @@
 // Publications anonymes de la communauté : histoires (story), recherches d'archives (wanted) et réponses (contribution).
-import { h } from '../../core/dom.js?v=202611302350';
-import { rpc } from '../../core/api.js?v=202611302350';
-import { visitorToken } from '../../core/visitor.js?v=202611302350';
-import { account } from '../../core/account.js?v=202611302350';
-import * as cat from '../../core/catalog.js?v=202611302350';
-import { sheet, toast, confirm } from '../../ui/overlay.js?v=202611302350';
+import { rich } from '../../ui/links.js?v=202612030200';
+import { h } from '../../core/dom.js?v=202612030200';
+import { rpc } from '../../core/api.js?v=202612030200';
+import { visitorToken } from '../../core/visitor.js?v=202612030200';
+import { account } from '../../core/account.js?v=202612030200';
+import * as cat from '../../core/catalog.js?v=202612030200';
+import { sheet, toast, confirm } from '../../ui/overlay.js?v=202612030200';
 
 const dateFr = (iso) => { try { return new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }); } catch { return ''; } };
 
@@ -13,7 +14,7 @@ export function postCard(p, { onReply, onDelete } = {}) {
   return h('article.tile', { style: { gap: '10px' } },
     t ? h('a.eyebrow', { href: '#/morceau/' + t.key, text: t.title }) : null,
     h('h3', { text: p.title }),
-    h('p', { style: { color: 'var(--ink)', whiteSpace: 'pre-line' }, text: p.body }),
+    h('p.ugc', { style: { color: 'var(--ink)', whiteSpace: 'pre-line' } }, rich(p.body)),
     p.source_url ? h('p', h('a', { href: p.source_url, target: '_blank', rel: 'noopener noreferrer nofollow', style: { color: 'var(--accent)', textDecoration: 'underline', overflowWrap: 'anywhere' }, text: 'Voir la source' })) : null,
     h('p.note', { text: (p.author_name || 'Anonyme') + ' · ' + dateFr(p.created_at) }),
     (onReply || (p.mine && onDelete)) ? h('div.row-actions',

@@ -1,8 +1,8 @@
 // Favoris et playlists. Même format et mêmes clés que l'ancien site :
 // invité → 'au-library-v1', membre → 'au-library-user:<id>' + synchronisation serveur avec révision.
-import { store, emit } from './bus.js?v=202611302350';
-import { rpc } from './api.js?v=202611302350';
-import { track } from './catalog.js?v=202611302350';
+import { store, emit } from './bus.js?v=202612030200';
+import { rpc } from './api.js?v=202612030200';
+import { track } from './catalog.js?v=202612030200';
 
 let userId = null;
 let favorites = new Set();
