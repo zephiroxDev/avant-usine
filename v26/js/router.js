@@ -1,7 +1,7 @@
 // Aiguillage par adresse (#/volumes, #/morceau/1:1…). Une seule page vivante à la fois :
 // la précédente est retirée du document et ses écouteurs sont libérés.
-import { h } from './core/dom.js?v=202612030952';
-import { emit } from './core/bus.js?v=202612030952';
+import { h } from './core/dom.js?v=202612031830';
+import { emit } from './core/bus.js?v=202612031830';
 
 const routes = [];      // { re, keys, load, tab }
 let host = null;

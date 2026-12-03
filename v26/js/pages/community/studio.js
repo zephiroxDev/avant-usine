@@ -1,13 +1,13 @@
 // Atelier « Synchroniser des paroles ». 26.2 : un seul geste, toucher un gros bouton (phrase par phrase ou mot par mot) ;
 // l'ancienne barre à glisser (26.1) reste dans le menu « ⋯ ». Format envoyé inchangé (au_private.studio_validate_19, au_sync 'submit').
-import { h, icon, clock } from '../../core/dom.js?v=202612030952';
-import { act } from '../../core/api.js?v=202612030952';
-import * as cat from '../../core/catalog.js?v=202612030952';
-import * as player from '../../core/player.js?v=202612030952';
-import { account } from '../../core/account.js?v=202612030952';
-import { isSung, forgetLyrics } from '../../core/lyrics.js?v=202612030952';
-import { store } from '../../core/bus.js?v=202612030952';
-import { sheet, toast, confirm, closeSheet } from '../../ui/overlay.js?v=202612030952';
+import { h, icon, clock } from '../../core/dom.js?v=202612031830';
+import { act } from '../../core/api.js?v=202612031830';
+import * as cat from '../../core/catalog.js?v=202612031830';
+import * as player from '../../core/player.js?v=202612031830';
+import { account } from '../../core/account.js?v=202612031830';
+import { isSung, forgetLyrics } from '../../core/lyrics.js?v=202612031830';
+import { store } from '../../core/bus.js?v=202612031830';
+import { sheet, toast, confirm, closeSheet } from '../../ui/overlay.js?v=202612031830';
 
 export async function openStudio(initialKey) {
   if (player.isPlaying()) player.el.pause();
@@ -89,7 +89,7 @@ export async function openStudio(initialKey) {
       h('div.row-actions', h('button.btn.btn-main', { type: 'button', text: 'Continuer', onclick: async () => {
         const text = area.value.replace(/\r/g, '').split('\n').map((x) => x.trim()).filter(Boolean).join('\n');
         if (!text) { area.focus(); return; }
-        const local = await import('../../core/local.js?v=202612030952');
+        const local = await import('../../core/local.js?v=202612031830');
         await local.updateTrack(t.id, { plain: text });
         forgetLyrics(key);
         await load(key);
@@ -577,7 +577,8 @@ export async function openStudio(initialKey) {
   function progressAt(l, t) {
     if (l.end == null || t >= l.end) return l.end == null ? 0 : 1;
     if (t <= l.start) return 0;
-    if (modeOf() === 'blocks' || !l.curve?.length) return (t - l.start) / Math.max(0.01, l.end - l.start);
+    if (modeOf() === 'blocks') return 1; // 26.3 : phrase par phrase = toute la phrase s'allume d'un coup
+    if (!l.curve?.length) return (t - l.start) / Math.max(0.01, l.end - l.start);
     const pts = l.curve[l.curve.length - 1][0] < 100 ? [...l.curve, [100, l.end]] : l.curve;
     for (let k = 1; k < pts.length; k++) {
       const [p0, t0] = pts[k - 1], [p1, t1] = pts[k];
@@ -721,7 +722,7 @@ export async function openStudio(initialKey) {
       if (i > 0 && lines[i].start < lines[i - 1].start) { toast('La phrase ' + (i + 1) + ' commence avant la précédente. Refais-la.'); work.i = i; render(); return null; }
     }
     if (modeOf() === 'blocks') {
-      // Phrase par phrase : début et fin de chaque phrase, sans courbe (le surlignage avance régulièrement dans la phrase).
+      // Phrase par phrase : début et fin de chaque phrase, sans courbe (toute la phrase s'allume d'un coup).
       return {
         sync_mode: 'blocks',
         duration,
@@ -766,7 +767,7 @@ export async function openStudio(initialKey) {
     if (isLocal()) {
       // Musique importée : la synchronisation reste sur l'appareil, rien n'est envoyé.
       try {
-        const local = await import('../../core/local.js?v=202612030952');
+        const local = await import('../../core/local.js?v=202612031830');
         await local.updateTrack(cat.track(key).id, { lyrics: studio_data, plain: studio_data.lines.join('\n') });
         forgetLyrics(key);
         store.del(draftKey);

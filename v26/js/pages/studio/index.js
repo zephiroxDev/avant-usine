@@ -1,10 +1,10 @@
 // Studio : outils du créateur et de la modération. Les droits sont vérifiés par le serveur à chaque appel ;
 // l'interface ne fait que masquer ce qui n'est pas utile. Un outil n'est chargé qu'à son ouverture.
-import { h } from '../../core/dom.js?v=202612030952';
-import { account, can } from '../../core/account.js?v=202612030952';
-import { on } from '../../core/bus.js?v=202612030952';
-import { act } from '../../core/api.js?v=202612030952';
-import { loadPrep, isSupported } from '../../core/prep.js?v=202612030952';
+import { h } from '../../core/dom.js?v=202612031830';
+import { account, can } from '../../core/account.js?v=202612031830';
+import { on } from '../../core/bus.js?v=202612031830';
+import { act } from '../../core/api.js?v=202612031830';
+import { loadPrep, isSupported } from '../../core/prep.js?v=202612031830';
 
 export const TOOLS = [
   // [id, groupe, titre, description, réservé au créateur ?]
@@ -16,6 +16,7 @@ export const TOOLS = [
   ['candidatures', 'À traiter', 'Candidatures', 'Membres qui veulent devenir modérateurs.', true],
   ['catalogue', 'Catalogue', 'Volumes et paroles', 'Titres, paroles, liens Genius, brouillons et publication.', true],
   ['preparation', 'Catalogue', 'Volumes en préparation', 'Tracklist privée, révélations programmées et date de sortie.', true, true],
+  ['couplets', 'Catalogue', 'Artistes des couplets', 'Featurings : attribuer chaque ligne à son artiste, avec sa couleur.', true],
   ['audio', 'Catalogue', 'Contrôle audio', 'Doublons et liens Archive.org à vérifier.', true],
   ['avant-premieres', 'Catalogue', 'Avant-premières', 'Codes d’accès anticipé et ouverture au public.', true],
   ['membres', 'Communauté', 'Membres et sanctions', 'Rechercher un membre, suspendre, nommer modérateur.', false],
@@ -84,7 +85,7 @@ export default async function studio(page, params, query) {
       h('button.btn.btn-soft.btn-sm', { type: 'button', style: { justifySelf: 'start' }, text: '‹ Tableau de bord', onclick: () => { current = ''; dashboard(); window.scrollTo(0, 0); } }),
       h('h2', { style: { fontSize: '30px' }, text: tool[2] }), h('p.note', { text: tool[3] }), panel));
     window.scrollTo(0, 0);
-    try { const m = await import('./tools.js?v=202612030952'); await m[toolName(id)](panel); }
+    try { const m = await import('./tools.js?v=202612031830'); await m[toolName(id)](panel); }
     catch (e) { panel.replaceChildren(h('p.empty', { text: e.message || 'Outil indisponible.' })); }
   }
 }

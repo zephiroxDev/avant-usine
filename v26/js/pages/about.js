@@ -1,7 +1,7 @@
 // Pages « À propos » : guide, nouveautés, applications, soutenir, confidentialité.
-import { h, icon } from '../core/dom.js?v=202612030952';
-import { go } from '../router.js?v=202612030952';
-import { toast, sheet } from '../ui/overlay.js?v=202612030952';
+import { h, icon } from '../core/dom.js?v=202612031830';
+import { go } from '../router.js?v=202612031830';
+import { toast, sheet } from '../ui/overlay.js?v=202612031830';
 
 const PAGES = {
   guide: ['Guide', guide],
@@ -45,6 +45,8 @@ const REST = [
   ['Télécharger un morceau', 'Sur la page d’un morceau, Partager › Télécharger ce morceau : le son avec son titre et sa pochette, et si tu veux ses paroles (.txt) et sa synchronisation (.lrc). Réservé aux membres connectés.'],
   ['Liens', 'Les liens écrits par les membres sont cliquables. Avant d’ouvrir un site externe, Avant l’usine te prévient et affiche son adresse : vérifie-la avant de continuer.'],
   ['Importer un fichier LRC', 'Musiques importées : bouton « ⋯ » d’un morceau › Importer un fichier LRC. Les fichiers simples sont synchronisés phrase par phrase, et les fichiers enrichis (un temps devant chaque mot) mot par mot. Tout reste sur ton appareil.'],
+  ['Featurings', 'Quand un morceau a un invité, ses couplets passent à droite dans sa couleur, et son nom prend la même couleur partout où il est crédité. JuL reste à gauche.'],
+  ['Pauses en musique', 'Pendant un long passage sans paroles (10 secondes ou plus), des petites formes se rangent pour afficher les secondes avant la reprise du chant.'],
   ['Volumes à venir', 'Les volumes pas encore sortis s’ouvrent aussi : tu y vois où en est leur préparation et, si elle est prévue, leur date de sortie en bas de la page.'],
   ['Mon année', 'Ton temps d’écoute, tes morceaux préférés, tes résumés et tes trophées, mois par mois ou sur l’année.'],
   ['Blind Test', 'Trois niveaux : 10 secondes, 5 secondes ou une seule note. « Je ne sais pas » compte comme une erreur ; un extrait illisible peut être passé sans compter.'],

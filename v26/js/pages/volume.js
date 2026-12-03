@@ -1,13 +1,14 @@
-import { h, icon } from '../core/dom.js?v=202612030952';
-import { on } from '../core/bus.js?v=202612030952';
-import * as cat from '../core/catalog.js?v=202612030952';
-import * as player from '../core/player.js?v=202612030952';
-import { trackRow, markCurrent } from '../ui/track.js?v=202612030952';
-import { go } from '../router.js?v=202612030952';
-import { can } from '../core/account.js?v=202612030952';
-import { toast } from '../ui/overlay.js?v=202612030952';
-import { openOutside } from '../ui/links.js?v=202612030952';
-import { loadPrep, prepOf, whenText, RICKROLL } from '../core/prep.js?v=202612030952';
+import { h, icon } from '../core/dom.js?v=202612031830';
+import { on } from '../core/bus.js?v=202612031830';
+import * as cat from '../core/catalog.js?v=202612031830';
+import * as player from '../core/player.js?v=202612031830';
+import { trackRow, markCurrent } from '../ui/track.js?v=202612031830';
+import { credits } from '../core/credits.js?v=202612031830';
+import { go } from '../router.js?v=202612031830';
+import { can } from '../core/account.js?v=202612031830';
+import { toast } from '../ui/overlay.js?v=202612031830';
+import { openOutside } from '../ui/links.js?v=202612031830';
+import { loadPrep, prepOf, whenText, RICKROLL } from '../core/prep.js?v=202612031830';
 
 export default function volume(page, { n }) {
   const v = cat.volume(n);
@@ -93,5 +94,5 @@ function slotRow(v, num, t, playable) {
     h('button.trk-main', { type: 'button', 'aria-label': (t.playable ? 'Écouter ' : '') + t.title,
       onclick: () => { if (t.playable) player.playKey(key, playable); else toast(NOT_READY); } },
       h('span.trk-title', { text: t.title }),
-      (t.feat || !t.playable) ? h('span.trk-sub', { text: [t.feat ? 'feat. ' + t.feat : '', t.playable ? '' : 'Pas encore disponible'].filter(Boolean).join(' · ') }) : null));
+      (t.feat || !t.playable) ? h('span.trk-sub', t.feat ? credits(t, { after: t.playable ? '' : ' · Pas encore disponible' }) : 'Pas encore disponible') : null));
 }

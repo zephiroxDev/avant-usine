@@ -1,7 +1,7 @@
 // Paroles : texte (au_sync source) et synchronisation publiée (au_sync published).
-import { act } from './api.js?v=202612030952';
-import { track as catalogTrack } from './catalog.js?v=202612030952';
-import { on } from './bus.js?v=202612030952';
+import { act } from './api.js?v=202612031830';
+import { track as catalogTrack } from './catalog.js?v=202612031830';
+import { on } from './bus.js?v=202612031830';
 
 // Une connexion ou déconnexion change les paroles accessibles : on vide le cache.
 on('account', () => cache.clear());
@@ -17,19 +17,44 @@ export const isSung = (line) => !!line.trim() && !NOT_SUNG.test(line) && !BRACKE
 function localLyrics(t) {
   const data = t.lyricsData;
   if (data && Array.isArray(data.lines) && data.lines.length && Array.isArray(data.times) && data.times.length === data.lines.length) {
-    const keep = data.lines.map((l, i) => ({ text: String(l), i })).filter((x) => isSung(x.text));
-    const highlight = data.sync_mode === 'highlight' && Array.isArray(data.curves);
-    return {
-      synced: true,
-      lines: keep.map((x) => x.text),
-      times: keep.map((x) => Number(data.times[x.i]) || 0),
-      ends: keep.map((x) => Number(data.line_ends?.[x.i]) || null),
-      curves: keep.map((x) => (highlight ? data.curves[x.i] || null : null)),
-      duration: Number(data.duration) || null,
-    };
+    return pack(data);
   }
   const text = t.plain || (data?.lines || []).join('\n');
   return { synced: false, lines: String(text || '').replace(/\r/g, '').split('\n').filter(isSung), provenance: 'appareil' };
+}
+
+/** 26.3 : couleurs proposées aux artistes d'un featuring (la première voix, JuL, reste blanche). */
+export const ARTIST_COLORS = ['#7cc4ff', '#ff8fc8', '#8fe3a1', '#ffc56b', '#b9a2ff', '#ff9a7a', '#6fe0e0'];
+
+/** Synchronisation (publiée ou importée) → format du lecteur.
+ *  26.3 : blocks = phrase par phrase (toute la phrase s'allume d'un coup) ;
+ *  voices = artiste de chaque ligne ({ id, name, color, side }) quand le créateur les a attribuées. */
+function pack(src) {
+  const keep = src.lines.map((l, i) => ({ text: String(l), i })).filter((x) => isSung(x.text));
+  const blocks = src.sync_mode === 'blocks';
+  const artists = artistsOf(src);
+  return {
+    synced: true,
+    blocks,
+    lines: keep.map((x) => x.text),
+    times: keep.map((x) => Number(src.times?.[x.i]) || 0),
+    ends: keep.map((x) => Number(src.line_ends?.[x.i]) || null),
+    curves: keep.map((x) => (blocks ? null : src.curves?.[x.i] || null)),
+    voices: keep.map((x) => (artists.length ? artists.find((a) => a.id === String(src.line_tracks?.[x.i] ?? '')) || artists[0] : null)),
+    artists,
+    duration: Number(src.duration) || null,
+  };
+}
+
+/** Artistes attribués par le créateur (pistes marquées « artist »), dans l'ordre : le premier (JuL) à gauche
+ *  en blanc, les invités à droite dans leur couleur. Liste vide si rien n'est attribué. */
+export function artistsOf(src) {
+  const tracks = Array.isArray(src?.tracks) ? src.tracks : [];
+  return tracks.filter((t) => t && t.artist).map((t, i) => ({
+    id: String(t.id), name: String(t.name),
+    color: i === 0 ? '' : String(/^#[0-9a-f]{6}$/i.test(t.color || '') ? t.color : ARTIST_COLORS[(i - 1) % ARTIST_COLORS.length]),
+    side: i === 0 ? 'left' : 'right',
+  }));
 }
 
 /** Oublie les paroles gardées en mémoire (après une modification dans l'Atelier). */
@@ -40,15 +65,7 @@ async function fetchLyrics(key) {
   let published = null;
   try { published = await act('au_sync', 'published', { track: key }); } catch { /* pas de synchronisation */ }
   if (['highlight', 'blocks'].includes(published?.sync_mode) && Array.isArray(published.lines) && published.lines.length) { // 26.1 : phrase par phrase aussi
-    const keep = published.lines.map((l, i) => ({ text: String(l), i })).filter((x) => isSung(x.text));
-    return {
-      synced: true,
-      lines: keep.map((x) => x.text),
-      times: keep.map((x) => Number(published.times?.[x.i]) || 0),
-      ends: keep.map((x) => Number(published.line_ends?.[x.i]) || null),
-      curves: keep.map((x) => published.curves?.[x.i] || null),
-      duration: Number(published.duration) || null,
-    };
+    return pack(published);
   }
   // Texte sans synchronisation, par ordre de priorité :
   // 1. paroles corrigées (au_release22 'lyrics'), 2. paroles du catalogue, 3. source de l'Atelier (membres confirmés seulement).
@@ -173,6 +190,22 @@ function curveProgress(curve, t, start, end, length) {
   return 1;
 }
 
+/** 26.3 : longs silences (≥ 10 s sans phrase chantée), y compris avant la première phrase.
+ *  Renvoie [{ after, from, to }] : after = index de la phrase qui précède (-1 = début du morceau). */
+export const GAP_MIN = 10;
+export function gapsOf(data) {
+  if (!data?.synced || !data.lines?.length) return [];
+  const out = [];
+  if (data.times[0] >= GAP_MIN) out.push({ after: -1, from: 0, to: data.times[0] });
+  for (let i = 0; i < data.lines.length - 1; i++) {
+    const c = data.curves[i];
+    const curveEnd = Array.isArray(c) && c.length ? c[c.length - 1][1] : 0;
+    const end = Math.max(data.ends[i] || 0, curveEnd) || Math.min(data.times[i] + 4, data.times[i + 1]);
+    if (data.times[i + 1] - end >= GAP_MIN) out.push({ after: i, from: end, to: data.times[i + 1] });
+  }
+  return out;
+}
+
 /** Ligne active + avancement, pour un temps donné. */
 export function locate(data, t, duration) {
   if (!data?.lines?.length) return { index: -1, progress: 0 };
@@ -180,6 +213,10 @@ export function locate(data, t, duration) {
     let i = -1;
     for (let k = 0; k < data.times.length; k++) { if (data.times[k] <= t) i = k; else break; }
     if (i < 0) return { index: -1, progress: 0 };
+    if (data.blocks) { // 26.3 : phrase par phrase, toute la phrase s'allume d'un coup (pas de surlignage calculé)
+      const end = data.ends[i] || data.times[i + 1] || (data.times[i] + 4);
+      return { index: i, progress: 1, done: t > end + 0.25 && (data.times[i + 1] ?? Infinity) > t + 0.6 };
+    }
     const c = data.curves[i];
     const curveEnd = Array.isArray(c) && c.length ? c[c.length - 1][1] : 0;
     const end = Math.max(data.ends[i] || 0, curveEnd) || data.times[i + 1] || (data.times[i] + 4);

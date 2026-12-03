@@ -1,9 +1,10 @@
 // Ligne de morceau réutilisée partout + actions communes (favori, playlist).
-import { h, icon } from '../core/dom.js?v=202612030952';
-import * as player from '../core/player.js?v=202612030952';
-import * as lib from '../core/library.js?v=202612030952';
-import { sheet, toast } from './overlay.js?v=202612030952';
-import { go } from '../router.js?v=202612030952';
+import { h, icon } from '../core/dom.js?v=202612031830';
+import * as player from '../core/player.js?v=202612031830';
+import * as lib from '../core/library.js?v=202612031830';
+import { sheet, toast } from './overlay.js?v=202612031830';
+import { go } from '../router.js?v=202612031830';
+import { credits } from '../core/credits.js?v=202612031830';
 
 export function favButton(t, cls = '.icon-btn') {
   const b = h('button' + cls, { type: 'button' });
@@ -45,10 +46,11 @@ export function addToPlaylist(t, preferred) {
  */
 export function trackRow(t, opts = {}) {
   const isCurrent = () => player.current()?.key === t.key;
-  const subText = opts.sub ?? [t.feat ? 'feat. ' + t.feat : '', opts.showVolume ? t.volume.label + ', piste ' + t.number : ''].filter(Boolean).join(' · ');
+  const where = opts.showVolume ? t.volume.label + ', piste ' + t.number : '';
+  const subText = opts.sub ?? (t.feat ? credits(t, { after: where ? ' · ' + where : '' }) : where);
   const main = h('button.trk-main', { type: 'button', 'aria-label': 'Écouter ' + t.title, onclick: () => player.playKey(t.key, opts.context) },
     h('span.trk-title', { text: t.title }),
-    subText ? h('span.trk-sub', { text: subText }) : null);
+    subText ? h('span.trk-sub', subText) : null);
   const lead = opts.cover
     ? h('img.trk-cover', { src: t.volume.cover, alt: '', loading: 'lazy', width: '44', height: '44' })
     : h('span.trk-n', { text: String(t.number) });

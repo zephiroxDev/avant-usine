@@ -1,13 +1,15 @@
 // En-tête, onglets, mini-lecteur et lecteur plein écran.
-import { h, icon, clock } from '../core/dom.js?v=202612030952';
-import { on } from '../core/bus.js?v=202612030952';
-import * as player from '../core/player.js?v=202612030952';
-import { getLyrics, locate, lineLetters } from '../core/lyrics.js?v=202612030952';
-import { go } from '../router.js?v=202612030952';
-import { favButton, addToPlaylist, markCurrent } from './track.js?v=202612030952';
-import { toast } from './overlay.js?v=202612030952';
-import { account } from '../core/account.js?v=202612030952';
-import { buildFooter } from './footer.js?v=202612030952';
+import { h, icon, clock } from '../core/dom.js?v=202612031830';
+import { on } from '../core/bus.js?v=202612031830';
+import * as player from '../core/player.js?v=202612031830';
+import { getLyrics, locate, lineLetters, gapsOf } from '../core/lyrics.js?v=202612031830';
+import { makeGap } from './gap-count.js?v=202612031830';
+import { credits } from '../core/credits.js?v=202612031830';
+import { go } from '../router.js?v=202612031830';
+import { favButton, addToPlaylist, markCurrent } from './track.js?v=202612031830';
+import { toast } from './overlay.js?v=202612031830';
+import { account } from '../core/account.js?v=202612031830';
+import { buildFooter } from './footer.js?v=202612031830';
 
 const TABS = [
   ['accueil', 'Accueil', '/', 'home'],
@@ -26,7 +28,7 @@ export function buildShell(app) {
     e.preventDefault();
     clearTimeout(tapTimer);
     taps++;
-    if (taps === 7) { taps = 0; import('./apply.js?v=202612030952').then((m) => m.openApplication()); return; }
+    if (taps === 7) { taps = 0; import('./apply.js?v=202612031830').then((m) => m.openApplication()); return; }
     tapTimer = setTimeout(() => { taps = 0; go('/compte'); }, 600);
   });
   const top = h('header.top', h('div.wrap',
@@ -79,7 +81,7 @@ export function buildShell(app) {
       if (!t) return;
       cover.src = t.volume.cover;
       title.textContent = t.title;
-      sub.textContent = (t.feat ? 'feat. ' + t.feat + ' · ' : '') + t.volume.label;
+      sub.replaceChildren(t.feat ? credits(t, { after: ' · ' + t.volume.label }) : t.volume.label);
     };
     const paintState = () => {
       const playing = player.isPlaying();
@@ -103,6 +105,10 @@ export function buildShell(app) {
     let active = -1;
     let follow = true;
     let raf = 0;
+    let gaps = [];        // 26.3 : longs silences de ce morceau ({ after, from, to, ui })
+    let focusEl = null;   // élément suivi par le défilement (phrase en cours ou silence en cours)
+    let activeKey = '';
+    let refollow = 0;     // reprise du suivi automatique après un défilement à la main
 
     const close = h('button.icon-btn', { type: 'button', 'aria-label': 'Fermer le lecteur', onclick: () => api.close() }, icon('down'));
     const viewBtns = [['cover', 'Pochette'], ['lyrics', 'Paroles'], ['queue', 'File']].map(([id, label]) =>
@@ -138,19 +144,28 @@ export function buildShell(app) {
         h('button.icon-btn', { type: 'button', 'aria-label': 'Morceau suivant', onclick: player.next }, icon('next')),
         repeatBtn),
       actions);
+    // 26.3 : fond des paroles comme la vidéo de référence (pochette très floutée qui bouge doucement, voile prune).
+    const bgA = h('img', { alt: '' }), bgB = h('img', { alt: '' });
+    const bg = h('div.p-bg', { 'aria-hidden': 'true' }, bgA, bgB);
     const el = h('section.player', { 'aria-label': 'Lecteur plein écran', 'aria-hidden': 'true', inert: true },
+      bg,
       h('div.player-top', close, h('div.tablist', { role: 'tablist', 'aria-label': 'Affichage du lecteur' }, viewBtns), h('span')),
       body, foot);
 
     // Défilement à la main : on arrête de suivre et on retire le flou pour pouvoir tout lire.
-    const stopFollow = () => { if (follow) { follow = false; paintBlur(); } };
+    // 26.3 : le suivi reprend tout seul 4 s après le dernier défilement à la main.
+    const stopFollow = () => {
+      if (follow) { follow = false; paintBlur(); }
+      clearTimeout(refollow);
+      refollow = setTimeout(() => { follow = true; if (focusEl) lyricsList.scrollTo({ top: focusEl.offsetTop - lyricsList.clientHeight * 0.36, behavior: 'smooth' }); }, 4000);
+    };
     lyricsList.addEventListener('wheel', stopFollow, { passive: true });
     lyricsList.addEventListener('touchmove', stopFollow, { passive: true });
 
     // Paroles seules : après 5 s sans action sur l'écran Paroles, l'interface s'efface doucement.
     // Le premier toucher la fait revenir sans rien déclencher d'autre.
     // Sur PC la zone des paroles grandit quand l'interface s'efface : on recentre la phrase en cours.
-    const recenterSoon = () => setTimeout(() => { if (follow && active >= 0 && lineEls[active]) lyricsList.scrollTo({ top: lineEls[active].offsetTop - lyricsList.clientHeight * 0.38, behavior: 'smooth' }); }, 1250);
+    const recenterSoon = () => setTimeout(() => { if (follow && focusEl) lyricsList.scrollTo({ top: focusEl.offsetTop - lyricsList.clientHeight * 0.36, behavior: 'smooth' }); }, 1250);
     let idleTimer = 0;
     let swallow = false;
     const armIdle = () => {
@@ -189,6 +204,7 @@ export function buildShell(app) {
       // Musique importée (26.1) : grande pochette et pochette animée lues seulement pour le morceau en cours.
       if (t.local && t.loadCovers && !t._coversAsked) { t._coversAsked = true; t.loadCovers({ motion: true }).then(() => { if (player.current() === t) paintTrack(); }).catch(() => {}); }
       coverImg.src = t.volume.cover;
+      if (bgA.getAttribute('src') !== t.volume.cover) { bgA.src = t.volume.cover; bgB.src = t.volume.cover; }
       idTitle.textContent = t.title;
       // Pochette animée d'une musique importée : vidéo en boucle, sans son, à la place de l'image.
       const motion = t.local && t.volume.motion && document.documentElement.dataset.motion !== 'off' ? t.volume.motion : '';
@@ -199,13 +215,13 @@ export function buildShell(app) {
         idSub.textContent = [t.artist, t.volume.title].filter(Boolean).join(' · ');
         songLink.href = '#/ma-musique/sur-cet-appareil';
         songLink.textContent = 'Voir mes musiques importées';
-        actions.replaceChildren(h('button.btn.btn-line.btn-sm', { type: 'button', onclick: () => { api.close(false); import('../pages/community/studio.js?v=202612030952').then((m) => m.openStudio(t.key)); } }, icon('lyrics'), h('span', { text: 'Synchroniser dans l’Atelier' })));
+        actions.replaceChildren(h('button.btn.btn-line.btn-sm', { type: 'button', onclick: () => { api.close(false); import('../pages/community/studio.js?v=202612031830').then((m) => m.openStudio(t.key)); } }, icon('lyrics'), h('span', { text: 'Synchroniser dans l’Atelier' })));
         if (view === 'lyrics') loadLyrics();
         if (view === 'queue') paintQueue();
         return;
       }
       songLink.textContent = 'Voir la page du morceau';
-      idSub.textContent = (t.feat ? 'feat. ' + t.feat + ' · ' : t.artist + ' · ') + t.volume.title;
+      idSub.replaceChildren(t.feat ? credits(t, { after: ' · ' + t.volume.title }) : t.artist + ' · ' + t.volume.title);
       songLink.href = '#/morceau/' + t.key;
       actions.replaceChildren(
         favButton(t),
@@ -229,7 +245,7 @@ export function buildShell(app) {
     async function loadLyrics() {
       const t = player.current();
       if (!t || t.key === lyricKey) return;
-      lyricKey = t.key; lyricData = null; active = -1; lineEls = [];
+      lyricKey = t.key; lyricData = null; active = -1; lineEls = []; gaps = []; focusEl = null; activeKey = '';
       lyricsList.replaceChildren(h('div.loading', h('div.spin', { role: 'status', 'aria-label': 'Chargement des paroles' })));
       lyricsNote.textContent = '';
       const data = await getLyrics(t.key).catch(() => null);
@@ -239,66 +255,111 @@ export function buildShell(app) {
         lyricsList.replaceChildren(h('p.empty', { text: data?.membersOnly ? 'Les paroles de ce morceau sont réservées aux membres connectés.' : 'Les paroles de ce morceau ne sont pas encore disponibles.' }));
         return;
       }
+      // 26.3 : un artiste par ligne quand le créateur les a attribués (JuL à gauche, invités à droite en couleur).
+      const voices = data.voices || [];
       lineEls = data.lines.map((text, i) => {
         // Chœurs entre parenthèses : sous la ligne principale, en plus petit.
-        // Chaque lettre est un élément : le blanc la remplit progressivement, avec un dégradé doux.
+        // Chaque lettre est un élément (remplissage progressif, dégradé doux), regroupées par mot :
+        // un mot chanté s'éclaire et se soulève légèrement, comme dans la vidéo de référence.
         const letters = lineLetters(text);
-        const spans = [];
+        const spans = [], words = [];
         const row = (list, cls) => {
           if (!list.length) return null;
-          return h('span.' + cls, { 'aria-hidden': 'true' }, list.map(({ ch, i: at }) => {
+          const out = [];
+          let word = null;
+          for (const { ch, i: at } of list) {
+            if (/\s/.test(ch)) { word = null; out.push(document.createTextNode(' ')); continue; }
+            if (!word) { word = h('span.wd'); word._at = at; words.push(word); out.push(word); }
             const s = h('span.lt', { text: ch });
-            s._at = at; s._v = -1; spans.push(s);
-            return s;
-          }));
+            s._at = at; s._v = -1; spans.push(s); word.append(s);
+          }
+          return h('span.' + cls, { 'aria-hidden': 'true' }, out);
         };
-        const b = h('button.ly', { type: 'button', role: 'listitem', 'aria-label': text, onclick: () => { if (data.synced) { player.seek(data.times[i]); follow = true; } } },
+        const v = voices[i];
+        const b = h('button.ly' + (data.blocks ? '.blocks' : '') + (v?.side === 'right' ? '.v-right' : '') + (v?.color ? '.v-color' : ''),
+          { type: 'button', role: 'listitem', 'aria-label': (v && voices.some((x) => x && x !== v) ? v.name + ' : ' : '') + text, onclick: () => { if (data.synced) { player.seek(data.times[i]); follow = true; clearTimeout(refollow); } } },
           row(letters.main, 'ly-main'), row(letters.back, 'ly-back'));
-        b._spans = spans; b._len = letters.length; b._p = -1;
+        if (v?.color) b.style.setProperty('--vc', v.color);
+        b._spans = spans; b._words = words; b._len = letters.length; b._p = -1;
         return b;
       });
-      lyricsList.replaceChildren(...lineEls);
+      // 26.3 : longs silences (≥ 10 s) → des formes dessinent le décompte des secondes, entre les deux phrases.
+      gaps = gapsOf(data).map((g) => {
+        const ui = makeGap();
+        const next = voices[g.after + 1];
+        if (next?.side === 'right') ui.el.classList.add('v-right');
+        ui.setColor(next?.color ? hexRgb(next.color) : '');
+        return { ...g, ui };
+      });
+      const kids = [];
+      if (gaps[0]?.after === -1) kids.push(gaps[0].ui.el);
+      lineEls.forEach((b, i) => { kids.push(b); const g = gaps.find((x) => x.after === i); if (g) kids.push(g.ui.el); });
+      lyricsList.replaceChildren(...kids);
       lyricsNote.textContent = data.synced ? '' : 'Défilement estimé : ce morceau n’est pas encore synchronisé.';
       paintLyrics(true);
     }
 
+    function hexRgb(hex) { const n = parseInt(String(hex).slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255].join(','); }
+
     function paintLyrics(force) {
       if (!lyricData) return;
       const a = player.el;
-      const { index, progress } = locate(lyricData, a.currentTime, a.duration);
-      if (index !== active || force) {
-        lineEls.forEach((b, i) => { b.classList.toggle('past', i < index); b.classList.toggle('cur', i === index); if (i !== index) fillLine(b, 0); });
+      const t = a.currentTime;
+      const { index, progress, done } = locate(lyricData, t, a.duration);
+      const gap = gaps.find((g) => t >= g.from && t < g.to) || null;
+      const key = index + (done ? 'd' : '') + (gap ? 'g' : '');
+      if (key !== activeKey || force) {
+        activeKey = key;
+        lineEls.forEach((b, i) => {
+          const cur = i === index && !done;
+          b.classList.toggle('past', i < index || (i === index && !!done));
+          b.classList.toggle('cur', cur);
+          if (!cur) fillLine(b, 0);
+        });
         active = index;
-        paintBlur();
-        if (follow && index >= 0) {
-          const target = lineEls[index];
-          lyricsList.scrollTo({ top: target.offsetTop - lyricsList.clientHeight * 0.38, behavior: force ? 'auto' : 'smooth' });
+        const target = gap ? gap.ui.el : lineEls[Math.max(0, index)];
+        if (target !== focusEl || force) {
+          focusEl = target;
+          if (follow && (index >= 0 || gap)) glide(target, force);
         }
       }
-      if (index >= 0) {
-        const b = lineEls[index];
-        fillLine(b, Math.max(0, Math.min(1, progress)));
+      if (index >= 0 && !done) fillLine(lineEls[index], Math.max(0, Math.min(1, progress)));
+      for (const g of gaps) g.ui.draw(g === gap ? g.to - t : null);
+    }
+
+    /** Défilement façon vidéo de référence : la liste se cale d'un coup, puis chaque ligne glisse jusqu'à sa place
+     *  avec un petit décalage (les lignes du dessous arrivent un peu après) — technique FLIP, défilement natif conservé. */
+    const calm = matchMedia('(prefers-reduced-motion: reduce)');
+    function glide(target, instant) {
+      const top = Math.max(0, target.offsetTop - lyricsList.clientHeight * 0.36);
+      const before = lyricsList.scrollTop;
+      lyricsList.scrollTop = top;
+      const delta = lyricsList.scrollTop - before;
+      if (instant || calm.matches || !delta || Math.abs(delta) > lyricsList.clientHeight) return;
+      const kids = [...lyricsList.children];
+      const at = kids.indexOf(target);
+      const view = kids.filter((k, n) => n >= at - 4 && n <= at + 9);
+      for (const k of view) { k.style.transition = 'none'; k.style.transform = 'translateY(' + delta + 'px)'; }
+      void lyricsList.offsetHeight;
+      for (const k of view) {
+        const n = kids.indexOf(k) - at;
+        k.style.transition = 'transform .78s cubic-bezier(.2,.75,.15,1) ' + Math.max(0, n + 1) * 55 + 'ms';
+        k.style.transform = '';
       }
     }
 
-    /** Flou des phrases à venir : nettes juste après la ligne en cours, de plus en plus floues plus bas.
-     *  Dessiné avec text-shadow (jamais de filter : bug WebKit avec background-clip:text). */
-    function paintBlur() {
-      lineEls.forEach((b, i) => {
-        const d = i - active;
-        const blur = follow && d >= 2 ? Math.min(4, (d - 1) * 1.1) : 0;
-        if (blur) { b.classList.add('blur'); b.style.setProperty('--blur', blur.toFixed(1) + 'px'); }
-        else b.classList.remove('blur');
-      });
-    }
+    /** 26.3 : plus de flou sur les phrases à venir (la vidéo de référence garde tout net). */
+    function paintBlur() { for (const b of lineEls) b.classList.remove('blur'); }
 
     /** Remplissage progressif : un dégradé large d'1 lettre avance au rythme du chant.
-     *  p = avancement de la ligne (0 → 1). À p = 1, toutes les lettres sont entièrement blanches. */
+     *  p = avancement de la ligne (0 → 1). À p = 1, toutes les lettres sont entièrement allumées.
+     *  Phrase par phrase (blocks) : p vaut 1 dès le début, toute la phrase s'allume d'un coup (fondu CSS). */
     const SOFT = 1;
     function fillLine(b, p) {
       if (b._p === p) return;
       b._p = p;
       const head = p * (b._len + SOFT);
+      for (const w of b._words) w.classList.toggle('on', p > 0 && head > w._at + 0.5);
       const level = (x) => Math.max(0, Math.min(1, (head - x) / SOFT));
       for (const s of b._spans) {
         const a = level(s._at), z = level(s._at + 1);

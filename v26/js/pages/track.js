@@ -1,16 +1,17 @@
-import { rich } from '../ui/links.js?v=202612030952';
-import { h, icon } from '../core/dom.js?v=202612030952';
-import { rpc, act } from '../core/api.js?v=202612030952';
-import * as cat from '../core/catalog.js?v=202612030952';
-import * as player from '../core/player.js?v=202612030952';
-import { getLyrics, splitBacks } from '../core/lyrics.js?v=202612030952';
-import { account } from '../core/account.js?v=202612030952';
-import { on } from '../core/bus.js?v=202612030952';
-import { favButton, addToPlaylist } from '../ui/track.js?v=202612030952';
-import { toast, sheet } from '../ui/overlay.js?v=202612030952';
-import { go } from '../router.js?v=202612030952';
+import { rich } from '../ui/links.js?v=202612031830';
+import { h, icon } from '../core/dom.js?v=202612031830';
+import { rpc, act } from '../core/api.js?v=202612031830';
+import * as cat from '../core/catalog.js?v=202612031830';
+import * as player from '../core/player.js?v=202612031830';
+import { getLyrics, splitBacks } from '../core/lyrics.js?v=202612031830';
+import { credits } from '../core/credits.js?v=202612031830';
+import { account } from '../core/account.js?v=202612031830';
+import { on } from '../core/bus.js?v=202612031830';
+import { favButton, addToPlaylist } from '../ui/track.js?v=202612031830';
+import { toast, sheet } from '../ui/overlay.js?v=202612031830';
+import { go } from '../router.js?v=202612031830';
 
-import { visitorToken } from '../core/visitor.js?v=202612030952';
+import { visitorToken } from '../core/visitor.js?v=202612031830';
 const dateFr = (iso) => { try { return new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }); } catch { return ''; } };
 function songDate(d) {
   if (!d) return '';
@@ -33,7 +34,7 @@ export default function trackPage(page, { key }, query) {
     h('div', { style: { display: 'grid', gap: '12px', justifyItems: 'start', minWidth: '0' } },
       h('a.eyebrow', { href: '#/volume/' + t.volume.number, text: t.volume.label + ' · piste ' + t.number }),
       h('h1', { text: t.title }),
-      h('p.note', { text: t.feat ? 'JuL feat. ' + t.feat : 'JuL' })));
+      h('p.note', credits(t, { jul: true }))));
   const actions = h('div.wrap.row-actions', { style: { paddingBottom: '20px' } },
     h('button.btn.btn-main', { type: 'button', onclick: () => { player.playKey(t.key, context); window.AU26.openPlayer('lyrics'); } }, icon('play'), h('span', { text: 'Écouter' })),
     favButton(t, '.btn.btn-line'),
@@ -89,7 +90,7 @@ export default function trackPage(page, { key }, query) {
     // 26.1 : fichier LRC de la synchronisation publiée, pour les membres connectés.
     const lrcBtn = data.synced ? h('button.btn.btn-line.btn-sm', { type: 'button', onclick: async () => {
       if (!account()) { toast('Connecte-toi pour télécharger les paroles synchronisées.', { label: 'Se connecter', run: () => go('/compte') }); return; }
-      const { downloadLrc } = await import('../core/lrc.js?v=202612030952' + new URL(import.meta.url).search);
+      const { downloadLrc } = await import('../core/lrc.js?v=202612031830' + new URL(import.meta.url).search);
       downloadLrc(t, data);
     } }, icon('download'), h('span', { text: 'Paroles synchronisées (.lrc)' })) : null;
     return h('div', wrap, lrcBtn ? h('div.row-actions', { style: { marginTop: '16px' } }, lrcBtn) : null, h('p.note', { style: { marginTop: '16px' }, text: data.synced ? 'Paroles synchronisées : elles défilent au rythme du chant dans le lecteur.' : 'Pas encore synchronisé : le lecteur fait défiler ce texte au rythme estimé.' }), contribute());
@@ -140,13 +141,13 @@ export default function trackPage(page, { key }, query) {
     return h('div', { style: { display: 'grid', gap: '20px' } },
       h('dl.dl',
         h('dt', { text: 'Titre' }), h('dd', { text: t.title }),
-        h('dt', { text: 'Artiste' }), h('dd', { text: t.feat ? 'JuL feat. ' + t.feat : 'JuL' }),
+        h('dt', { text: 'Artiste' }), h('dd', credits(t, { jul: true })),
         h('dt', { text: 'Volume' }), h('dd', h('a', { href: '#/volume/' + t.volume.number, text: t.volume.title + ', piste ' + t.number })),
         h('dt', { text: 'Date' }), h('dd', { text: date ? songDate(date) : 'Inconnue pour le moment' })),
       h('div', { style: { display: 'grid', gap: '10px', justifyItems: 'start' } },
         h('a.btn.btn-line.btn-sm', { href: '#/communaute/chronologie?morceau=' + encodeURIComponent(t.key), text: date ? 'Corriger la date' : 'Proposer une date' }),
         // 26.2 : visible dès que le serveur gère les propositions (le créateur décide toujours).
-        (await import('../core/prep.js?v=202612030952').then((m) => m.loadPrep().then(() => m.isSupported())).catch(() => false))
+        (await import('../core/prep.js?v=202612031830').then((m) => m.loadPrep().then(() => m.isSupported())).catch(() => false))
           ? h('button.btn.btn-line.btn-sm', { type: 'button', text: 'Modifier les infos', onclick: proposeInfo }) : null));
   }
 
@@ -192,7 +193,7 @@ export default function trackPage(page, { key }, query) {
 
   async function downloadSheet() {
     if (!account()) { toast('Connecte-toi pour télécharger ce morceau.', { label: 'Se connecter', run: () => go('/compte') }); return; }
-    const dl = await import('../core/track-download.js?v=202612030952');
+    const dl = await import('../core/track-download.js?v=202612031830');
     sheet('Télécharger ce morceau', async (b, s) => {
       b.append(h('div.loading', h('div.spin', { role: 'status', 'aria-label': 'Chargement' })));
       const { data, txt, lrc } = await dl.extras(t);

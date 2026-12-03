@@ -1,5 +1,5 @@
-import { h } from '../core/dom.js?v=202612030952';
-import { go } from '../router.js?v=202612030952';
+import { h } from '../core/dom.js?v=202612031830';
+import { go } from '../router.js?v=202612031830';
 
 export const SECTIONS = [
   ['', 'Le fil', 'Histoires et souvenirs autour des morceaux.'],
