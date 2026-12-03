@@ -468,7 +468,7 @@ const COLLECTION = [
       },
       {
         "number": 3,
-        "title": "Generation õng back",
+        "title": "Generation ong back",
         "artist": "JuL",
         "src": "https://archive.org/download/avantLusineVol2/03%20-%20Generation%20%C3%B5ng%20back.mp3",
         "filename": "3 - Generation õng back.mp3",
