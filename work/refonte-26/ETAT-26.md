@@ -1,3 +1,13 @@
+## Reprise — 3 décembre 2026 au soir (26.5 en cours, RIEN publié)
+
+Limite d'utilisation atteinte au milieu du travail. État exact :
+- ✅ Tableau de bord privé : https://claude.ai/artifact/BCSuLWQrWvPPNcLes3NrsF (copie locale `tableau-de-bord/`).
+- ✅ Titre « Generation ong back » corrigé (serveur + fichiers) : la mention « õng » à faire plus bas est périmée.
+- 🟡 Paroles sur l'écran de verrouillage Android : code écrit (`work/android-app/native/AuMedia*.java`, `MainActivity.java`, `scripts/configure-native.py`, `v26/js/core/android-media.js`, `v26/js/main.js`), PAS committé sur main. Compilation d'essai réussie sur la branche `essai/android-media` (run 47179271105). Reste : protéger `stopForeground(int)` (Android 7+ seulement : `if (Build.VERSION.SDK_INT >= 24)`), livrer en 26.5 (Android 0.9.0, versionCode 33), le faire tester par Iloan sur son téléphone, supprimer la branche `essai/android-media`.
+- 🟡 Pochettes animées 3D (vol. 1-3) : script `C:\Users\User\Desktop\Avant-l-usine\pochettes-3d\animer.py` (OpenCV dans `outils/cv-libs`, environ 1 s par image en 1080 ; boucle vérifiée avant encodage). Rendus 1080 à 30 i/s lancés vers `pochettes-3d/pochette-animee-0N.mp4` (journaux `rendu-0N.log`). Reste : vérifier la taille (1-2 Mo visés), le raccord sur la vidéo encodée (`controle/diff.py`) et les images, puis remplacer `depot/pochette-animee-01..03.mp4` (mêmes noms, rien à changer sur le serveur).
+- ⏳ Vidéo TikTok « Kassie la Cassette » : scénario validé, pas commencée. Chatterbox s'installait dans `outils/python311` (torch 2.6 CPU installé). Attention : PC lent (Pentium N3700, 8 Go), donc les voix seront très lentes.
+- ⏳ Publication 26.5 (site, Windows 0.16.0, Android 0.9.0, affiche promo-26v50) : rien de fait.
+
 # Avant l’usine 26 — état de la refonte (15 novembre 2026)
 
 > **3 décembre 2026 (soir) : 26.4 « Plus doux, plus net. »** Chasse aux bugs de 2 h : 26 corrections, liste détaillée dans `CHASSE-26.4.md`. Notes : `livraison-26.4/`. Site 202612032100, Windows 0.15.0, Android 0.8.0 (versionCode 32). Affiche promo-26v40 (Gestion promo seulement). À voir avec Iloan : titre « Generation õng back » (caractère « õ » dans le catalogue) ; essai `will-change` sur les lignes de paroles à refaire sur un vrai téléphone.

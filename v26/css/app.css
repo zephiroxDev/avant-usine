@@ -435,6 +435,9 @@ button.at-ln:hover .ok,button.at-ln:focus-visible .ok{text-decoration:underline}
 .player .ly .wd{display:inline-block;transition:transform .9s cubic-bezier(.25,.8,.25,1)}
 .player .ly.cur .wd.on{transform:translateY(-2px)}
 .player .ly.cur .wd.on .lt.full{text-shadow:0 0 .3em color-mix(in srgb,var(--on) 42%,transparent)}
+/* 26.5 : sur téléphone, la lueur de chaque lettre se peignait par-dessus la lettre d'avant (taches sur chaque lettre) :
+   pas de lueur par lettre sur les écrans tactiles. */
+@media (pointer:coarse){.player .ly .lt,.player .ly.cur .wd.on .lt.full{text-shadow:none}}
 .player .ly.blocks .lt{transition:color .35s}
 .player .ly-back{font-family:inherit;font-weight:700;font-size:.62em}
 @media (hover:hover){.player .ly:hover{background:rgb(255 255 255/.05)}}

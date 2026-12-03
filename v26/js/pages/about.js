@@ -1,7 +1,7 @@
 // Pages « À propos » : guide, nouveautés, applications, soutenir, confidentialité.
-import { h, icon } from '../core/dom.js?v=202612032100';
-import { go } from '../router.js?v=202612032100';
-import { toast, sheet } from '../ui/overlay.js?v=202612032100';
+import { h, icon } from '../core/dom.js?v=202612032300';
+import { go } from '../router.js?v=202612032300';
+import { toast, sheet } from '../ui/overlay.js?v=202612032300';
 
 const PAGES = {
   guide: ['Guide', guide],
@@ -48,6 +48,7 @@ const REST = [
   ['Featurings', 'Quand un morceau a un invité, ses couplets passent à droite dans sa couleur, et son nom prend la même couleur partout où il est crédité. JuL reste à gauche.'],
   ['Chercher dans un volume', 'Dans Recherche, ajoute « vol 2 » (ou « volume 2 ») à ta recherche pour ne garder que les morceaux de ce volume. La ponctuation et les accents ne comptent pas.'],
   ['Sans compte', 'Les Réglages (minuteur de sommeil, animations) et la Sauvegarde de tes favoris et playlists marchent aussi sans compte : ouvre-les depuis l’avatar, en haut à droite, sous le formulaire de connexion.'],
+  ['Paroles sur l’écran de verrouillage', 'Dans l’appli Android, la ligne des paroles en cours s’affiche dans la notification de lecture et sur l’écran de verrouillage, avec les boutons Précédent, Lecture/Pause et Suivant. Si rien n’apparaît, autorise les notifications de l’appli dans les réglages du téléphone.'],
   ['Pauses en musique', 'Pendant un long passage sans paroles (10 secondes ou plus), des petites formes se rangent pour afficher les secondes avant la reprise du chant.'],
   ['Volumes à venir', 'Les volumes pas encore sortis s’ouvrent aussi : tu y vois où en est leur préparation et, si elle est prévue, leur date de sortie en bas de la page.'],
   ['Mon année', 'Ton temps d’écoute, tes morceaux préférés, tes résumés et tes trophées, mois par mois ou sur l’année.'],

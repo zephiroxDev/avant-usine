@@ -1,15 +1,15 @@
 // En-tête, onglets, mini-lecteur et lecteur plein écran.
-import { h, icon, clock } from '../core/dom.js?v=202612032100';
-import { on } from '../core/bus.js?v=202612032100';
-import * as player from '../core/player.js?v=202612032100';
-import { getLyrics, locate, lineLetters, gapsOf } from '../core/lyrics.js?v=202612032100';
-import { makeGap } from './gap-count.js?v=202612032100';
-import { credits } from '../core/credits.js?v=202612032100';
-import { go } from '../router.js?v=202612032100';
-import { favButton, addToPlaylist, markCurrent } from './track.js?v=202612032100';
-import { toast } from './overlay.js?v=202612032100';
-import { account } from '../core/account.js?v=202612032100';
-import { buildFooter } from './footer.js?v=202612032100';
+import { h, icon, clock } from '../core/dom.js?v=202612032300';
+import { on } from '../core/bus.js?v=202612032300';
+import * as player from '../core/player.js?v=202612032300';
+import { getLyrics, locate, lineLetters, gapsOf } from '../core/lyrics.js?v=202612032300';
+import { makeGap } from './gap-count.js?v=202612032300';
+import { credits } from '../core/credits.js?v=202612032300';
+import { go } from '../router.js?v=202612032300';
+import { favButton, addToPlaylist, markCurrent } from './track.js?v=202612032300';
+import { toast } from './overlay.js?v=202612032300';
+import { account } from '../core/account.js?v=202612032300';
+import { buildFooter } from './footer.js?v=202612032300';
 
 const TABS = [
   ['accueil', 'Accueil', '/', 'home'],
@@ -28,7 +28,7 @@ export function buildShell(app) {
     e.preventDefault();
     clearTimeout(tapTimer);
     taps++;
-    if (taps === 7) { taps = 0; import('./apply.js?v=202612032100').then((m) => m.openApplication()); return; }
+    if (taps === 7) { taps = 0; import('./apply.js?v=202612032300').then((m) => m.openApplication()); return; }
     tapTimer = setTimeout(() => { taps = 0; go('/compte'); }, 600);
   });
   const top = h('header.top', h('div.wrap',
@@ -215,7 +215,7 @@ export function buildShell(app) {
         idSub.textContent = [t.artist, t.volume.title].filter(Boolean).join(' · ');
         songLink.href = '#/ma-musique/sur-cet-appareil';
         songLink.textContent = 'Voir mes musiques importées';
-        actions.replaceChildren(h('button.btn.btn-line.btn-sm', { type: 'button', onclick: () => { api.close(false); import('../pages/community/studio.js?v=202612032100').then((m) => m.openStudio(t.key)); } }, icon('lyrics'), h('span', { text: 'Synchroniser dans l’Atelier' })));
+        actions.replaceChildren(h('button.btn.btn-line.btn-sm', { type: 'button', onclick: () => { api.close(false); import('../pages/community/studio.js?v=202612032300').then((m) => m.openStudio(t.key)); } }, icon('lyrics'), h('span', { text: 'Synchroniser dans l’Atelier' })));
         if (view === 'lyrics') loadLyrics();
         if (view === 'queue') paintQueue();
         return;
@@ -420,16 +420,21 @@ export function buildShell(app) {
     // ferme seulement le lecteur ; avant, il changeait aussi de page.
     let pushed = false;
     let skipPop = false;
+    let openHash = '';
     window.addEventListener('popstate', (e) => {
       if (skipPop) { skipPop = false; e.stopImmediatePropagation(); return; }
-      if (pushed && el.classList.contains('open')) { pushed = false; api.close(true, true); e.stopImmediatePropagation(); }
+      if (pushed && el.classList.contains('open')) {
+        pushed = false; api.close(true, true);
+        // 26.5 : un lien suivi depuis le lecteur (« Voir la page du morceau ») change l'adresse : on laisse la page s'ouvrir.
+        if (location.hash === openHash) e.stopImmediatePropagation();
+      }
     });
     const api = {
       el,
       open(v) {
         if (!player.current()) return;
         if (v) setView(v);
-        if (!pushed && !el.classList.contains('open')) { history.pushState({ auPlayer: true }, '', location.href); pushed = true; }
+        if (!pushed && !el.classList.contains('open')) { history.pushState({ auPlayer: true }, '', location.href); pushed = true; openHash = location.hash; }
         el.classList.add('open');
         el.removeAttribute('aria-hidden'); el.inert = false;
         document.addEventListener('keydown', onKey);
