@@ -1,9 +1,9 @@
 // Volumes préparés à l'avance (patch 26.2). Le serveur (au_volume_prep_public_26) ne renvoie que ce qui est
 // déjà révélé : titres programmés dont l'heure est passée, nombre de morceaux s'il est public, liens audio prêts.
 // Rien de secret n'arrive jamais dans le navigateur. Tant que la fonction n'existe pas sur le serveur, tout reste caché.
-import { rpc } from './api.js?v=202612031830';
-import { emit } from './bus.js?v=202612031830';
-import * as cat from './catalog.js?v=202612031830';
+import { rpc } from './api.js?v=202612031750';
+import { emit } from './bus.js?v=202612031750';
+import * as cat from './catalog.js?v=202612031750';
 
 export const RICKROLL = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ';
 let data = new Map(); // numéro → { release_at, released, count, tracks }

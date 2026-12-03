@@ -1,13 +1,13 @@
 // Atelier « Synchroniser des paroles ». 26.2 : un seul geste, toucher un gros bouton (phrase par phrase ou mot par mot) ;
 // l'ancienne barre à glisser (26.1) reste dans le menu « ⋯ ». Format envoyé inchangé (au_private.studio_validate_19, au_sync 'submit').
-import { h, icon, clock } from '../../core/dom.js?v=202612031830';
-import { act } from '../../core/api.js?v=202612031830';
-import * as cat from '../../core/catalog.js?v=202612031830';
-import * as player from '../../core/player.js?v=202612031830';
-import { account } from '../../core/account.js?v=202612031830';
-import { isSung, forgetLyrics } from '../../core/lyrics.js?v=202612031830';
-import { store } from '../../core/bus.js?v=202612031830';
-import { sheet, toast, confirm, closeSheet } from '../../ui/overlay.js?v=202612031830';
+import { h, icon, clock } from '../../core/dom.js?v=202612031750';
+import { act } from '../../core/api.js?v=202612031750';
+import * as cat from '../../core/catalog.js?v=202612031750';
+import * as player from '../../core/player.js?v=202612031750';
+import { account } from '../../core/account.js?v=202612031750';
+import { isSung, forgetLyrics } from '../../core/lyrics.js?v=202612031750';
+import { store } from '../../core/bus.js?v=202612031750';
+import { sheet, toast, confirm, closeSheet } from '../../ui/overlay.js?v=202612031750';
 
 export async function openStudio(initialKey) {
   if (player.isPlaying()) player.el.pause();
@@ -89,7 +89,7 @@ export async function openStudio(initialKey) {
       h('div.row-actions', h('button.btn.btn-main', { type: 'button', text: 'Continuer', onclick: async () => {
         const text = area.value.replace(/\r/g, '').split('\n').map((x) => x.trim()).filter(Boolean).join('\n');
         if (!text) { area.focus(); return; }
-        const local = await import('../../core/local.js?v=202612031830');
+        const local = await import('../../core/local.js?v=202612031750');
         await local.updateTrack(t.id, { plain: text });
         forgetLyrics(key);
         await load(key);
@@ -626,13 +626,13 @@ export async function openStudio(initialKey) {
       voiceSel = h('select.input', { 'aria-label': 'Voix de cette phrase' }, work.voices.map((v) => h('option', { value: v.id, selected: line.voice === v.id, text: v.name })));
       voiceSel.addEventListener('change', () => { line.voice = voiceSel.value; save(); });
     }
-    tv.menu.replaceChildren(
+    tv.menu.replaceChildren(...[ // filter : replaceChildren écrirait « null » en texte
       line ? item('Modifier le texte de la phrase', editText) : null,
       line ? item('Supprimer cette phrase', () => { work.lines.splice(work.i, 1); if (work.i >= work.lines.length || work.lines[work.i]?.end != null) work.i = firstOpen(); save(); paintTap(); toast('Phrase supprimée.'); }) : null,
       line ? h('label.field', h('span', { text: 'Voix de cette phrase' }), voiceSel) : null,
       line ? item('Ajouter une voix', addVoice) : null,
       item('Tout recommencer', async () => { if (await confirmReset()) { store.del(draftKey); await load(key); } }),
-      item('Utiliser l’ancienne barre à glisser', () => { clearCount(); audio.pause(); if (training) { work = training; training = null; } store.set(CLASSIC_KEY, true); render(); }));
+      item('Utiliser l’ancienne barre à glisser', () => { clearCount(); audio.pause(); if (training) { work = training; training = null; } store.set(CLASSIC_KEY, true); render(); })].filter(Boolean));
   }
 
   function tutoSteps() { return [
@@ -767,7 +767,7 @@ export async function openStudio(initialKey) {
     if (isLocal()) {
       // Musique importée : la synchronisation reste sur l'appareil, rien n'est envoyé.
       try {
-        const local = await import('../../core/local.js?v=202612031830');
+        const local = await import('../../core/local.js?v=202612031750');
         await local.updateTrack(cat.track(key).id, { lyrics: studio_data, plain: studio_data.lines.join('\n') });
         forgetLyrics(key);
         store.del(draftKey);

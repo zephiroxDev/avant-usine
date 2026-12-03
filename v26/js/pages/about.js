@@ -1,7 +1,7 @@
 // Pages « À propos » : guide, nouveautés, applications, soutenir, confidentialité.
-import { h, icon } from '../core/dom.js?v=202612031830';
-import { go } from '../router.js?v=202612031830';
-import { toast, sheet } from '../ui/overlay.js?v=202612031830';
+import { h, icon } from '../core/dom.js?v=202612031750';
+import { go } from '../router.js?v=202612031750';
+import { toast, sheet } from '../ui/overlay.js?v=202612031750';
 
 const PAGES = {
   guide: ['Guide', guide],
@@ -117,12 +117,12 @@ async function applications(body) {
       h('p', { text: 'Pour profiter des nouveautés sur iPhone et iPad, ajoute simplement le site à ton écran d’accueil : il s’ouvre en plein écran, comme une application.' }),
       h('ol.steps', h('li', { text: 'Ouvre ce site dans Safari.' }), h('li', { text: 'Touche le bouton Partager (le carré avec une flèche vers le haut).' }), h('li', { text: 'Choisis « Sur l’écran d’accueil », puis « Ajouter ».' }))),
     h('p.note', { text: 'L’ancienne application reste disponible : le fichier n’est pas signé par Apple, installe-le avec SideStore ou AltStore puis renouvelle-le tous les 7 jours.' }),
-    ipa ? h('div.row-actions', h('a.btn.btn-line.btn-sm', { href: ipa.browser_download_url }, icon('download'), h('span', { text: 'Télécharger l’IPA ' + i.tag_name.slice(5) + ' (' + mb(ipa.size) + ')' }))) : null);
+    ipa ? h('div.row-actions', h('a.btn.btn-line.btn-sm', { href: ipa.browser_download_url }, icon('download'), h('span', { text: 'Télécharger l’IPA ' + i.tag_name.slice(5) + ' (' + mb(ipa.size) + ')' }))) : '');
   const a = live.filter((r) => /^android-v\d/.test(r.tag_name)).sort((x, y) => cmp(y.tag_name.slice(9), x.tag_name.slice(9)))[0];
   const apk = asset(a, /\.apk$/);
   and.replaceChildren(h('h3', { text: 'Android' }), a ? h('p.note', { text: 'Version ' + a.tag_name.slice(9) }) : h('p.note', { text: 'Version indisponible pour le moment.' }),
     h('p', { text: 'Ouvre le fichier sur ton téléphone puis autorise l’installation depuis ton navigateur si Android te le demande. Les mises à jour se proposent ensuite toutes seules.' }),
-    apk ? h('div.row-actions', h('a.btn.btn-main.btn-sm', { href: apk.browser_download_url }, icon('download'), h('span', { text: 'Télécharger l’APK (' + mb(apk.size) + ')' }))) : null);
+    apk ? h('div.row-actions', h('a.btn.btn-main.btn-sm', { href: apk.browser_download_url }, icon('download'), h('span', { text: 'Télécharger l’APK (' + mb(apk.size) + ')' }))) : '');
 
   // Versions de test : affichées seulement si plus récentes que la version publique de la même plateforme.
   try {
