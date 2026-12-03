@@ -59,3 +59,6 @@ Reste (ancienne note) : publication sur l'adresse de test /v26/ (feu vert d'Iloa
 
 ## 26.2.1 — 3 décembre 2026
 - Nouvel Atelier au toucher + import LRC (musiques importées). Site, Windows 0.13.1, Android 0.6.1 publiés. Détails dans AGENTS.md (Livraison 26.2.1).
+
+## 26.3 — 3 décembre 2026
+- Paroles façon vidéo, phrase par phrase allumée d’un coup, featurings en couleur (Studio › Artistes des couplets), décompte en formes des silences ≥ 10 s, cadre iPhone corrigé. Site, Windows 0.14.0, Android 0.7.0 publiés. Détails dans AGENTS.md (Livraison 26.3).
