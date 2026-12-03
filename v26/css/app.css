@@ -259,7 +259,7 @@ details.tile[open]>summary{margin-bottom:14px}
    quand l'interface s'efface, leur zone s'agrandit doucement jusqu'aux bords. */
 /* Téléphone aussi (26.1) : la zone des paroles va jusqu'aux bords de l'écran quand les commandes s'effacent
    (avant, un grand vide restait en bas à la place des boutons). */
-.player[data-view=lyrics] .player-top,.player[data-view=lyrics] .p-foot{position:relative;z-index:1}
+.player[data-view=lyrics] .player-top,.player[data-view=lyrics] .p-foot{position:relative;z-index:3}
 .player[data-view=lyrics] .player-top{grid-row:1}
 .player[data-view=lyrics] .p-foot{grid-row:3}
 .player[data-view=lyrics] .player-body{position:absolute;inset:0;width:auto;margin:0;padding:calc(var(--safe-t) + 64px) var(--gutter) calc(var(--safe-b) + 190px);transition:padding 1.2s var(--ease)}
@@ -416,9 +416,10 @@ button.at-ln:hover .ok,button.at-ln:focus-visible .ok{text-decoration:underline}
 @keyframes p-bg-turn{to{transform:translate(-50%,-50%) rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.p-bg img{animation:none}}
 .player>*:not(.p-bg){position:relative;z-index:1}
+.player .player-top,.player .p-foot{position:relative;z-index:3}
 .player[data-view=lyrics] .player-body{z-index:1}
 
-.player .ly{--on:#fff;--off:rgb(255 255 255/.4);--dim:rgb(255 255 255/.3);font-family:"Figtree",ui-rounded,"SF Pro Rounded",var(--body);font-weight:700;letter-spacing:-.012em;font-size:clamp(26px,7.8vw,34px);line-height:1.18;padding:.5em 0;color:var(--dim);border-radius:12px;transition:color .4s,opacity .4s}
+.player .ly{--on:#fff;--off:rgb(255 255 255/.4);--dim:rgb(255 255 255/.3);font-family:"Figtree",ui-rounded,"SF Pro Rounded",var(--body);font-weight:700;letter-spacing:-.012em;font-size:clamp(26px,7.8vw,34px);line-height:1.18;padding:.5em 0;color:var(--dim);border-radius:12px;transition:color .9s ease,opacity .9s ease}
 .player .ly.v-color{--on:var(--vc);--off:color-mix(in srgb,var(--vc) 50%,transparent);--dim:color-mix(in srgb,var(--vc) 36%,transparent)}
 .player .ly.past{color:var(--dim)}
 .player .ly.cur{color:var(--off)}
@@ -427,7 +428,10 @@ button.at-ln:hover .ok,button.at-ln:focus-visible .ok{text-decoration:underline}
 .player .ly.v-right>span{margin-left:auto}
 .player .ly .lt.full{color:var(--on)}
 .player .ly .lt.mid{background-image:linear-gradient(90deg,color-mix(in srgb,var(--on) var(--a),var(--off)),color-mix(in srgb,var(--on) var(--b),var(--off)))}
-.player .ly .wd{display:inline-block;transition:transform .6s cubic-bezier(.2,.8,.2,1)}
+.player .ly .lt{transition:color .9s ease,text-shadow .9s ease}
+.player .ly.cur .lt{transition:color .12s linear,text-shadow .5s ease}
+.player .ly .lt.mid{transition:none}
+.player .ly .wd{display:inline-block;transition:transform .9s cubic-bezier(.25,.8,.25,1)}
 .player .ly.cur .wd.on{transform:translateY(-2px)}
 .player .ly.cur .wd.on .lt.full{text-shadow:0 0 .3em color-mix(in srgb,var(--on) 42%,transparent)}
 .player .ly.blocks .lt{transition:color .35s}

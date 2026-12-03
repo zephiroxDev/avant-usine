@@ -1,10 +1,10 @@
 // 26.3 : crédits colorés. Quand le créateur a attribué les couplets d'un featuring dans le Studio
 // (« Artistes des couplets »), chaque nom prend la couleur de ses lignes partout où il est crédité.
 // Les couleurs viennent de la synchronisation publiée du morceau (tracks marquées « artist »).
-import { h } from './dom.js?v=202612031900';
-import { act } from './api.js?v=202612031900';
-import { artistsOf } from './lyrics.js?v=202612031900';
-import { on } from './bus.js?v=202612031900';
+import { h } from './dom.js?v=202612032030';
+import { act } from './api.js?v=202612032030';
+import { artistsOf } from './lyrics.js?v=202612032030';
+import { on } from './bus.js?v=202612032030';
 
 const cache = new Map(); // clé du morceau → Promise<[{ name, color }]>
 on('account', () => cache.clear());
