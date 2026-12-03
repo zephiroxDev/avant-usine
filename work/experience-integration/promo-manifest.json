@@ -2,6 +2,23 @@
   "format": 1,
   "images": [
     {
+      "id": "26v21",
+      "patch": "26.2.1",
+      "image": "promo-26v21-public.png",
+      "original": "promo-26v21-public.png",
+      "video": "promo-26v21-public.mp4",
+      "animation": "promo-26v21-public.mp4",
+      "title": "Un seul geste.",
+      "platforms": [
+        "web-pc",
+        "web-mobile",
+        "desktop-pc",
+        "android"
+      ],
+      "filename": "26.2.1 image.png",
+      "videoFilename": "26.2.1 video.mp4"
+    },
+    {
       "id": "26v20",
       "patch": "26.2",
       "image": "promo-26v20-public.png",
