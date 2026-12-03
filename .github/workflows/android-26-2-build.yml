@@ -1,5 +1,5 @@
 name: Android 26.2 — compilation
-# Déclenchée par un envoi sur release/v26-2.
+# Déclenchée par un envoi sur release/v26-2 (Android 0.6.0).
 on:
   push:
     branches: [release/v26-2]

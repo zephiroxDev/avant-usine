@@ -1,5 +1,5 @@
 name: V26.2 — validation Windows
-# Déclenchée par un envoi sur release/v26-2.
+# Déclenchée par un envoi sur release/v26-2 (26.2 : site, liens, téléchargement d’un morceau, pochettes Local).
 # Déclenchée par un envoi sur release/v26-2 (gh absent du PC : pas de lancement manuel).
 run-name: V26.2 — compilation de l’appli Windows 0.13.0
 on:
