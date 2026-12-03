@@ -1,6 +1,6 @@
 // Préférences locales (animations) + minuteur de sommeil.
-import { store, emit } from './bus.js?v=202612031750';
-import * as player from './player.js?v=202612031750';
+import { store, emit } from './bus.js?v=202612031900';
+import * as player from './player.js?v=202612031900';
 
 const KEY = 'au26-prefs';
 const defaults = { motion: 'on' }; // Mode clair supprimé (demande d'Iloan, 16 nov. 2026) : le site est toujours sombre.

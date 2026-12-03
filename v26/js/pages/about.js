@@ -1,7 +1,7 @@
 // Pages « À propos » : guide, nouveautés, applications, soutenir, confidentialité.
-import { h, icon } from '../core/dom.js?v=202612031750';
-import { go } from '../router.js?v=202612031750';
-import { toast, sheet } from '../ui/overlay.js?v=202612031750';
+import { h, icon } from '../core/dom.js?v=202612031900';
+import { go } from '../router.js?v=202612031900';
+import { toast, sheet } from '../ui/overlay.js?v=202612031900';
 
 const PAGES = {
   guide: ['Guide', guide],
@@ -41,7 +41,7 @@ const GUIDE = [
 ];
 const REST = [
   ['Sur cet appareil', 'Dans Ma musique › Sur cet appareil, importe tes propres musiques (paroles, Atelier, pochettes classiques ou animées, Blind Test), ou prépare un volume complet à emporter avec ses paroles synchronisées.'],
-  ['Sur iPhone', 'Ouvre le site dans Safari, touche le bouton Partager puis « Sur l’écran d’accueil » : Avant l’usine s’ouvre ensuite en plein écran, comme une application.'],
+  ['Sur iPhone', 'Ouvre le site dans Safari, touche « ⋯ » à côté de la barre d’adresse puis Partager (sur un iOS plus ancien, le bouton Partager est en bas de l’écran), et choisis « Sur l’écran d’accueil ». Laisse activée l’option app web : Avant l’usine s’ouvre ensuite en plein écran, comme une application.'],
   ['Télécharger un morceau', 'Sur la page d’un morceau, Partager › Télécharger ce morceau : le son avec son titre et sa pochette, et si tu veux ses paroles (.txt) et sa synchronisation (.lrc). Réservé aux membres connectés.'],
   ['Liens', 'Les liens écrits par les membres sont cliquables. Avant d’ouvrir un site externe, Avant l’usine te prévient et affiche son adresse : vérifie-la avant de continuer.'],
   ['Importer un fichier LRC', 'Musiques importées : bouton « ⋯ » d’un morceau › Importer un fichier LRC. Les fichiers simples sont synchronisés phrase par phrase, et les fichiers enrichis (un temps devant chaque mot) mot par mot. Tout reste sur ton appareil.'],
@@ -115,7 +115,12 @@ async function applications(body) {
     h('div.notice-strong', { role: 'note' },
       h('p', { style: { fontWeight: '600', color: 'var(--ink)' }, text: 'L’application iPhone ne sera plus mise à jour.' }),
       h('p', { text: 'Pour profiter des nouveautés sur iPhone et iPad, ajoute simplement le site à ton écran d’accueil : il s’ouvre en plein écran, comme une application.' }),
-      h('ol.steps', h('li', { text: 'Ouvre ce site dans Safari.' }), h('li', { text: 'Touche le bouton Partager (le carré avec une flèche vers le haut).' }), h('li', { text: 'Choisis « Sur l’écran d’accueil », puis « Ajouter ».' }))),
+      // 26.3 : étapes d'iOS 26 (Partager est rangé dans le bouton « ⋯ » ; option « app web » activée par défaut).
+      h('ol.steps',
+        h('li', { text: 'Ouvre ce site dans Safari.' }),
+        h('li', { text: 'Touche le bouton « ⋯ » à côté de la barre d’adresse, puis Partager. Sur un iOS plus ancien, le bouton Partager (le carré avec une flèche vers le haut) est directement en bas de l’écran.' }),
+        h('li', { text: 'Fais défiler et choisis « Sur l’écran d’accueil ».' }),
+        h('li', { text: 'Laisse activée l’option qui ouvre le site comme une app web, puis touche « Ajouter ».' }))),
     h('p.note', { text: 'L’ancienne application reste disponible : le fichier n’est pas signé par Apple, installe-le avec SideStore ou AltStore puis renouvelle-le tous les 7 jours.' }),
     ipa ? h('div.row-actions', h('a.btn.btn-line.btn-sm', { href: ipa.browser_download_url }, icon('download'), h('span', { text: 'Télécharger l’IPA ' + i.tag_name.slice(5) + ' (' + mb(ipa.size) + ')' }))) : '');
   const a = live.filter((r) => /^android-v\d/.test(r.tag_name)).sort((x, y) => cmp(y.tag_name.slice(9), x.tag_name.slice(9)))[0];

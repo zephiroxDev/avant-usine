@@ -1,15 +1,15 @@
 // En-tête, onglets, mini-lecteur et lecteur plein écran.
-import { h, icon, clock } from '../core/dom.js?v=202612031750';
-import { on } from '../core/bus.js?v=202612031750';
-import * as player from '../core/player.js?v=202612031750';
-import { getLyrics, locate, lineLetters, gapsOf } from '../core/lyrics.js?v=202612031750';
-import { makeGap } from './gap-count.js?v=202612031750';
-import { credits } from '../core/credits.js?v=202612031750';
-import { go } from '../router.js?v=202612031750';
-import { favButton, addToPlaylist, markCurrent } from './track.js?v=202612031750';
-import { toast } from './overlay.js?v=202612031750';
-import { account } from '../core/account.js?v=202612031750';
-import { buildFooter } from './footer.js?v=202612031750';
+import { h, icon, clock } from '../core/dom.js?v=202612031900';
+import { on } from '../core/bus.js?v=202612031900';
+import * as player from '../core/player.js?v=202612031900';
+import { getLyrics, locate, lineLetters, gapsOf } from '../core/lyrics.js?v=202612031900';
+import { makeGap } from './gap-count.js?v=202612031900';
+import { credits } from '../core/credits.js?v=202612031900';
+import { go } from '../router.js?v=202612031900';
+import { favButton, addToPlaylist, markCurrent } from './track.js?v=202612031900';
+import { toast } from './overlay.js?v=202612031900';
+import { account } from '../core/account.js?v=202612031900';
+import { buildFooter } from './footer.js?v=202612031900';
 
 const TABS = [
   ['accueil', 'Accueil', '/', 'home'],
@@ -28,7 +28,7 @@ export function buildShell(app) {
     e.preventDefault();
     clearTimeout(tapTimer);
     taps++;
-    if (taps === 7) { taps = 0; import('./apply.js?v=202612031750').then((m) => m.openApplication()); return; }
+    if (taps === 7) { taps = 0; import('./apply.js?v=202612031900').then((m) => m.openApplication()); return; }
     tapTimer = setTimeout(() => { taps = 0; go('/compte'); }, 600);
   });
   const top = h('header.top', h('div.wrap',
@@ -215,7 +215,7 @@ export function buildShell(app) {
         idSub.textContent = [t.artist, t.volume.title].filter(Boolean).join(' · ');
         songLink.href = '#/ma-musique/sur-cet-appareil';
         songLink.textContent = 'Voir mes musiques importées';
-        actions.replaceChildren(h('button.btn.btn-line.btn-sm', { type: 'button', onclick: () => { api.close(false); import('../pages/community/studio.js?v=202612031750').then((m) => m.openStudio(t.key)); } }, icon('lyrics'), h('span', { text: 'Synchroniser dans l’Atelier' })));
+        actions.replaceChildren(h('button.btn.btn-line.btn-sm', { type: 'button', onclick: () => { api.close(false); import('../pages/community/studio.js?v=202612031900').then((m) => m.openStudio(t.key)); } }, icon('lyrics'), h('span', { text: 'Synchroniser dans l’Atelier' })));
         if (view === 'lyrics') loadLyrics();
         if (view === 'queue') paintQueue();
         return;
