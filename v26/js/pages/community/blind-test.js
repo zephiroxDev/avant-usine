@@ -1,11 +1,11 @@
-import { h, icon } from '../../core/dom.js?v=202612032030';
-import { rpc } from '../../core/api.js?v=202612032030';
-import * as cat from '../../core/catalog.js?v=202612032030';
-import * as player from '../../core/player.js?v=202612032030';
-import { account } from '../../core/account.js?v=202612032030';
-import { record } from '../../core/stats.js?v=202612032030';
-import * as local from '../../core/local.js?v=202612032030';
-import { localOnly } from '../../core/platform.js?v=202612032030';
+import { h, icon } from '../../core/dom.js?v=202612032100';
+import { rpc } from '../../core/api.js?v=202612032100';
+import * as cat from '../../core/catalog.js?v=202612032100';
+import * as player from '../../core/player.js?v=202612032100';
+import { account } from '../../core/account.js?v=202612032100';
+import { record } from '../../core/stats.js?v=202612032100';
+import * as local from '../../core/local.js?v=202612032100';
+import { localOnly } from '../../core/platform.js?v=202612032100';
 
 const LEVELS = [
   { id: 'easy', label: 'Tranquille', seconds: 10, hint: '10 secondes d’écoute' },
@@ -160,6 +160,9 @@ export default function blindTest(body, query) {
       h('p', { style: { fontWeight: '600', color: correct ? 'var(--ok)' : 'var(--danger)', alignSelf: 'center' }, text: correct ? 'Bien joué.' : key ? 'Raté : c’était « ' + t.title + ' ».' : 'C’était « ' + t.title + ' ».' }),
       h('button.btn.btn-main', { type: 'button', text: game.i + 1 < game.keys.length ? 'Morceau suivant' : 'Voir le résultat', onclick: next }));
     after.lastChild.focus({ preventScroll: true });
+    // 26.4 : sur téléphone, la réponse et « Morceau suivant » restaient sous l'écran (sous le mini-lecteur).
+    after.style.scrollMarginBottom = 'calc(var(--tabs, 0px) + var(--mini, 0px) + 24px)';
+    after.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   }
 
   function skip() {

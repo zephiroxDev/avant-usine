@@ -1,5 +1,6 @@
 // Fenêtres (feuilles) et messages courts. Une seule feuille ouverte à la fois, fermée par Échap, le fond ou ✕.
-import { h, icon } from '../core/dom.js?v=202612032030';
+import { h, icon } from '../core/dom.js?v=202612032100';
+import { on } from '../core/bus.js?v=202612032100';
 
 let toastEl = null;
 let toastTimer = 0;
@@ -62,3 +63,6 @@ export function confirm(title, message, { ok = 'Confirmer', danger = false } = {
     }, { onClose: () => { if (!answered) resolve(false); } });
   });
 }
+
+// 26.4 : changer de page (lien, Précédent) ferme la feuille ouverte ; elle restait affichée par-dessus la page suivante.
+on('route', () => openSheet?.close());

@@ -1,15 +1,15 @@
 // En-tête, onglets, mini-lecteur et lecteur plein écran.
-import { h, icon, clock } from '../core/dom.js?v=202612032030';
-import { on } from '../core/bus.js?v=202612032030';
-import * as player from '../core/player.js?v=202612032030';
-import { getLyrics, locate, lineLetters, gapsOf } from '../core/lyrics.js?v=202612032030';
-import { makeGap } from './gap-count.js?v=202612032030';
-import { credits } from '../core/credits.js?v=202612032030';
-import { go } from '../router.js?v=202612032030';
-import { favButton, addToPlaylist, markCurrent } from './track.js?v=202612032030';
-import { toast } from './overlay.js?v=202612032030';
-import { account } from '../core/account.js?v=202612032030';
-import { buildFooter } from './footer.js?v=202612032030';
+import { h, icon, clock } from '../core/dom.js?v=202612032100';
+import { on } from '../core/bus.js?v=202612032100';
+import * as player from '../core/player.js?v=202612032100';
+import { getLyrics, locate, lineLetters, gapsOf } from '../core/lyrics.js?v=202612032100';
+import { makeGap } from './gap-count.js?v=202612032100';
+import { credits } from '../core/credits.js?v=202612032100';
+import { go } from '../router.js?v=202612032100';
+import { favButton, addToPlaylist, markCurrent } from './track.js?v=202612032100';
+import { toast } from './overlay.js?v=202612032100';
+import { account } from '../core/account.js?v=202612032100';
+import { buildFooter } from './footer.js?v=202612032100';
 
 const TABS = [
   ['accueil', 'Accueil', '/', 'home'],
@@ -28,7 +28,7 @@ export function buildShell(app) {
     e.preventDefault();
     clearTimeout(tapTimer);
     taps++;
-    if (taps === 7) { taps = 0; import('./apply.js?v=202612032030').then((m) => m.openApplication()); return; }
+    if (taps === 7) { taps = 0; import('./apply.js?v=202612032100').then((m) => m.openApplication()); return; }
     tapTimer = setTimeout(() => { taps = 0; go('/compte'); }, 600);
   });
   const top = h('header.top', h('div.wrap',
@@ -215,7 +215,7 @@ export function buildShell(app) {
         idSub.textContent = [t.artist, t.volume.title].filter(Boolean).join(' · ');
         songLink.href = '#/ma-musique/sur-cet-appareil';
         songLink.textContent = 'Voir mes musiques importées';
-        actions.replaceChildren(h('button.btn.btn-line.btn-sm', { type: 'button', onclick: () => { api.close(false); import('../pages/community/studio.js?v=202612032030').then((m) => m.openStudio(t.key)); } }, icon('lyrics'), h('span', { text: 'Synchroniser dans l’Atelier' })));
+        actions.replaceChildren(h('button.btn.btn-line.btn-sm', { type: 'button', onclick: () => { api.close(false); import('../pages/community/studio.js?v=202612032100').then((m) => m.openStudio(t.key)); } }, icon('lyrics'), h('span', { text: 'Synchroniser dans l’Atelier' })));
         if (view === 'lyrics') loadLyrics();
         if (view === 'queue') paintQueue();
         return;
@@ -267,8 +267,13 @@ export function buildShell(app) {
           if (!list.length) return null;
           const out = [];
           let word = null;
-          for (const { ch, i: at } of list) {
-            if (/\s/.test(ch)) { word = null; out.push(document.createTextNode(' ')); continue; }
+          for (let k = 0; k < list.length; k++) {
+            const { ch, i: at } = list[k];
+            if (/\s/.test(ch)) {
+              // « ? ! : ; » » restent collés au mot d'avant (espace fine insécable) : jamais seuls en début de ligne.
+              if (word && /^[?!:;»]$/.test(list[k + 1]?.ch || '')) { word.append(' '); continue; }
+              word = null; out.push(document.createTextNode(' ')); continue;
+            }
             if (!word) { word = h('span.wd'); word._at = at; words.push(word); out.push(word); }
             const s = h('span.lt', { text: ch });
             s._at = at; s._v = -1; spans.push(s); word.append(s);
@@ -358,6 +363,12 @@ export function buildShell(app) {
     function fillLine(b, p) {
       if (b._p === p) return;
       b._p = p;
+      // 26.4 : une lettre « en train de s'allumer » est transparente (dégradé découpé dans le texte).
+      // Quand la phrase s'éteint, on la passe d'abord en allumée : elle s'estompe avec les autres au lieu de disparaître.
+      if (p === 0 && b._spans.some((s) => s.classList.contains('mid'))) {
+        for (const s of b._spans) if (s.classList.contains('mid')) s.className = 'lt full';
+        void b.offsetWidth;
+      }
       const head = p * (b._len + SOFT);
       for (const w of b._words) w.classList.toggle('on', p > 0 && head > w._at + 0.5);
       const level = (x) => Math.max(0, Math.min(1, (head - x) / SOFT));
@@ -389,8 +400,15 @@ export function buildShell(app) {
       cancelAnimationFrame(raf);
       const tick = () => {
         const a = player.el;
-        if (!seeking) { seek.value = a.duration ? Math.round((a.currentTime / a.duration) * 1000) : 0; tNow.textContent = clock(a.currentTime); paintSeek(); }
-        tEnd.textContent = clock(a.duration);
+        // 26.4 : on n'écrit dans la page que ce qui a changé (réécrire à chaque image recalculait tout le lecteur).
+        if (!seeking) {
+          const v = a.duration ? Math.round((a.currentTime / a.duration) * 1000) : 0;
+          if (+seek.value !== v) { seek.value = v; paintSeek(); }
+          const now = clock(a.currentTime);
+          if (tNow.textContent !== now) tNow.textContent = now;
+        }
+        const end = clock(a.duration);
+        if (tEnd.textContent !== end) tEnd.textContent = end;
         if (view === 'lyrics') paintLyrics(false);
         if (el.classList.contains('open') && !a.paused) raf = requestAnimationFrame(tick);
       };
@@ -398,11 +416,20 @@ export function buildShell(app) {
     }
 
     const onKey = (e) => { if (e.key === 'Escape') api.close(); };
+    // 26.4 : le lecteur ouvert a sa propre étape dans l'historique. « Retour » (geste du téléphone, bouton du navigateur)
+    // ferme seulement le lecteur ; avant, il changeait aussi de page.
+    let pushed = false;
+    let skipPop = false;
+    window.addEventListener('popstate', (e) => {
+      if (skipPop) { skipPop = false; e.stopImmediatePropagation(); return; }
+      if (pushed && el.classList.contains('open')) { pushed = false; api.close(true, true); e.stopImmediatePropagation(); }
+    });
     const api = {
       el,
       open(v) {
         if (!player.current()) return;
         if (v) setView(v);
+        if (!pushed && !el.classList.contains('open')) { history.pushState({ auPlayer: true }, '', location.href); pushed = true; }
         el.classList.add('open');
         el.removeAttribute('aria-hidden'); el.inert = false;
         document.addEventListener('keydown', onKey);
@@ -411,8 +438,13 @@ export function buildShell(app) {
         close.focus({ preventScroll: true });
         armIdle();
       },
-      close(restoreFocus = true) {
+      close(restoreFocus = true, fromPop = false) {
         if (!el.classList.contains('open')) return;
+        if (pushed) {
+          pushed = false;
+          // Fermé par ✕ ou la flèche : on retire l'étape ajoutée à l'ouverture (sans reconstruire la page).
+          if (!fromPop && history.state?.auPlayer) { skipPop = true; history.back(); }
+        }
         el.classList.remove('open', 'idle');
         clearTimeout(idleTimer);
         el.setAttribute('aria-hidden', 'true'); el.inert = true;

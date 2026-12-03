@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Affiche 26.4</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,700;1,9..144,600&family=Inter:wght@500;600&family=Figtree:wght@700;800&display=swap">
+<style>
+html,body{margin:0;background:#140d18;color:#f4ece0;font:14px system-ui}
+body{display:grid;gap:12px;justify-items:center;padding:16px}
+canvas{width:min(100%,540px);height:auto;box-shadow:0 10px 40px #000}
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1350"></canvas>
+<p id="etat">Préparation…</p>
+<script>
+// Affiche de la version 26.4 « Plus doux, plus net. » : fond bleu nuit, paroles qui glissent en douceur,
+// une grille de 26 coches qui s'allument une à une (les corrections de la chasse aux bugs).
+// draw(t) : t de 0 à 1 sur une boucle de 6 s. Image fixe = t 0,3 (faisceau bien visible).
+const W = 1080, H = 1350;
+const C = { ink: '#f4ece0', accent: '#e5483b', feat: '#7fe3c4', pink: '#ffc46b' };
+const VERSIONS = [['SITE', '26.4'], ['WINDOWS', '0.15.0'], ['ANDROID', '0.8.0']];
+const POINTS = ['Boutons du lecteur réparés', 'Paroles plus douces', 'Lecteur plus léger', 'Recherche plus futée'];
+const LYRICS = [
+  { text: 'Les lignes glissent en douceur,', side: 'l' },
+  { text: 'chaque mot bien à sa place,', side: 'l', cur: true },
+  { text: 'plus rien ne coince.', side: 'l' },
+];
+const cvs = document.getElementById('c'), g = cvs.getContext('2d');
+const DIG = { 1: ['010', '110', '010', '010', '111'], 0: ['111', '101', '101', '101', '111'] };
+
+function mix(a, b, t) {
+  const p = (s) => [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16));
+  const x = p(a), y = p(b);
+  return 'rgb(' + x.map((v, i) => Math.round(v + (y[i] - v) * t)).join(',') + ')';
+}
+function spaced(text, x, y, gap) { for (const ch of text) { g.fillText(ch, x, y); x += g.measureText(ch).width + gap; } return x; }
+function spacedWidth(text, gap) { let w = 0; for (const ch of text) w += g.measureText(ch).width + gap; return w - gap; }
+
+function shape(kind, s) {
+  g.beginPath();
+  if (kind === 0) g.arc(0, 0, s * 0.5, 0, Math.PI * 2);
+  else if (kind === 1) g.rect(-s * 0.42, -s * 0.42, s * 0.84, s * 0.84);
+  else if (kind === 2) { g.moveTo(0, -s * 0.58); g.lineTo(s * 0.58, 0); g.lineTo(0, s * 0.58); g.lineTo(-s * 0.58, 0); g.closePath(); }
+  else { g.moveTo(0, -s * 0.58); g.lineTo(s * 0.55, s * 0.42); g.lineTo(-s * 0.55, s * 0.42); g.closePath(); }
+  g.fill();
+}
+
+function draw(t) {
+  const wave = (k = 1, ph = 0) => Math.sin((t * k + ph) * Math.PI * 2);
+  g.save();
+  // Fond prune, comme le nouvel écran des paroles.
+  const bg = g.createLinearGradient(0, 0, W * 0.6, H);
+  bg.addColorStop(0, '#16303a'); bg.addColorStop(0.55, '#14203a'); bg.addColorStop(1, '#151428');
+  g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  const halo = g.createRadialGradient(W * 0.2, H * 0.12, 30, W * 0.2, H * 0.12, 800);
+  halo.addColorStop(0, `rgba(229,72,59,${0.32 + 0.1 * wave()})`); halo.addColorStop(1, 'rgba(229,72,59,0)');
+  g.fillStyle = halo; g.fillRect(0, 0, W, H);
+  const halo2 = g.createRadialGradient(W * 0.9, H * 0.5, 30, W * 0.9, H * 0.5, 620);
+  halo2.addColorStop(0, `rgba(127,227,196,${0.2 + 0.08 * wave(1, 0.5)})`); halo2.addColorStop(1, 'rgba(127,227,196,0)');
+  g.fillStyle = halo2; g.fillRect(0, 0, W, H);
+
+  // Marque.
+  g.fillStyle = C.ink; g.font = '600 46px Fraunces';
+  g.fillText('Avant l’', 80, 128);
+  const bw = g.measureText('Avant l’').width;
+  g.fillStyle = mix(C.accent, '#ff8a5c', 0.5 + 0.5 * wave()); g.fillText('usine', 80 + bw, 128);
+  g.font = '600 24px Inter'; g.fillStyle = C.accent;
+  g.beginPath(); g.arc(88, 210, 6, 0, Math.PI * 2); g.fill();
+  g.fillStyle = mix('#f0b49c', C.ink, 0.5 + 0.5 * wave(1, 0.25));
+  spaced('PATCH 26.4 · SITE, WINDOWS, ANDROID', 110, 219, 5);
+
+  // Paroles façon nouvel écran : JuL à gauche, invité à droite en bleu ; la ligne en cours s'éclaire mot à mot.
+  let y = 340;
+  LYRICS.forEach((l, i) => {
+    g.font = '800 54px Figtree';
+    const lift = l.cur ? -2 : 0;
+    const base = l.side === 'r' ? C.feat : '#ffffff';
+    const x = l.side === 'r' ? W - 80 - g.measureText(l.text).width : 80;
+    if (l.cur) {
+      const words = l.text.split(' ');
+      const lit = (t * 1.25) % 1 * (words.length + 1);
+      let cx = x;
+      words.forEach((wd, k) => {
+        const on = k < lit;
+        g.save();
+        if (on) { g.shadowColor = 'rgba(255,255,255,.55)'; g.shadowBlur = 22; }
+        g.fillStyle = on ? '#ffffff' : 'rgba(255,255,255,.42)';
+        g.fillText(wd, cx, y + (on ? lift - 2 : 0) + 1.2 * wave(1, i / 3));
+        g.restore();
+        cx += g.measureText(wd + ' ').width;
+      });
+    } else {
+      g.fillStyle = l.side === 'r' ? `rgba(124,196,255,${0.62 + 0.18 * wave(1, 0.3)})` : 'rgba(255,255,255,.32)';
+      g.fillText(l.text, x, y + 1.2 * wave(1, i / 3));
+    }
+    void base;
+    y += 92;
+  });
+  // 26 coches (les corrections de la chasse aux bugs) qui s'allument une à une puis s'éteignent en boucle.
+  const lit = 26 * (0.5 - 0.5 * Math.cos(t * Math.PI * 2));
+  g.font = '600 20px Inter'; g.fillStyle = mix(C.feat, C.ink, 0.5 + 0.5 * wave(1, 0.1));
+  spaced('26 CORRECTIONS', 80, 608, 4);
+  for (let k = 0; k < 26; k++) {
+    const cx = 80 + (k % 13) * 70, cy = 636 + Math.floor(k / 13) * 70;
+    const on = Math.max(0, Math.min(1, lit - k));
+    g.save();
+    g.beginPath(); g.roundRect(cx, cy, 52, 52, 12);
+    g.fillStyle = `rgba(127,227,196,${0.06 + 0.22 * on})`; g.fill();
+    g.strokeStyle = `rgba(244,236,224,${0.18 + 0.3 * on})`; g.lineWidth = 2; g.stroke();
+    if (on > 0) {
+      g.shadowColor = 'rgba(127,227,196,.8)'; g.shadowBlur = 18 * on;
+      g.strokeStyle = k % 5 === 4 ? C.pink : C.feat; g.lineWidth = 5; g.lineCap = 'round'; g.lineJoin = 'round';
+      g.beginPath(); g.moveTo(cx + 14, cy + 27);
+      const p = Math.min(1, on * 2);
+      g.lineTo(cx + 14 + 9 * p, cy + 27 + 9 * p);
+      if (on > 0.5) { const q = (on - 0.5) * 2; g.lineTo(cx + 23 + 16 * q, cy + 36 - 20 * q); }
+      g.stroke();
+    }
+    g.restore();
+  }
+
+  // Faisceau de lumière franc qui balaie l'image.
+  const sweep = 1.05 - ((t * 1.4) % 1.4);
+  g.save(); g.globalCompositeOperation = 'screen';
+  g.translate(W * sweep, 0); g.rotate(0.3);
+  const beam = g.createLinearGradient(-170, 0, 170, 0);
+  beam.addColorStop(0, 'rgba(190,255,230,0)'); beam.addColorStop(0.42, 'rgba(200,255,235,.26)');
+  beam.addColorStop(0.5, 'rgba(240,255,248,.55)'); beam.addColorStop(0.58, 'rgba(200,255,235,.26)'); beam.addColorStop(1, 'rgba(190,255,230,0)');
+  g.fillStyle = beam; g.fillRect(-170, -400, 340, H + 900);
+  g.restore();
+
+  // Titre.
+  const lift = 4 * wave();
+  g.font = '700 128px Fraunces'; g.fillStyle = C.ink; g.fillText('Plus doux,', 72, 900 + lift);
+  g.font = 'italic 600 128px Fraunces';
+  g.save(); g.shadowColor = `rgba(127,227,196,${0.5 + 0.25 * wave()})`; g.shadowBlur = 50;
+  g.fillStyle = mix(C.feat, C.pink, 0.5 + 0.5 * wave(1, 0.5)); g.fillText('plus net.', 72, 1020 - lift);
+  g.restore();
+
+  // Points.
+  let py = 1096;
+  POINTS.forEach((p, i) => {
+    const col = i % 2 ? 560 : 80, row = py + Math.floor(i / 2) * 58;
+    g.font = '500 22px Inter'; g.fillStyle = C.accent; g.fillText(String(i + 1).padStart(2, '0'), col, row);
+    g.font = '600 28px Inter'; g.fillStyle = C.ink; g.fillText(p, col + 44, row + 1 + 1.2 * wave(1, i / 4));
+  });
+
+  // Versions.
+  g.font = '600 22px Inter';
+  let x = 80, vr = 1192;
+  VERSIONS.forEach(([nm, v], i) => {
+    if (i === 2) { x = 80; vr += 64; } // deux pastilles par ligne, à gauche du grand numéro
+    const label = nm + ' ' + v, w = spacedWidth(label, 3) + 40;
+    g.beginPath(); g.roundRect(x, vr, w, 50, 10); g.strokeStyle = 'rgba(244,236,224,.28)'; g.lineWidth = 2; g.stroke();
+    g.fillStyle = C.ink; spaced(label, x + 20, vr + 33, 3); x += w + 14;
+  });
+  g.font = '700 120px Fraunces'; g.textAlign = 'right';
+  g.save(); g.shadowColor = `rgba(229,72,59,${0.5 + 0.3 * wave(1, 0.5)})`; g.shadowBlur = 60;
+  g.fillStyle = mix(C.accent, '#ff9a6a', 0.5 + 0.5 * wave(1, 0.75)); g.fillText('26.4', W - 70, 1290);
+  g.restore(); g.textAlign = 'left';
+  g.restore();
+}
+
+async function send(name) {
+  const blob = await new Promise((ok) => cvs.toBlob(ok, 'image/png'));
+  const r = await fetch('/work/refonte-26/affiche/sortie/' + name, { method: 'POST', body: blob });
+  if (r.status !== 204) throw Error('Enregistrement refusé : ' + name + ' (' + r.status + ')');
+}
+window.exporter = async (frames = 180) => {
+  draw(0.3); await send('affiche-26-4.png');
+  for (let i = 0; i < frames; i++) { draw(i / frames); await send('image-' + String(i).padStart(3, '0') + '.png'); document.getElementById('etat').textContent = 'Image ' + (i + 1) + ' / ' + frames; }
+  document.getElementById('etat').textContent = 'Terminé';
+  return 'ok';
+};
+
+(async () => {
+  await Promise.all(['700 128px Fraunces', 'italic 600 128px Fraunces', '600 46px Fraunces', '600 28px Inter', '500 22px Inter', '800 54px Figtree'].map((f) => document.fonts.load(f)));
+  const start = performance.now();
+  const loop = (now) => { if (!window.pause) draw(((now - start) / 6000) % 1); requestAnimationFrame(loop); };
+  requestAnimationFrame(loop);
+  document.getElementById('etat').textContent = 'Prête.';
+})();
+</script>
+</body>
+</html>

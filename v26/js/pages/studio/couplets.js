@@ -3,12 +3,12 @@
 // couleur, et son nom prend cette couleur partout où il est crédité.
 // Stockage sans migration : pistes « tracks » (marquées artist + color) et « line_tracks » de la synchronisation
 // publiée, envoyées comme une correction (au_sync submit) puis publiées aussitôt (au_sync approve).
-import { h } from '../../core/dom.js?v=202612032030';
-import { act } from '../../core/api.js?v=202612032030';
-import * as cat from '../../core/catalog.js?v=202612032030';
-import { forgetLyrics, artistsOf, ARTIST_COLORS } from '../../core/lyrics.js?v=202612032030';
-import { featNames, forgetCredits, fold } from '../../core/credits.js?v=202612032030';
-import { toast } from '../../ui/overlay.js?v=202612032030';
+import { h } from '../../core/dom.js?v=202612032100';
+import { act } from '../../core/api.js?v=202612032100';
+import * as cat from '../../core/catalog.js?v=202612032100';
+import { forgetLyrics, artistsOf, ARTIST_COLORS } from '../../core/lyrics.js?v=202612032100';
+import { featNames, forgetCredits, fold } from '../../core/credits.js?v=202612032100';
+import { toast } from '../../ui/overlay.js?v=202612032100';
 
 export async function couplets(box, initialKey = '') {
   const feats = cat.allTracks().filter((t) => t.feat && t.playable !== false);

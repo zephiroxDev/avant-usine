@@ -2,6 +2,23 @@
   "format": 1,
   "images": [
     {
+      "id": "26v40",
+      "patch": "26.4",
+      "image": "promo-26v40-public.png",
+      "original": "promo-26v40-public.png",
+      "video": "promo-26v40-public.mp4",
+      "animation": "promo-26v40-public.mp4",
+      "title": "Plus doux, plus net.",
+      "platforms": [
+        "web-pc",
+        "web-mobile",
+        "desktop-pc",
+        "android"
+      ],
+      "filename": "26.4 image.png",
+      "videoFilename": "26.4 video.mp4"
+    },
+    {
       "id": "26v30",
       "patch": "26.3",
       "image": "promo-26v30-public.png",

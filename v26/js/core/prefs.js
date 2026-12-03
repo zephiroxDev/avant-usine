@@ -1,6 +1,6 @@
 // Préférences locales (animations) + minuteur de sommeil.
-import { store, emit } from './bus.js?v=202612032030';
-import * as player from './player.js?v=202612032030';
+import { store, emit } from './bus.js?v=202612032100';
+import * as player from './player.js?v=202612032100';
 
 const KEY = 'au26-prefs';
 const defaults = { motion: 'on' }; // Mode clair supprimé (demande d'Iloan, 16 nov. 2026) : le site est toujours sombre.
@@ -20,9 +20,10 @@ export function apply() {
 let sleepAt = 0;
 let sleepTimer = 0;
 let endOfTrack = false;
-export function sleepState() { return endOfTrack ? { mode: 'track' } : sleepAt ? { mode: 'time', at: sleepAt } : null; }
+let sleepPick = null; // choix affiché (15, 30, 60, 'track')
+export function sleepState() { return endOfTrack ? { mode: 'track', pick: 'track' } : sleepAt ? { mode: 'time', at: sleepAt, pick: sleepPick } : null; }
 export function setSleep(minutes) {
-  clearTimeout(sleepTimer); sleepAt = 0; endOfTrack = false;
+  clearTimeout(sleepTimer); sleepAt = 0; endOfTrack = false; sleepPick = minutes || null;
   if (minutes === 'track') endOfTrack = true;
   else if (minutes > 0) { sleepAt = Date.now() + minutes * 60000; sleepTimer = setTimeout(() => { player.el.pause(); sleepAt = 0; emit('sleep'); }, minutes * 60000); }
   emit('sleep');

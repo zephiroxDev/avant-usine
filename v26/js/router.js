@@ -1,7 +1,7 @@
 // Aiguillage par adresse (#/volumes, #/morceau/1:1…). Une seule page vivante à la fois :
 // la précédente est retirée du document et ses écouteurs sont libérés.
-import { h } from './core/dom.js?v=202612032030';
-import { emit } from './core/bus.js?v=202612032030';
+import { h } from './core/dom.js?v=202612032100';
+import { emit } from './core/bus.js?v=202612032100';
 
 const routes = [];      // { re, keys, load, tab }
 let host = null;
@@ -40,6 +40,12 @@ export function restrictTo(list, home) { allowed = { list, home }; }
 
 async function render() {
   const { path: p, query } = path();
+  // Un ancien fichier gardé en cache peut charger un deuxième exemplaire du routeur, jamais démarré :
+  // on recharge une fois le site pour que tous les fichiers soient de la même version.
+  if (!host) {
+    if (!sessionStorage.getItem('au26-reload-mix')) { sessionStorage.setItem('au26-reload-mix', '1'); location.reload(); }
+    return;
+  }
   if (allowed && !allowed.list.some((a) => (a instanceof RegExp ? a.test(p) : a === p))) { history.replaceState(null, '', '#' + allowed.home); return render(); }
   let match = null; let params = {};
   for (const r of routes) {
@@ -52,6 +58,10 @@ async function render() {
   cleanup = null;
   const page = h('main.page#page', { tabindex: '-1' });
   host.replaceChildren(page);
+  // 26.4 : retour en haut tout de suite ; avant, il se faisait une fois la page chargée (Applications attend GitHub)
+  // et ramenait en haut quelqu'un qui avait déjà commencé à lire. Le titre de l'onglet ne garde plus l'ancienne page.
+  window.scrollTo(0, 0);
+  document.title = 'Avant l’usine';
   emit('route', { path: p, tab: match.tab });
   try {
     const mod = await match.load();
@@ -64,8 +74,15 @@ async function render() {
     if (gen === generation) page.replaceChildren(h('div.wrap.page-head', h('h1.title', { text: 'Oups.' }), h('p.lede', { text: 'Cette page n’a pas pu s’afficher. Recharge le site ou réessaie dans un instant.' })));
   }
   if (gen === generation) {
-    window.scrollTo(0, 0);
+    // (le retour en haut se fait maintenant dès le changement de page, plus après le chargement)
     page.focus({ preventScroll: true });
+    // 26.4 : sur téléphone, l'onglet choisi d'une rangée qui défile est ramené à l'écran (il restait coupé au bord).
+    for (const list of page.querySelectorAll('.tablist')) {
+      const sel = list.querySelector('[aria-selected="true"]');
+      if (!sel || list.scrollWidth <= list.clientWidth) continue;
+      const a = sel.getBoundingClientRect(), b = list.getBoundingClientRect();
+      list.scrollLeft += a.left - b.left - (b.width - a.width) / 2;
+    }
     const h1 = page.querySelector('h1');
     const name = page.dataset.title || h1?.textContent.replace(/\.$/, '') || '';
     document.title = p === '/' || !name ? 'Avant l’usine' : /avant l’usine/i.test(name) ? name : name + ' · Avant l’usine';
@@ -74,6 +91,7 @@ async function render() {
 
 export function start(el) {
   host = el;
+  setTimeout(() => sessionStorage.removeItem('au26-reload-mix'), 15000);
   // popstate couvre Précédent/Suivant et les changements d'adresse ; hashchange seul ferait doublon.
   window.addEventListener('popstate', render);
   render();

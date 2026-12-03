@@ -1,6 +1,6 @@
 // Moteur de lecture unique : un seul élément audio pour tout le site.
-import { emit, store } from './bus.js?v=202612032030';
-import { track as findTrack } from './catalog.js?v=202612032030';
+import { emit, store } from './bus.js?v=202612032100';
+import { track as findTrack } from './catalog.js?v=202612032100';
 
 const audio = new Audio();
 audio.preload = 'metadata';
@@ -29,20 +29,22 @@ function shuffled(n, first) {
   return first >= 0 ? [first, ...a] : a;
 }
 
+let wanted = false; // l'auditeur a demandé le son : sinon (reprise silencieuse) une erreur ne s'affiche pas
 function load(i, { autoplay = true, at = 0 } = {}) {
+  wanted = autoplay;
   index = i;
   const t = current();
   if (!t) return;
   const start = (src) => {
     audio.src = src;
     if (at > 0) audio.addEventListener('loadedmetadata', () => { audio.currentTime = Math.min(at, (audio.duration || at + 1) - 1); }, { once: true });
-    if (autoplay) audio.play().catch(() => emit('player', { type: 'blocked' }));
+    if (autoplay) audio.play().catch((e) => { if (e?.name === 'NotAllowedError') emit('player', { type: 'blocked' }); });
   };
   // Musique importée (26.1) : le son est lu dans la base de l'appareil seulement maintenant.
   if (t.local && !t.src && t.prepare) {
     audio.pause();
-    t.prepare().then((src) => { if (current() === t && src) start(src); else if (!src) emit('player', { type: 'error' }); })
-      .catch(() => emit('player', { type: 'error' }));
+    t.prepare().then((src) => { if (current() === t && src) start(src); else if (!src && wanted) emit('player', { type: 'error' }); })
+      .catch(() => { if (wanted) emit('player', { type: 'error' }); });
   } else start(t.src);
   mediaSession(t);
   remember();
@@ -66,7 +68,11 @@ export function playKey(key, context) {
 
 export function toggle() {
   if (!current()) return;
-  if (audio.paused) audio.play().catch(() => emit('player', { type: 'blocked' })); else audio.pause();
+  if (!audio.paused) return audio.pause();
+  wanted = true;
+  // Après un échec de chargement (réseau coupé…), on retente au lieu d'annoncer « appuie sur lecture ».
+  if (audio.error && audio.src) { const at = audio.currentTime; audio.load(); if (at) audio.addEventListener('loadedmetadata', () => { audio.currentTime = at; }, { once: true }); }
+  audio.play().catch((e) => { if (e?.name === 'NotAllowedError') emit('player', { type: 'blocked' }); else if (!audio.src) emit('player', { type: 'error' }); });
 }
 
 function step(dir) {
@@ -135,7 +141,7 @@ function mediaSession(t) {
 }
 if ('mediaSession' in navigator) {
   const ms = navigator.mediaSession;
-  ms.setActionHandler('play', () => audio.play());
+  ms.setActionHandler('play', () => { wanted = true; audio.play(); });
   ms.setActionHandler('pause', () => audio.pause());
   ms.setActionHandler('previoustrack', prev);
   ms.setActionHandler('nexttrack', next);
@@ -151,5 +157,5 @@ audio.addEventListener('timeupdate', () => {
   if (now - lastSave > 5000) { lastSave = now; remember(); }
 });
 audio.addEventListener('durationchange', () => emit('time', audio.currentTime));
-audio.addEventListener('error', () => { if (audio.src) emit('player', { type: 'error' }); });
+audio.addEventListener('error', () => { if (audio.src && wanted) emit('player', { type: 'error' }); });
 window.addEventListener('pagehide', remember);

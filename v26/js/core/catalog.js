@@ -1,6 +1,6 @@
 // Catalogue : version publiée sur le serveur (au_catalog_read), avec repli sur le fichier local du site.
-import { rpc } from './api.js?v=202612032030';
-import { store, emit } from './bus.js?v=202612032030';
+import { rpc } from './api.js?v=202612032100';
+import { store, emit } from './bus.js?v=202612032100';
 
 const CACHE = 'au26-catalog';
 let volumes = [];
@@ -110,13 +110,21 @@ export const trackCount = () => byKey.size;
 /** Comparaison sans accents ni casse. */
 export const fold = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[’']/g, "'").replace(/\s+/g, ' ').trim();
 
+// 26.4 : la ponctuation ne bloque plus (« qu est » trouve « Qu’est-c’tu… »).
+const loose = (s) => fold(s).replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+
 export function search(query) {
   const q = fold(query);
   if (!q) return [];
-  const words = q.split(' ');
+  // « vol 2 », « volume 2 », « vol.2 » : seulement les morceaux de ce volume (le reste de la recherche s'applique dedans).
+  let vol = 0;
+  const rest = loose(query).replace(/\bvol(?:ume)?\s*(\d+)\b/, (_, n) => { vol = Number(n); return ' '; }).trim();
+  const words = rest ? rest.split(' ') : [];
   return allTracks()
     .map((t) => {
-      const hay = fold(t.title + ' ' + t.feat + ' ' + t.volume.label + ' vol ' + t.volume.number);
+      if (vol && t.volume.number !== vol) return null;
+      const text = t.title + ' ' + t.feat + ' ' + t.volume.label + ' vol ' + t.volume.number;
+      const hay = loose(text) + ' ' + loose(t.title).replace(/ /g, '');
       if (!words.every((w) => hay.includes(w))) return null;
       const title = fold(t.title);
       const score = title === q ? 0 : title.startsWith(q) ? 1 : title.includes(q) ? 2 : 3;

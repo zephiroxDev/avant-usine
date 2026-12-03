@@ -1,7 +1,7 @@
 // Pages « À propos » : guide, nouveautés, applications, soutenir, confidentialité.
-import { h, icon } from '../core/dom.js?v=202612032030';
-import { go } from '../router.js?v=202612032030';
-import { toast, sheet } from '../ui/overlay.js?v=202612032030';
+import { h, icon } from '../core/dom.js?v=202612032100';
+import { go } from '../router.js?v=202612032100';
+import { toast, sheet } from '../ui/overlay.js?v=202612032100';
 
 const PAGES = {
   guide: ['Guide', guide],
@@ -46,6 +46,8 @@ const REST = [
   ['Liens', 'Les liens écrits par les membres sont cliquables. Avant d’ouvrir un site externe, Avant l’usine te prévient et affiche son adresse : vérifie-la avant de continuer.'],
   ['Importer un fichier LRC', 'Musiques importées : bouton « ⋯ » d’un morceau › Importer un fichier LRC. Les fichiers simples sont synchronisés phrase par phrase, et les fichiers enrichis (un temps devant chaque mot) mot par mot. Tout reste sur ton appareil.'],
   ['Featurings', 'Quand un morceau a un invité, ses couplets passent à droite dans sa couleur, et son nom prend la même couleur partout où il est crédité. JuL reste à gauche.'],
+  ['Chercher dans un volume', 'Dans Recherche, ajoute « vol 2 » (ou « volume 2 ») à ta recherche pour ne garder que les morceaux de ce volume. La ponctuation et les accents ne comptent pas.'],
+  ['Sans compte', 'Les Réglages (minuteur de sommeil, animations) et la Sauvegarde de tes favoris et playlists marchent aussi sans compte : ouvre-les depuis l’avatar, en haut à droite, sous le formulaire de connexion.'],
   ['Pauses en musique', 'Pendant un long passage sans paroles (10 secondes ou plus), des petites formes se rangent pour afficher les secondes avant la reprise du chant.'],
   ['Volumes à venir', 'Les volumes pas encore sortis s’ouvrent aussi : tu y vois où en est leur préparation et, si elle est prévue, leur date de sortie en bas de la page.'],
   ['Mon année', 'Ton temps d’écoute, tes morceaux préférés, tes résumés et tes trophées, mois par mois ou sur l’année.'],

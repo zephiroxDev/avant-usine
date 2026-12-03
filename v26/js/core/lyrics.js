@@ -1,7 +1,7 @@
 // Paroles : texte (au_sync source) et synchronisation publiée (au_sync published).
-import { act } from './api.js?v=202612032030';
-import { track as catalogTrack } from './catalog.js?v=202612032030';
-import { on } from './bus.js?v=202612032030';
+import { act } from './api.js?v=202612032100';
+import { track as catalogTrack } from './catalog.js?v=202612032100';
+import { on } from './bus.js?v=202612032100';
 
 // Une connexion ou déconnexion change les paroles accessibles : on vide le cache.
 on('account', () => cache.clear());

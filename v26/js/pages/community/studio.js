@@ -1,13 +1,13 @@
 // Atelier « Synchroniser des paroles ». 26.2 : un seul geste, toucher un gros bouton (phrase par phrase ou mot par mot) ;
 // l'ancienne barre à glisser (26.1) reste dans le menu « ⋯ ». Format envoyé inchangé (au_private.studio_validate_19, au_sync 'submit').
-import { h, icon, clock } from '../../core/dom.js?v=202612032030';
-import { act } from '../../core/api.js?v=202612032030';
-import * as cat from '../../core/catalog.js?v=202612032030';
-import * as player from '../../core/player.js?v=202612032030';
-import { account } from '../../core/account.js?v=202612032030';
-import { isSung, forgetLyrics } from '../../core/lyrics.js?v=202612032030';
-import { store } from '../../core/bus.js?v=202612032030';
-import { sheet, toast, confirm, closeSheet } from '../../ui/overlay.js?v=202612032030';
+import { h, icon, clock } from '../../core/dom.js?v=202612032100';
+import { act } from '../../core/api.js?v=202612032100';
+import * as cat from '../../core/catalog.js?v=202612032100';
+import * as player from '../../core/player.js?v=202612032100';
+import { account } from '../../core/account.js?v=202612032100';
+import { isSung, forgetLyrics } from '../../core/lyrics.js?v=202612032100';
+import { store } from '../../core/bus.js?v=202612032100';
+import { sheet, toast, confirm, closeSheet } from '../../ui/overlay.js?v=202612032100';
 
 export async function openStudio(initialKey) {
   if (player.isPlaying()) player.el.pause();
@@ -89,7 +89,7 @@ export async function openStudio(initialKey) {
       h('div.row-actions', h('button.btn.btn-main', { type: 'button', text: 'Continuer', onclick: async () => {
         const text = area.value.replace(/\r/g, '').split('\n').map((x) => x.trim()).filter(Boolean).join('\n');
         if (!text) { area.focus(); return; }
-        const local = await import('../../core/local.js?v=202612032030');
+        const local = await import('../../core/local.js?v=202612032100');
         await local.updateTrack(t.id, { plain: text });
         forgetLyrics(key);
         await load(key);
@@ -767,7 +767,7 @@ export async function openStudio(initialKey) {
     if (isLocal()) {
       // Musique importée : la synchronisation reste sur l'appareil, rien n'est envoyé.
       try {
-        const local = await import('../../core/local.js?v=202612032030');
+        const local = await import('../../core/local.js?v=202612032100');
         await local.updateTrack(cat.track(key).id, { lyrics: studio_data, plain: studio_data.lines.join('\n') });
         forgetLyrics(key);
         store.del(draftKey);

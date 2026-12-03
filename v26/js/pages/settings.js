@@ -1,19 +1,19 @@
 // Sous-pages de « Mon compte » : profil, réglages, sauvegarde, confidentialité, studio.
-import { h, icon } from '../core/dom.js?v=202612032030';
-import { act, rpc } from '../core/api.js?v=202612032030';
-import { account } from '../core/account.js?v=202612032030';
-import { on, emit } from '../core/bus.js?v=202612032030';
-import * as prefs from '../core/prefs.js?v=202612032030';
-import * as lib from '../core/library.js?v=202612032030';
-import * as cat from '../core/catalog.js?v=202612032030';
-import { toast, confirm } from '../ui/overlay.js?v=202612032030';
-import { go } from '../router.js?v=202612032030';
+import { h, icon } from '../core/dom.js?v=202612032100';
+import { act, rpc } from '../core/api.js?v=202612032100';
+import { account } from '../core/account.js?v=202612032100';
+import { on, emit } from '../core/bus.js?v=202612032100';
+import * as prefs from '../core/prefs.js?v=202612032100';
+import * as lib from '../core/library.js?v=202612032100';
+import * as cat from '../core/catalog.js?v=202612032100';
+import { toast, confirm } from '../ui/overlay.js?v=202612032100';
+import { go } from '../router.js?v=202612032100';
 
 const TITLES = { profil: 'Profil', reglages: 'Réglages', sauvegarde: 'Sauvegarde', confidentialite: 'Données et compte', studio: 'Studio' };
 
 export default async function settings(page, section) {
   if (!TITLES[section]) { go('/compte', { replace: true }); return; }
-  if (section === 'studio') { const m = await import('./studio/index.js?v=202612032030'); return m.default(page); }
+  if (section === 'studio') { const m = await import('./studio/index.js?v=202612032100'); return m.default(page); }
   const body = h('div.wrap', { style: { display: 'grid', gap: '28px', maxWidth: '760px' } });
   page.append(h('header.wrap.page-head', h('a.note', { href: '#/compte', text: '‹ Mon compte' }), h('h1.title', { text: TITLES[section] })), body);
   const needsAccount = section === 'profil' || section === 'confidentialite';
@@ -106,8 +106,10 @@ async function pick(file, max, limit) {
 /* ---------- Réglages ---------- */
 function reglages(body) {
   const sleepNote = h('p.note', { role: 'status' });
+  const sleepChips = [[15, '15 min'], [30, '30 min'], [60, '1 h'], ['track', 'Fin du morceau'], [0, 'Désactiver']].map(([v, t]) => { const b = h('button.chip', { type: 'button', text: t, 'aria-pressed': 'false', onclick: () => { prefs.setSleep(v); toast(v ? 'Minuteur activé.' : 'Minuteur désactivé.'); } }); b._v = v; return b; });
   const paintSleep = () => {
     const s = prefs.sleepState();
+    for (const b of sleepChips) b.setAttribute('aria-pressed', String(!!s && b._v === s.pick));
     sleepNote.textContent = !s ? 'Aucun arrêt programmé.' : s.mode === 'track' ? 'Arrêt à la fin du morceau en cours.' : 'Arrêt prévu à ' + new Date(s.at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) + '.';
   };
   paintSleep();
@@ -116,7 +118,7 @@ function reglages(body) {
   body.append(
     group('Écoute',
       h('div.field', h('span', { text: 'Minuteur de sommeil' }),
-        h('div.row-actions', [[15, '15 min'], [30, '30 min'], [60, '1 h'], ['track', 'Fin du morceau'], [0, 'Désactiver']].map(([v, t]) => h('button.chip', { type: 'button', text: t, onclick: () => { prefs.setSleep(v); toast(v ? 'Minuteur activé.' : 'Minuteur désactivé.'); } }))),
+        h('div.row-actions', sleepChips),
         sleepNote)),
     group('Affichage',
       h('div.field', h('span', { text: 'Animations' }), seg([['on', 'Activées'], ['off', 'Réduites']], prefs.get('motion'), (v) => prefs.set('motion', v), 'Animations'))),
@@ -219,13 +221,13 @@ function confidentialite(body) {
       h('label.field', h('span', { text: 'Écris SUPPRIMER pour confirmer' }), typed),
       h('div.row-actions', h('button.btn.btn-danger', { type: 'button', text: 'Supprimer définitivement mon compte', onclick: async () => {
         if (typed.value.trim() !== 'SUPPRIMER') { toast('Écris SUPPRIMER en majuscules pour confirmer.'); typed.focus(); return; }
-        try { await act('au_moderation_v12', 'delete_self', { confirm: 'SUPPRIMER', reason: reason.value, details: details.value.trim() }); toast('Ton compte a été supprimé.'); const { signOut } = await import('../core/account.js?v=202612032030'); await signOut().catch(() => {}); go('/'); }
+        try { await act('au_moderation_v12', 'delete_self', { confirm: 'SUPPRIMER', reason: reason.value, details: details.value.trim() }); toast('Ton compte a été supprimé.'); const { signOut } = await import('../core/account.js?v=202612032100'); await signOut().catch(() => {}); go('/'); }
         catch (e) { toast(e.message); }
       } }))));
 }
 
 function updateHostBox() {
   const box = document.createElement('div');
-  import('./imported.js?v=202612032030' + new URL(import.meta.url).search).then((m) => { const host = m.updateHost(); if (host) box.replaceWith(host); });
+  import('./imported.js?v=202612032100' + new URL(import.meta.url).search).then((m) => { const host = m.updateHost(); if (host) box.replaceWith(host); });
   return box;
 }

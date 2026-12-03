@@ -1,8 +1,8 @@
 // Outils du Studio. Chaque fonction reçoit le conteneur de l'outil et le remplit.
-import { h } from '../../core/dom.js?v=202612032030';
-import { act, rpc, client } from '../../core/api.js?v=202612032030';
-import * as cat from '../../core/catalog.js?v=202612032030';
-import { sheet, toast, confirm } from '../../ui/overlay.js?v=202612032030';
+import { h } from '../../core/dom.js?v=202612032100';
+import { act, rpc, client } from '../../core/api.js?v=202612032100';
+import * as cat from '../../core/catalog.js?v=202612032100';
+import { sheet, toast, confirm } from '../../ui/overlay.js?v=202612032100';
 
 const when = (iso) => { try { return new Date(iso).toLocaleString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }); } catch { return ''; } };
 const title = (key) => cat.track(key)?.title || key || 'Morceau';
@@ -298,5 +298,5 @@ export async function visites(box) {
 }
 
 // 26.2 : outils des propositions d'infos et des volumes en préparation.
-export { infos, preparation } from './prep-tools.js?v=202612032030';
-export { couplets } from './couplets.js?v=202612032030';
+export { infos, preparation } from './prep-tools.js?v=202612032100';
+export { couplets } from './couplets.js?v=202612032100';

@@ -4,6 +4,14 @@ const NNBSP = ' ';
 /** Espaces insécables fines avant ? ! ; : » et après «, pour qu'aucun signe ne se retrouve seul en début de ligne. */
 export function fr(text) {
   return String(text ?? '')
+    // « ( bonus track ) » → « (bonus track) »
+    .replace(/\(\s+/g, '(').replace(/\s+\)/g, ')')
+    // « si 2012 , j’ai » → « si 2012, j’ai »
+    .replace(/[   ]+,/g, ',')
+    // Un « · » ne commence jamais une ligne : « Avant l’usine · Vol. 2 ».
+    .replace(/ · /g, ' · ')
+    // « feat.Saiah » → « feat. Saiah »
+    .replace(/\b(feat|ft)\.(?=[^\s.,)])/gi, '$1. ')
     .replace(/[  ]+([?!;:»])/g, NNBSP + '$1')
     .replace(/«[  ]+/g, '«' + NNBSP)
     .replace(/(\d) (?=\d{3}\b)/g, '$1' + NNBSP)

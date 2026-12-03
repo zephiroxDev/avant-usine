@@ -1,11 +1,11 @@
-import { h, icon } from '../core/dom.js?v=202612032030';
-import { on } from '../core/bus.js?v=202612032030';
-import * as acc from '../core/account.js?v=202612032030';
-import { toast, confirm } from '../ui/overlay.js?v=202612032030';
-import { go } from '../router.js?v=202612032030';
+import { h, icon } from '../core/dom.js?v=202612032100';
+import { on } from '../core/bus.js?v=202612032100';
+import * as acc from '../core/account.js?v=202612032100';
+import { toast, confirm } from '../ui/overlay.js?v=202612032100';
+import { go } from '../router.js?v=202612032100';
 
 export default function accountPage(page, { section }) {
-  if (section) return import('./settings.js?v=202612032030').then((m) => m.default(page, section));
+  if (section) return import('./settings.js?v=202612032100').then((m) => m.default(page, section));
   const body = h('div.wrap');
   page.append(body);
   paint();
@@ -40,6 +40,7 @@ export default function accountPage(page, { section }) {
   }
 
   function paintSignIn(mode = 'in') {
+    document.title = (mode === 'up' ? 'Créer un compte' : mode === 'reset' ? 'Mot de passe oublié' : 'Se connecter') + ' · Avant l’usine';
     const email = h('input.input', { type: 'email', autocomplete: 'email', inputmode: 'email', spellcheck: 'false', required: true });
     const pass = h('input.input', { type: 'password', autocomplete: mode === 'up' ? 'new-password' : 'current-password', minlength: '8', required: mode !== 'reset' });
     const msg = h('p.note', { role: 'status', 'aria-live': 'polite' });
@@ -67,7 +68,13 @@ export default function accountPage(page, { section }) {
         mode !== 'in' ? h('button.btn.btn-soft.btn-sm', { type: 'button', text: 'J’ai déjà un compte', onclick: () => paintSignIn('in') }) : null,
         mode !== 'up' ? h('button.btn.btn-soft.btn-sm', { type: 'button', text: 'Créer un compte', onclick: () => paintSignIn('up') }) : null,
         mode !== 'reset' ? h('button.btn.btn-soft.btn-sm', { type: 'button', text: 'Mot de passe oublié', onclick: () => paintSignIn('reset') }) : null),
-      h('p.note', { style: { marginTop: '24px' } }, 'Ton adresse e-mail reste privée. ', h('a', { href: '#/a-propos/confidentialite', style: { textDecoration: 'underline' }, text: 'Confidentialité' })));
+      h('p.note', { style: { marginTop: '24px' } }, 'Ton adresse e-mail reste privée. ', h('a', { href: '#/a-propos/confidentialite', style: { textDecoration: 'underline' }, text: 'Confidentialité' })),
+      // 26.4 : sans compte, les Réglages (minuteur de sommeil, animations) et la Sauvegarde n'étaient accessibles nulle part.
+      mode === 'in' ? h('section', { style: { marginTop: '48px', paddingTop: '28px', borderTop: '1px solid var(--line)' } },
+        h('h2', { text: 'Sans compte' }),
+        h('div.tiles', { style: { marginTop: '16px' } },
+          link('Réglages', 'Minuteur de sommeil, animations et notifications.', '/compte/reglages'),
+          link('Sauvegarde', 'Exporter ou restaurer tes favoris et tes playlists.', '/compte/sauvegarde'))) : null);
   }
 
   function paintRecovery() {

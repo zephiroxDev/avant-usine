@@ -1,11 +1,11 @@
-import { h, icon } from '../core/dom.js?v=202612032030';
-import { on } from '../core/bus.js?v=202612032030';
-import * as cat from '../core/catalog.js?v=202612032030';
-import * as lib from '../core/library.js?v=202612032030';
-import * as player from '../core/player.js?v=202612032030';
-import { trackRow, markCurrent } from '../ui/track.js?v=202612032030';
-import { sheet, toast } from '../ui/overlay.js?v=202612032030';
-import { go } from '../router.js?v=202612032030';
+import { h, icon } from '../core/dom.js?v=202612032100';
+import { on } from '../core/bus.js?v=202612032100';
+import * as cat from '../core/catalog.js?v=202612032100';
+import * as lib from '../core/library.js?v=202612032100';
+import * as player from '../core/player.js?v=202612032100';
+import { trackRow, markCurrent } from '../ui/track.js?v=202612032100';
+import { sheet, toast } from '../ui/overlay.js?v=202612032100';
+import { go } from '../router.js?v=202612032100';
 
 export default function playlistPage(page, { id }) {
   const head = h('header.wrap.page-head');
@@ -43,7 +43,7 @@ export default function playlistPage(page, { id }) {
     const p = lib.playlist(id);
     sheet('Renommer la playlist', (b, s) => {
       const input = h('input.input', { type: 'text', maxlength: '80', value: p.name, autocomplete: 'off', spellcheck: 'false' });
-      b.append(h('form.field', { onsubmit: (e) => { e.preventDefault(); const name = input.value.trim(); if (!name) { input.focus(); return; } lib.renamePlaylist(id, name); s.close(); toast('Playlist renommée.'); } },
+      b.append(h('form.field', { onsubmit: (e) => { e.preventDefault(); const name = input.value.trim(); if (!name) { input.focus(); return; } lib.renamePlaylist(id, name); document.title = name + ' · Avant l’usine'; s.close(); toast('Playlist renommée.'); } },
         h('label.field', h('span', { text: 'Nom' }), input),
         h('div.row-actions', h('button.btn.btn-main', { type: 'submit', text: 'Enregistrer' }))));
     });
