@@ -1,8 +1,9 @@
 // Outils du Studio. Chaque fonction reçoit le conteneur de l'outil et le remplit.
-import { h } from '../../core/dom.js?v=202612032300';
-import { act, rpc, client } from '../../core/api.js?v=202612032300';
-import * as cat from '../../core/catalog.js?v=202612032300';
-import { sheet, toast, confirm } from '../../ui/overlay.js?v=202612032300';
+import { h } from '../../core/dom.js?v=202612042200';
+import { act, rpc, client } from '../../core/api.js?v=202612042200';
+import * as cat from '../../core/catalog.js?v=202612042200';
+import { sheet, toast, confirm } from '../../ui/overlay.js?v=202612042200';
+import { artistsOf } from '../../core/lyrics.js?v=202612042200';
 
 const when = (iso) => { try { return new Date(iso).toLocaleString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }); } catch { return ''; } };
 const title = (key) => cat.track(key)?.title || key || 'Morceau';
@@ -47,10 +48,16 @@ export async function synchros(box) {
     sheet('Vérifier · ' + title(r.track_key), (b, s) => {
       const lines = detail.lines || [];
       const times = detail.times || [];
+      const singers = artistsOf(detail);
       b.append(
         h('p.note', { text: who(r) + ' · ' + lines.length + ' phrases · ' + (detail.sync_mode === 'blocks' ? 'phrase par phrase' : 'mot par mot') }),
         h('ol', { style: { display: 'grid', gap: '4px', paddingLeft: '22px', listStyle: 'decimal', maxHeight: '46vh', overflowY: 'auto' } },
-          lines.map((l, i) => h('li', h('span.note', { text: (Number(times[i]) || 0).toFixed(2).replace('.', ',') + ' s · ' }), String(l)))),
+          lines.map((l, i) => {
+            // 26.5.1 : proposition « Qui chante quoi ? » : l'artiste de chaque ligne, dans sa couleur.
+            const who = singers.length > 1 ? singers.find((a) => a.id === String(detail.line_tracks?.[i] ?? '')) || singers[0] : null;
+            return h('li', h('span.note', { text: (Number(times[i]) || 0).toFixed(2).replace('.', ',') + ' s · ' }),
+              ...(who ? [h('strong', { style: { color: who.color || 'var(--ink)' }, text: who.name + ' · ' })] : []), String(l));
+          })),
         h('div.row-actions',
           btn('Publier', async () => { const note = await ask('Publier la synchronisation', 'Note pour le contributeur (facultatif)', { ok: 'Publier' }); if (note == null) return; await act('au_sync', 'approve', { id: detail.id, revision: detail.revision, sync_mode: detail.sync_mode || 'highlight', curves: detail.curves, times: detail.times, note }); s.close(); toast('Synchronisation publiée.'); synchros(box); }, '.btn-main'),
           btn('Renvoyer au contributeur', async () => { const note = await ask('Renvoyer', 'Explique ce qu’il faut reprendre', { ok: 'Renvoyer', required: true }); if (note == null) return; await act('au_sync', 'reject', { id: detail.id, revision: detail.revision, note }); s.close(); toast('Proposition renvoyée.'); synchros(box); })));
@@ -298,5 +305,5 @@ export async function visites(box) {
 }
 
 // 26.2 : outils des propositions d'infos et des volumes en préparation.
-export { infos, preparation } from './prep-tools.js?v=202612032300';
-export { couplets } from './couplets.js?v=202612032300';
+export { infos, preparation } from './prep-tools.js?v=202612042200';
+export { couplets } from './couplets.js?v=202612042200';

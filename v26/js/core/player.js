@@ -1,6 +1,6 @@
 // Moteur de lecture unique : un seul élément audio pour tout le site.
-import { emit, store } from './bus.js?v=202612032300';
-import { track as findTrack } from './catalog.js?v=202612032300';
+import { emit, store } from './bus.js?v=202612042200';
+import { track as findTrack } from './catalog.js?v=202612042200';
 
 const audio = new Audio();
 audio.preload = 'metadata';

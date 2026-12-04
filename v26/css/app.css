@@ -438,6 +438,13 @@ button.at-ln:hover .ok,button.at-ln:focus-visible .ok{text-decoration:underline}
 /* 26.5 : sur téléphone, la lueur de chaque lettre se peignait par-dessus la lettre d'avant (taches sur chaque lettre) :
    pas de lueur par lettre sur les écrans tactiles. */
 @media (pointer:coarse){.player .ly .lt,.player .ly.cur .wd.on .lt.full{text-shadow:none}}
+/* 26.5.1 : il restait des taches sur Android. Les vues web Android dessinent mal le texte découpé
+   (background-clip:text, un fond par lettre) et les mots soulevés (calque à part) : sur écran tactile, la lettre en cours
+   prend une couleur unie entre gris et blanc, et les mots ne bougent plus. */
+@media (pointer:coarse){
+  .player .ly .lt.mid,.ly .lt.mid{background:none;-webkit-background-clip:border-box;background-clip:border-box;color:color-mix(in srgb,var(--on,var(--ly-on)) var(--a),var(--off,var(--ly-off)))}
+  .player .ly .wd,.player .ly.cur .wd.on{transform:none;transition:none}
+}
 .player .ly.blocks .lt{transition:color .35s}
 .player .ly-back{font-family:inherit;font-weight:700;font-size:.62em}
 @media (hover:hover){.player .ly:hover{background:rgb(255 255 255/.05)}}
@@ -495,3 +502,10 @@ input[type=search]::-webkit-search-cancel-button,input[type=search]::-webkit-sea
   .mini-open img{width:40px;height:40px}
   .mini-ctrl .play{width:40px;height:40px}
 }
+
+/* 26.5.1 : « Qui chante quoi ? » sur la page d'un featuring (proposition ouverte à tous les membres). */
+.verse-card{display:flex;align-items:center;justify-content:space-between;gap:14px 18px;flex-wrap:wrap;margin:0 0 22px;padding:16px 18px;border-radius:var(--r-lg);border:1px solid color-mix(in srgb,var(--accent) 45%,var(--line));background:linear-gradient(120deg,color-mix(in srgb,var(--accent) 16%,var(--bg-raise)),var(--bg-raise))}
+.verse-card-tx{display:grid;gap:4px;min-width:0;flex:1 1 240px}
+.verse-card-tx strong{font-family:var(--display);font-size:19px;line-height:1.2}
+.verse-card-tx span{color:var(--muted);font-size:14.5px;line-height:1.45}
+.sheet-card:has(.sheet-wide){width:min(100%,760px)}

@@ -1,7 +1,7 @@
 // Pages « À propos » : guide, nouveautés, applications, soutenir, confidentialité.
-import { h, icon } from '../core/dom.js?v=202612032300';
-import { go } from '../router.js?v=202612032300';
-import { toast, sheet } from '../ui/overlay.js?v=202612032300';
+import { h, icon } from '../core/dom.js?v=202612042200';
+import { go } from '../router.js?v=202612042200';
+import { toast, sheet } from '../ui/overlay.js?v=202612042200';
 
 const PAGES = {
   guide: ['Guide', guide],
@@ -45,7 +45,7 @@ const REST = [
   ['Télécharger un morceau', 'Sur la page d’un morceau, Partager › Télécharger ce morceau : le son avec son titre et sa pochette, et si tu veux ses paroles (.txt) et sa synchronisation (.lrc). Réservé aux membres connectés.'],
   ['Liens', 'Les liens écrits par les membres sont cliquables. Avant d’ouvrir un site externe, Avant l’usine te prévient et affiche son adresse : vérifie-la avant de continuer.'],
   ['Importer un fichier LRC', 'Musiques importées : bouton « ⋯ » d’un morceau › Importer un fichier LRC. Les fichiers simples sont synchronisés phrase par phrase, et les fichiers enrichis (un temps devant chaque mot) mot par mot. Tout reste sur ton appareil.'],
-  ['Featurings', 'Quand un morceau a un invité, ses couplets passent à droite dans sa couleur, et son nom prend la même couleur partout où il est crédité. JuL reste à gauche.'],
+  ['Featurings', 'Quand un morceau a un invité, ses couplets passent à droite dans sa couleur, et son nom prend la même couleur partout où il est crédité. JuL reste à gauche. Sur la page d’un featuring, « Qui chante quoi ? » te permet de proposer toi-même l’artiste de chaque couplet.'],
   ['Chercher dans un volume', 'Dans Recherche, ajoute « vol 2 » (ou « volume 2 ») à ta recherche pour ne garder que les morceaux de ce volume. La ponctuation et les accents ne comptent pas.'],
   ['Sans compte', 'Les Réglages (minuteur de sommeil, animations) et la Sauvegarde de tes favoris et playlists marchent aussi sans compte : ouvre-les depuis l’avatar, en haut à droite, sous le formulaire de connexion.'],
   ['Paroles sur l’écran de verrouillage', 'Dans l’appli Android, la ligne des paroles en cours s’affiche dans la notification de lecture et sur l’écran de verrouillage, avec les boutons Précédent, Lecture/Pause et Suivant. Si rien n’apparaît, autorise les notifications de l’appli dans les réglages du téléphone.'],

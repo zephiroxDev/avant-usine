@@ -3,14 +3,16 @@
 // couleur, et son nom prend cette couleur partout où il est crédité.
 // Stockage sans migration : pistes « tracks » (marquées artist + color) et « line_tracks » de la synchronisation
 // publiée, envoyées comme une correction (au_sync submit) puis publiées aussitôt (au_sync approve).
-import { h } from '../../core/dom.js?v=202612032300';
-import { act } from '../../core/api.js?v=202612032300';
-import * as cat from '../../core/catalog.js?v=202612032300';
-import { forgetLyrics, artistsOf, ARTIST_COLORS } from '../../core/lyrics.js?v=202612032300';
-import { featNames, forgetCredits, fold } from '../../core/credits.js?v=202612032300';
-import { toast } from '../../ui/overlay.js?v=202612032300';
+import { h } from '../../core/dom.js?v=202612042200';
+import { act } from '../../core/api.js?v=202612042200';
+import * as cat from '../../core/catalog.js?v=202612042200';
+import { forgetLyrics, artistsOf, ARTIST_COLORS } from '../../core/lyrics.js?v=202612042200';
+import { featNames, forgetCredits, fold } from '../../core/credits.js?v=202612042200';
+import { toast } from '../../ui/overlay.js?v=202612042200';
 
-export async function couplets(box, initialKey = '') {
+// 26.5.1 : aussi ouvert à tous les membres depuis la page d'un featuring (« Qui chante quoi ? ») : { single, propose }.
+// En mode proposition, l'envoi reste en attente (au_sync submit seul) et un modérateur le publie depuis le Studio.
+export async function couplets(box, initialKey = '', { single = false, propose = false } = {}) {
   const feats = cat.allTracks().filter((t) => t.feat && t.playable !== false);
   let key = initialKey || '';
   let data = null;      // synchronisation publiée (studio_data)
@@ -24,7 +26,7 @@ export async function couplets(box, initialKey = '') {
     feats.map((t) => h('option', { value: t.key, selected: t.key === key, text: t.volume.label + ' · ' + t.number + '. ' + t.title + ' (feat. ' + t.feat + ')' })));
   pick.addEventListener('change', () => load(pick.value));
   const work = h('div.cp');
-  box.replaceChildren(h('label.field', h('span', { text: 'Morceau' }), pick), work);
+  box.replaceChildren(...(single ? [] : [h('label.field', h('span', { text: 'Morceau' }), pick)]), work);
   if (key) await load(key);
 
   async function load(k) {
@@ -32,8 +34,11 @@ export async function couplets(box, initialKey = '') {
     if (!k) { work.replaceChildren(); return; }
     work.replaceChildren(h('div.loading', h('div.spin', { role: 'status', 'aria-label': 'Chargement' })));
     try { data = await act('au_sync', 'published', { track: k }); } catch (e) { work.replaceChildren(h('p.empty', { text: e.message })); return; }
+    // 26.5.1 : rétrocompatible — une synchronisation de l'ancien Atelier est convertie au format actuel.
+    if (data?.lines?.length && !Array.isArray(data.tracks)) data = fromLegacy(data);
     if (!data?.lines?.length || !Array.isArray(data.tracks)) {
-      work.replaceChildren(h('p.empty', { text: data?.lines?.length ? 'Ce morceau a été synchronisé avec l’ancien Atelier : refais sa synchronisation dans l’Atelier, puis reviens ici.' : 'Ce morceau n’est pas encore synchronisé. Synchronise-le d’abord dans l’Atelier.' }));
+      work.replaceChildren(h('p.empty', { text: data?.lines?.length ? 'La synchronisation de ce morceau est trop ancienne pour être reprise automatiquement : refais-la dans l’Atelier, puis reviens ici.' : 'Ce morceau n’est pas encore synchronisé : il faut d’abord le synchroniser dans l’Atelier, puis tu pourras attribuer ses couplets.' }),
+        h('div.row-actions', h('a.btn.btn-line.btn-sm', { href: '#/communaute/contribuer?morceau=' + encodeURIComponent(k), text: 'Synchroniser dans l’Atelier' })));
       return;
     }
     const t = cat.track(k);
@@ -47,6 +52,45 @@ export async function couplets(box, initialKey = '') {
       assign = data.lines.map(() => 'main');
     }
     paint();
+  }
+
+  /** Ancienne synchronisation (lines, times, curves [[lettre, temps]…], duration) → format de l'Atelier actuel.
+   *  Envoyée sans correction_of : le serveur vérifie alors que les paroles source n'ont pas changé. */
+  function fromLegacy(old) {
+    const lines = (old.lines || []).map((l) => String(l ?? ''));
+    const times = (old.times || []).map(Number);
+    const n = lines.length;
+    const d = Number(old.duration) || Math.max(...times.filter(Number.isFinite), 0) + 10;
+    if (!n || times.length !== n || times.some((t, i) => !Number.isFinite(t) || t < 0 || t > d || (i && t < times[i - 1]))) return null;
+    const limit = (i) => Math.min(d, i + 1 < n ? Math.max(times[i + 1], times[i] + 0.05) : d);
+    let mode = old.sync_mode === 'blocks' || !Array.isArray(old.curves) ? 'blocks' : 'highlight';
+    const curves = [], ends = [];
+    for (let i = 0; i < n; i++) {
+      const a = times[i], len = lines[i].length;
+      let c = mode === 'highlight' && Array.isArray(old.curves[i]) ? old.curves[i] : null;
+      if (c) {
+        // Points qui avancent (lettre et temps), dans la phrase, puis début [0, a] et fin [longueur, b] imposés.
+        const pts = [[0, a]];
+        for (const q of c) {
+          const x = Number(q?.[0]), t = Number(q?.[1]);
+          const [px, pt] = pts[pts.length - 1];
+          if (Number.isFinite(x) && Number.isFinite(t) && x > px && x <= len && t > pt && t <= d) pts.push([x, t]);
+        }
+        const last = pts[pts.length - 1];
+        if (last[0] < len) pts.push([len, Math.min(d, Math.max(last[1] + 0.05, Math.min(limit(i), last[1] + 0.6)))]);
+        const b = pts[pts.length - 1][1];
+        if (pts.length < 2 || !(b > a) || pts[pts.length - 1][0] !== len || pts.some((q, k) => k && !(q[1] > pts[k - 1][1]))) c = null;
+        else { curves.push(pts); ends.push(b); continue; }
+      }
+      mode = 'blocks';
+      break;
+    }
+    if (mode === 'blocks') {
+      ends.length = 0;
+      for (let i = 0; i < n; i++) ends.push(Math.max(times[i] + 0.05, Math.min(limit(i), times[i] + 6)));
+      if (ends.some((b) => b > d)) return null;
+    }
+    return { sync_mode: mode, duration: d, lines, times, line_ends: ends, curves: mode === 'highlight' ? curves : null, tracks: [], line_tracks: [], submission_id: null, legacy: true };
   }
 
   function colorOf(id) { return artists.find((a) => a.id === id)?.color || ''; }
@@ -86,7 +130,8 @@ export async function couplets(box, initialKey = '') {
           h('button.btn.btn-soft.btn-sm', { type: 'button', text: 'Aucune', disabled: !picked.size, onclick: () => { picked.clear(); paint(); } }))),
       list,
       h('details.cp-more', h('summary', { text: 'Couleurs proposées' }), palette),
-      h('div.row-actions', h('button.btn.btn-main', { type: 'button', text: 'Publier les artistes', onclick: (e) => publish(e.currentTarget) })));
+      ...(propose ? [h('p.note', { text: 'Ta proposition sera vérifiée par un modérateur avant d’apparaître dans le lecteur.' })] : []),
+      h('div.row-actions', h('button.btn.btn-main', { type: 'button', text: propose ? 'Envoyer ma proposition' : 'Publier les artistes', onclick: (e) => publish(e.currentTarget) })));
   }
 
   function toggle(i, range) {
@@ -130,7 +175,8 @@ export async function couplets(box, initialKey = '') {
       };
       if (studio_data.curves == null) delete studio_data.curves;
       const src = await act('au_sync', 'source', { track: key });
-      const sent = await act('au_sync', 'submit', { track: key, hash: src.hash, studio_data, correction_of: data.submission_id });
+      const sent = await act('au_sync', 'submit', { track: key, hash: src.hash, studio_data, ...(data.legacy ? {} : { correction_of: data.submission_id }) });
+      if (propose) { toast('Merci ! Ta proposition est envoyée : un modérateur la vérifiera.'); box.dispatchEvent(new CustomEvent('cp-sent')); return; }
       const detail = await act('au_sync', 'review', { id: sent.id });
       await act('au_sync', 'approve', { id: sent.id, revision: detail.revision, note: 'Artistes des couplets' });
       forgetLyrics(key); forgetCredits(key);

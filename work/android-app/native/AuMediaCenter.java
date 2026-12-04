@@ -140,7 +140,39 @@ final class AuMediaCenter {
     double end = i < ends.length && ends[i] > 0 ? ends[i] : (next < Double.MAX_VALUE ? next : times[i] + 4);
     if (t > end + 0.25 && next > t + 0.6) return "♪";
     String line = lines[i];
-    return line == null || line.trim().isEmpty() ? null : line.trim();
+    if (line == null || line.trim().isEmpty()) return null;
+    return piece(line.trim(), t, times[i], Math.min(end, next));
+  }
+
+  /** 26.5.1 : le titre de la notification tient sur une ligne (~30 signes). Une phrase plus longue est coupée
+   *  en morceaux entre deux mots, affichés l'un après l'autre au rythme de la phrase. */
+  static final int FIT = 26;
+  static String piece(String line, double t, double start, double end) {
+    if (line.length() <= FIT + 4) return line;
+    java.util.List<String> parts = new java.util.ArrayList<>();
+    StringBuilder cur = new StringBuilder();
+    for (String w : line.split("\\s+")) {
+      if (cur.length() > 0 && cur.length() + 1 + w.length() > FIT) { parts.add(cur.toString()); cur.setLength(0); }
+      if (cur.length() > 0) cur.append(' ');
+      cur.append(w);
+    }
+    if (cur.length() > 0) {
+      // Un dernier morceau d'un ou deux mots se recolle au précédent s'il reste lisible.
+      String last = cur.toString();
+      int n = parts.size();
+      if (n > 0 && last.length() < 9 && parts.get(n - 1).length() + 1 + last.length() <= FIT + 6) parts.set(n - 1, parts.get(n - 1) + " " + last);
+      else parts.add(last);
+    }
+    if (parts.size() == 1) return parts.get(0);
+    double len = Math.max(0.5, end - start), total = 0, done = 0;
+    for (String part : parts) total += part.length();
+    for (int k = 0; k < parts.size(); k++) {
+      done += parts.get(k).length();
+      if (t < start + len * done / total - 0.15 || k == parts.size() - 1) {
+        return (k > 0 ? "… " : "") + parts.get(k) + (k < parts.size() - 1 ? " …" : "");
+      }
+    }
+    return parts.get(parts.size() - 1);
   }
 
   static void refresh(boolean force) {
@@ -154,9 +186,17 @@ final class AuMediaCenter {
 
   static String headline() { return shown != null ? shown : title; }
 
+  /** 26.5.1 : « JuL  •  Vol. 3 » bien espacés (espaces insécables), sans le nom de l'appli en double. */
+  static final String SEP = "  •  ";
+  static String shortAlbum() {
+    java.util.regex.Matcher m = java.util.regex.Pattern.compile("Vol\\.?\\s*(\\d+)").matcher(album);
+    return m.find() ? "Vol. " + m.group(1) : album;
+  }
   static String subline() {
-    if (shown == null) return artist;
-    return artist.isEmpty() ? title : title + " · " + artist;
+    String who = artist.replaceAll("[\\s\\u00a0\\u202f]*·[\\s\\u00a0\\u202f]*", SEP);
+    String vol = shortAlbum();
+    if (shown == null) return vol.isEmpty() ? who : who + SEP + vol;
+    return who.isEmpty() ? title : title + SEP + who;
   }
 
   static void publish() {
@@ -164,7 +204,7 @@ final class AuMediaCenter {
     MediaMetadata.Builder m = new MediaMetadata.Builder()
       .putString(MediaMetadata.METADATA_KEY_TITLE, headline())
       .putString(MediaMetadata.METADATA_KEY_ARTIST, subline())
-      .putString(MediaMetadata.METADATA_KEY_ALBUM, album)
+      .putString(MediaMetadata.METADATA_KEY_ALBUM, shown == null ? "" : shortAlbum())
       .putLong(MediaMetadata.METADATA_KEY_DURATION, (long) (duration * 1000));
     if (art != null) m.putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, art);
     session.setMetadata(m.build());
@@ -202,7 +242,7 @@ final class AuMediaCenter {
     b.setSmallIcon(android.R.drawable.ic_media_play)
       .setContentTitle(headline())
       .setContentText(subline())
-      .setSubText(album)
+      .setSubText(shown == null ? null : shortAlbum())
       .setVisibility(Notification.VISIBILITY_PUBLIC)
       .setOngoing(playing)
       .setShowWhen(false)

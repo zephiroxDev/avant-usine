@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Affiche 26.5.1</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,700;1,9..144,600&family=Inter:wght@500;600&family=Figtree:wght@700;800&display=swap">
+<style>
+html,body{margin:0;background:#140d18;color:#f4ece0;font:14px system-ui}
+body{display:grid;gap:12px;justify-items:center;padding:16px}
+canvas{width:min(100%,540px);height:auto;box-shadow:0 10px 40px #000}
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1350"></canvas>
+<p id="etat">Préparation…</p>
+<script>
+// Affiche de la version 26.5.1 « Qui chante quoi ? » : fond nuit violette, paroles d'un featuring (JuL à gauche en
+// blanc, invité à droite en couleur), trois étiquettes d'artistes traversées par un éclat de lumière.
+// draw(t) : t de 0 à 1 sur une boucle de 6 s. Image fixe = t 0,3 (faisceau bien visible).
+const W = 1080, H = 1350;
+const C = { ink: '#f4ece0', accent: '#e5483b', feat: '#c49bff', pink: '#8cff5a' };
+const VERSIONS = [['SITE', '26.5.1'], ['WINDOWS', '0.16.1'], ['ANDROID', '0.9.1']];
+const POINTS = ['Propose qui chante quoi', 'Volume 3 : tous les sons', 'Paroles plus nettes', 'Notification mieux rangée'];
+const LYRICS = [
+  { text: 'Ce couplet, c’est JuL,', side: 'l' },
+  { text: 'celui-là, c’est l’invité,', side: 'r', cur: true },
+  { text: 'à toi de le dire.', side: 'l' },
+];
+const cvs = document.getElementById('c'), g = cvs.getContext('2d');
+const DIG = { 1: ['010', '110', '010', '010', '111'], 0: ['111', '101', '101', '101', '111'] };
+
+function mix(a, b, t) {
+  const p = (s) => [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16));
+  const x = p(a), y = p(b);
+  return 'rgb(' + x.map((v, i) => Math.round(v + (y[i] - v) * t)).join(',') + ')';
+}
+function spaced(text, x, y, gap) { for (const ch of text) { g.fillText(ch, x, y); x += g.measureText(ch).width + gap; } return x; }
+function spacedWidth(text, gap) { let w = 0; for (const ch of text) w += g.measureText(ch).width + gap; return w - gap; }
+
+function shape(kind, s) {
+  g.beginPath();
+  if (kind === 0) g.arc(0, 0, s * 0.5, 0, Math.PI * 2);
+  else if (kind === 1) g.rect(-s * 0.42, -s * 0.42, s * 0.84, s * 0.84);
+  else if (kind === 2) { g.moveTo(0, -s * 0.58); g.lineTo(s * 0.58, 0); g.lineTo(0, s * 0.58); g.lineTo(-s * 0.58, 0); g.closePath(); }
+  else { g.moveTo(0, -s * 0.58); g.lineTo(s * 0.55, s * 0.42); g.lineTo(-s * 0.55, s * 0.42); g.closePath(); }
+  g.fill();
+}
+
+function draw(t) {
+  const wave = (k = 1, ph = 0) => Math.sin((t * k + ph) * Math.PI * 2);
+  g.save();
+  // Fond prune, comme le nouvel écran des paroles.
+  const bg = g.createLinearGradient(0, 0, W * 0.6, H);
+  bg.addColorStop(0, '#1c1230'); bg.addColorStop(0.55, '#120f24'); bg.addColorStop(1, '#0c0b18');
+  g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  const halo = g.createRadialGradient(W * 0.2, H * 0.12, 30, W * 0.2, H * 0.12, 800);
+  halo.addColorStop(0, `rgba(229,72,59,${0.32 + 0.1 * wave()})`); halo.addColorStop(1, 'rgba(229,72,59,0)');
+  g.fillStyle = halo; g.fillRect(0, 0, W, H);
+  const halo2 = g.createRadialGradient(W * 0.9, H * 0.5, 30, W * 0.9, H * 0.5, 620);
+  halo2.addColorStop(0, `rgba(176,106,255,${0.24 + 0.08 * wave(1, 0.5)})`); halo2.addColorStop(1, 'rgba(176,106,255,0)');
+  g.fillStyle = halo2; g.fillRect(0, 0, W, H);
+
+  // Marque.
+  g.fillStyle = C.ink; g.font = '600 46px Fraunces';
+  g.fillText('Avant l’', 80, 128);
+  const bw = g.measureText('Avant l’').width;
+  g.fillStyle = mix(C.accent, '#ff8a5c', 0.5 + 0.5 * wave()); g.fillText('usine', 80 + bw, 128);
+  g.font = '600 24px Inter'; g.fillStyle = C.accent;
+  g.beginPath(); g.arc(88, 210, 6, 0, Math.PI * 2); g.fill();
+  g.fillStyle = mix('#f0b49c', C.ink, 0.5 + 0.5 * wave(1, 0.25));
+  spaced('PATCH 26.5.1 · SITE, WINDOWS, ANDROID', 110, 219, 5);
+
+  // Paroles façon nouvel écran : JuL à gauche, invité à droite en bleu ; la ligne en cours s'éclaire mot à mot.
+  let y = 340;
+  LYRICS.forEach((l, i) => {
+    g.font = '800 54px Figtree';
+    const lift = l.cur ? -2 : 0;
+    const base = l.side === 'r' ? C.feat : '#ffffff';
+    const x = l.side === 'r' ? W - 80 - g.measureText(l.text).width : 80;
+    if (l.cur) {
+      const words = l.text.split(' ');
+      const lit = (t * 1.25) % 1 * (words.length + 1);
+      let cx = x;
+      words.forEach((wd, k) => {
+        const on = k < lit;
+        g.save();
+        if (on) { g.shadowColor = l.side === 'r' ? 'rgba(124,196,255,.75)' : 'rgba(255,255,255,.55)'; g.shadowBlur = 22; }
+        g.fillStyle = on ? (l.side === 'r' ? '#bfe3ff' : '#ffffff') : (l.side === 'r' ? 'rgba(124,196,255,.5)' : 'rgba(255,255,255,.42)');
+        g.fillText(wd, cx, y + (on ? lift - 2 : 0) + 1.2 * wave(1, i / 3));
+        g.restore();
+        cx += g.measureText(wd + ' ').width;
+      });
+    } else {
+      g.fillStyle = l.side === 'r' ? `rgba(124,196,255,${0.62 + 0.18 * wave(1, 0.3)})` : 'rgba(255,255,255,.32)';
+      g.fillText(l.text, x, y + 1.2 * wave(1, i / 3));
+    }
+    void base;
+    y += 92;
+  });
+  // Trois étiquettes d'artistes (JuL blanc, invités en couleur) : un éclat les traverse l'une après l'autre.
+  const COV = [['#f4ece0', '#6d6478'], ['#7cc4ff', '#123a66'], ['#ff8fc8', '#5a1440']];
+  const NAMES = ['JuL', 'Invité', '+ Artiste'];
+  g.font = '600 20px Inter'; g.fillStyle = mix(C.feat, C.ink, 0.5 + 0.5 * wave(1, 0.1));
+  spaced('QUI CHANTE QUOI ? · À TOI DE PROPOSER', 80, 608, 4);
+  COV.forEach(([a, b], k) => {
+    const x = 80 + k * 312, y = 632, s = 276;
+    g.save(); g.beginPath(); g.roundRect(x, y + 3 * wave(1, k / 3), s, 130, 16); g.clip();
+    const gr = g.createLinearGradient(x, y, x + s, y + 130); gr.addColorStop(0, a); gr.addColorStop(1, b);
+    g.fillStyle = gr; g.fillRect(x, y - 10, s, 150);
+    g.font = '800 46px Figtree'; g.fillStyle = k ? '#ffffff' : '#1c1230'; g.textAlign = 'center'; g.fillText(NAMES[k], x + s / 2, y + 82 + 3 * wave(1, k / 3)); g.textAlign = 'left';
+    const ph = ((t * 2 + k / 3) % 1) * 1.6 - 0.3, bx = x + ph * s;
+    const sh = g.createLinearGradient(bx - 60, 0, bx + 60, 0); sh.addColorStop(0, 'rgba(255,255,255,0)'); sh.addColorStop(0.5, 'rgba(255,255,255,.7)'); sh.addColorStop(1, 'rgba(255,255,255,0)');
+    g.save(); g.translate(bx, y + 65); g.rotate(0.35); g.translate(-bx, -(y + 65)); g.fillStyle = sh; g.fillRect(bx - 60, y - 60, 120, 260); g.restore();
+    for (let e = 0; e < 14; e++) { const q = (t + e / 14) % 1, ex = x + 20 + ((e * 53) % (s - 40)) + 8 * Math.sin(q * 12 + e), ey = y + 130 - q * 140;
+      g.fillStyle = `rgba(255,${200 + 40 * (e % 2)},180,${Math.sin(Math.PI * q) ** 2 * 0.9})`; g.beginPath(); g.arc(ex, ey, 2 + (e % 3), 0, Math.PI * 2); g.fill(); }
+    g.restore();
+    g.beginPath(); g.roundRect(x, y + 3 * wave(1, k / 3), s, 130, 16); g.strokeStyle = 'rgba(244,236,224,.3)'; g.lineWidth = 2; g.stroke();
+  });
+
+  // Faisceau de lumière franc qui balaie l'image.
+  const sweep = 1.05 - ((t * 1.4) % 1.4);
+  g.save(); g.globalCompositeOperation = 'screen';
+  g.translate(W * sweep, 0); g.rotate(0.3);
+  const beam = g.createLinearGradient(-170, 0, 170, 0);
+  beam.addColorStop(0, 'rgba(230,200,255,0)'); beam.addColorStop(0.42, 'rgba(235,210,255,.26)');
+  beam.addColorStop(0.5, 'rgba(250,240,255,.55)'); beam.addColorStop(0.58, 'rgba(235,210,255,.26)'); beam.addColorStop(1, 'rgba(230,200,255,0)');
+  g.fillStyle = beam; g.fillRect(-170, -400, 340, H + 900);
+  g.restore();
+
+  // Titre.
+  const lift = 4 * wave();
+  g.font = '700 128px Fraunces'; g.fillStyle = C.ink; g.fillText('Qui chante', 72, 900 + lift);
+  g.font = 'italic 600 128px Fraunces';
+  g.save(); g.shadowColor = `rgba(196,155,255,${0.5 + 0.25 * wave()})`; g.shadowBlur = 50;
+  g.fillStyle = mix(C.feat, C.pink, 0.5 + 0.5 * wave(1, 0.5)); g.fillText('quoi ?', 72, 1020 - lift);
+  g.restore();
+
+  // Points.
+  let py = 1096;
+  POINTS.forEach((p, i) => {
+    const col = i % 2 ? 560 : 80, row = py + Math.floor(i / 2) * 58;
+    g.font = '500 22px Inter'; g.fillStyle = C.accent; g.fillText(String(i + 1).padStart(2, '0'), col, row);
+    g.font = '600 28px Inter'; g.fillStyle = C.ink; g.fillText(p, col + 44, row + 1 + 1.2 * wave(1, i / 4));
+  });
+
+  // Versions.
+  g.font = '600 22px Inter';
+  let x = 80, vr = 1192;
+  VERSIONS.forEach(([nm, v], i) => {
+    if (i === 2) { x = 80; vr += 64; } // deux pastilles par ligne, à gauche du grand numéro
+    const label = nm + ' ' + v, w = spacedWidth(label, 3) + 40;
+    g.beginPath(); g.roundRect(x, vr, w, 50, 10); g.strokeStyle = 'rgba(244,236,224,.28)'; g.lineWidth = 2; g.stroke();
+    g.fillStyle = C.ink; spaced(label, x + 20, vr + 33, 3); x += w + 14;
+  });
+  g.font = '700 100px Fraunces'; g.textAlign = 'right';
+  g.save(); g.shadowColor = `rgba(229,72,59,${0.5 + 0.3 * wave(1, 0.5)})`; g.shadowBlur = 60;
+  g.fillStyle = mix(C.accent, '#ff9a6a', 0.5 + 0.5 * wave(1, 0.75)); g.fillText('26.5.1', W - 70, 1290);
+  g.restore(); g.textAlign = 'left';
+  g.restore();
+}
+
+async function send(name) {
+  const blob = await new Promise((ok) => cvs.toBlob(ok, 'image/png'));
+  const r = await fetch('/work/refonte-26/affiche/sortie/' + name, { method: 'POST', body: blob });
+  if (r.status !== 204) throw Error('Enregistrement refusé : ' + name + ' (' + r.status + ')');
+}
+window.exporter = async (frames = 180) => {
+  draw(0.3); await send('affiche-26-5-1.png');
+  for (let i = 0; i < frames; i++) { draw(i / frames); await send('image-' + String(i).padStart(3, '0') + '.png'); document.getElementById('etat').textContent = 'Image ' + (i + 1) + ' / ' + frames; }
+  document.getElementById('etat').textContent = 'Terminé';
+  return 'ok';
+};
+
+(async () => {
+  await Promise.all(['700 128px Fraunces', 'italic 600 128px Fraunces', '600 46px Fraunces', '600 28px Inter', '500 22px Inter', '800 54px Figtree'].map((f) => document.fonts.load(f)));
+  const start = performance.now();
+  const loop = (now) => { if (!window.pause) draw(((now - start) / 6000) % 1); requestAnimationFrame(loop); };
+  requestAnimationFrame(loop);
+  document.getElementById('etat').textContent = 'Prête.';
+})();
+</script>
+</body>
+</html>

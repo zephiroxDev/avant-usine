@@ -1,6 +1,6 @@
 // Catalogue : version publiée sur le serveur (au_catalog_read), avec repli sur le fichier local du site.
-import { rpc } from './api.js?v=202612032300';
-import { store, emit } from './bus.js?v=202612032300';
+import { rpc } from './api.js?v=202612042200';
+import { store, emit } from './bus.js?v=202612042200';
 
 const CACHE = 'au26-catalog';
 let volumes = [];
@@ -8,6 +8,10 @@ const byKey = new Map();
 
 /** Les chemins du catalogue sont relatifs à la racine du site (./cover-01.webp) : la v26 vit un dossier plus bas. */
 const asset = (p) => (p && p.startsWith('./') ? '../' + p.slice(2) : p || '');
+
+/** 26.5.1 : sur le serveur, les morceaux 2 à 9 du volume 3 pointent vers « 2 - Révolution.mp3 » alors que le fichier
+ *  d'Archive.org s'appelle « 02 - Révolution.mp3 » (erreur 404 : le son ne se chargeait jamais). On remet le zéro. */
+const fixSrc = (s) => (typeof s === 'string' ? s.replace(/(archive\.org\/download\/[^/]+\/)(\d)(%20-%20)/, '$10$2$3') : s);
 
 /** "Soleil ( feat.Kalif Hardcore & Soso Maness )" → titre propre + invités séparés. */
 function splitTitle(raw) {
@@ -39,7 +43,7 @@ function normalise(list) {
         title, feat,
         fullTitle: t.title,
         artist: t.artist || 'JuL',
-        src: t.src,
+        src: fixSrc(t.src),
         filename: t.filename || '',
         genius: t.genius || null,
         lyrics: typeof t.lyrics === 'string' ? t.lyrics : '',
