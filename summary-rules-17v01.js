@@ -23,7 +23,7 @@
   return new Date(value).toISOString();
  }
  function annualPeriod(year){if(!Number.isInteger(year)||year<2026||year>9998)throw new RangeError('Année invalide');return Object.freeze({year,start:parisMidnight(year),end:parisMidnight(year+1),revealAt:parisMidnight(year+1)});}
- function publicEditionAllowed(year){return Number.isInteger(year)&&year>=2027;}
+ function publicEditionAllowed(year){return Number.isInteger(year)&&year>=2026;}
  function revealed(year,now=Date.now()){return new Date(now).getTime()>=Date.parse(annualPeriod(year).revealAt);}
  function trophyMayBeExhibited(trophy,now=Date.now()){return publicEditionAllowed(trophy.year)&&revealed(trophy.year,now)&&trophy.earned===true;}
  function calendarDate(value){

@@ -3,12 +3,12 @@
 // couleur, et son nom prend cette couleur partout où il est crédité.
 // Stockage sans migration : pistes « tracks » (marquées artist + color) et « line_tracks » de la synchronisation
 // publiée, envoyées comme une correction (au_sync submit) puis publiées aussitôt (au_sync approve).
-import { h } from '../../core/dom.js?v=202612042200';
-import { act } from '../../core/api.js?v=202612042200';
-import * as cat from '../../core/catalog.js?v=202612042200';
-import { forgetLyrics, artistsOf, ARTIST_COLORS } from '../../core/lyrics.js?v=202612042200';
-import { featNames, forgetCredits, fold } from '../../core/credits.js?v=202612042200';
-import { toast } from '../../ui/overlay.js?v=202612042200';
+import { h } from '../../core/dom.js?v=202612050100';
+import { act } from '../../core/api.js?v=202612050100';
+import * as cat from '../../core/catalog.js?v=202612050100';
+import { forgetLyrics, artistsOf, ARTIST_COLORS } from '../../core/lyrics.js?v=202612050100';
+import { featNames, forgetCredits, fold } from '../../core/credits.js?v=202612050100';
+import { toast } from '../../ui/overlay.js?v=202612050100';
 
 // 26.5.1 : aussi ouvert à tous les membres depuis la page d'un featuring (« Qui chante quoi ? ») : { single, propose }.
 // En mode proposition, l'envoi reste en attente (au_sync submit seul) et un modérateur le publie depuis le Studio.

@@ -2,6 +2,23 @@
   "format": 1,
   "images": [
     {
+      "id": "26v52",
+      "patch": "26.5.2",
+      "image": "promo-26v52-public.png",
+      "original": "promo-26v52-public.png",
+      "video": "promo-26v52-public.mp4",
+      "animation": "promo-26v52-public.mp4",
+      "title": "Ton annÃ©e en vidÃ©o.",
+      "platforms": [
+        "web-pc",
+        "web-mobile",
+        "desktop-pc",
+        "android"
+      ],
+      "filename": "26.5.2 image.png",
+      "videoFilename": "26.5.2 video.mp4"
+    },
+    {
       "id": "26v51",
       "patch": "26.5.1",
       "image": "promo-26v51-public.png",

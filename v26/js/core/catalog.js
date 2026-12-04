@@ -1,6 +1,6 @@
 // Catalogue : version publiée sur le serveur (au_catalog_read), avec repli sur le fichier local du site.
-import { rpc } from './api.js?v=202612042200';
-import { store, emit } from './bus.js?v=202612042200';
+import { rpc } from './api.js?v=202612050100';
+import { store, emit } from './bus.js?v=202612050100';
 
 const CACHE = 'au26-catalog';
 let volumes = [];

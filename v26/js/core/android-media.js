@@ -1,10 +1,10 @@
 // 26.5 : appli Android — la phrase des paroles en cours sur l'écran de verrouillage et dans la notification,
 // avec les boutons Précédent / Lecture / Suivant. Le choix de la phrase se fait côté natif (AuMediaCenter.java),
 // qui continue écran éteint : ici on envoie seulement le morceau, les temps des phrases et l'état de lecture.
-import { on } from './bus.js?v=202612042200';
-import * as player from './player.js?v=202612042200';
-import { getLyrics } from './lyrics.js?v=202612042200';
-import { fr } from './dom.js?v=202612042200';
+import { on } from './bus.js?v=202612050100';
+import * as player from './player.js?v=202612050100';
+import { getLyrics } from './lyrics.js?v=202612050100';
+import { fr } from './dom.js?v=202612050100';
 
 export function startAndroidMedia() {
   const plugin = window.Capacitor?.Plugins?.AuMedia || window.Capacitor?.registerPlugin?.('AuMedia');

@@ -1,13 +1,13 @@
 // Atelier « Synchroniser des paroles ». 26.2 : un seul geste, toucher un gros bouton (phrase par phrase ou mot par mot) ;
 // l'ancienne barre à glisser (26.1) reste dans le menu « ⋯ ». Format envoyé inchangé (au_private.studio_validate_19, au_sync 'submit').
-import { h, icon, clock } from '../../core/dom.js?v=202612042200';
-import { act } from '../../core/api.js?v=202612042200';
-import * as cat from '../../core/catalog.js?v=202612042200';
-import * as player from '../../core/player.js?v=202612042200';
-import { account } from '../../core/account.js?v=202612042200';
-import { isSung, forgetLyrics } from '../../core/lyrics.js?v=202612042200';
-import { store } from '../../core/bus.js?v=202612042200';
-import { sheet, toast, confirm, closeSheet } from '../../ui/overlay.js?v=202612042200';
+import { h, icon, clock } from '../../core/dom.js?v=202612050100';
+import { act } from '../../core/api.js?v=202612050100';
+import * as cat from '../../core/catalog.js?v=202612050100';
+import * as player from '../../core/player.js?v=202612050100';
+import { account } from '../../core/account.js?v=202612050100';
+import { isSung, forgetLyrics } from '../../core/lyrics.js?v=202612050100';
+import { store } from '../../core/bus.js?v=202612050100';
+import { sheet, toast, confirm, closeSheet } from '../../ui/overlay.js?v=202612050100';
 
 export async function openStudio(initialKey) {
   if (player.isPlaying()) player.el.pause();
@@ -89,7 +89,7 @@ export async function openStudio(initialKey) {
       h('div.row-actions', h('button.btn.btn-main', { type: 'button', text: 'Continuer', onclick: async () => {
         const text = area.value.replace(/\r/g, '').split('\n').map((x) => x.trim()).filter(Boolean).join('\n');
         if (!text) { area.focus(); return; }
-        const local = await import('../../core/local.js?v=202612042200');
+        const local = await import('../../core/local.js?v=202612050100');
         await local.updateTrack(t.id, { plain: text });
         forgetLyrics(key);
         await load(key);
@@ -202,6 +202,7 @@ export async function openStudio(initialKey) {
       ui.footer.replaceChildren(
         h('button.btn.btn-line', { type: 'button', text: 'Aperçu', disabled: !done, onclick: preview }),
         h('button.btn.btn-main', { type: 'button', text: isLocal() ? 'Enregistrer sur l’appareil' : 'Envoyer pour validation', disabled: !allDone, onclick: submit }),
+        h('button.btn.btn-soft.btn-sm', { type: 'button', text: 'Dupliquer un passage', onclick: duplicate }),
         h('button.btn.btn-soft.btn-sm', { type: 'button', text: 'Tout recommencer', onclick: async () => { if (await confirmReset()) { store.del(draftKey); await load(key); } } }),
         h('button.btn.btn-soft.btn-sm', { type: 'button', text: 'Revenir au nouvel Atelier', onclick: () => { audio.pause(); store.del(CLASSIC_KEY); save(); load(key); } }));
     }
@@ -486,7 +487,7 @@ export async function openStudio(initialKey) {
   }
 
   function hit() {
-    if (!tv || previewing || !tv.tutoEl.hidden) return;
+    if (!tv || previewing || !tv.tutoEl.hidden || s.body.querySelector('.at-dup')) return;
     const x = work.i, line = work.lines[x];
     if (!line) return;
     tv.tap.classList.add('hit'); setTimeout(() => tv?.tap.classList.remove('hit'), 90);
@@ -631,6 +632,7 @@ export async function openStudio(initialKey) {
       line ? item('Supprimer cette phrase', () => { work.lines.splice(work.i, 1); if (work.i >= work.lines.length || work.lines[work.i]?.end != null) work.i = firstOpen(); save(); paintTap(); toast('Phrase supprimée.'); }) : null,
       line ? h('label.field', h('span', { text: 'Voix de cette phrase' }), voiceSel) : null,
       line ? item('Ajouter une voix', addVoice) : null,
+      item('Dupliquer un passage', duplicate),
       item('Tout recommencer', async () => { if (await confirmReset()) { store.del(draftKey); await load(key); } }),
       item('Utiliser l’ancienne barre à glisser', () => { clearCount(); audio.pause(); if (training) { work = training; training = null; } store.set(CLASSIC_KEY, true); render(); })].filter(Boolean));
   }
@@ -659,7 +661,7 @@ export async function openStudio(initialKey) {
 
   /** Ordinateur : Espace = toucher, ← = phrase précédente, R = refaire, P = pause, ↑ ↓ = vitesse. */
   function onKeyTap(e) {
-    if (!tv || isClassic() || !tv.tutoEl.hidden || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (!tv || isClassic() || !tv.tutoEl.hidden || s.body.querySelector('.at-dup') || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.target?.closest?.('input,select,textarea')) return;
     if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) hit(); }
     else if (e.key === 'ArrowLeft') { e.preventDefault(); if (work.i > 0) redoAt(work.i - 1); }
@@ -685,6 +687,58 @@ export async function openStudio(initialKey) {
     const line = work.lines[work.i];
     const v = window.prompt('Texte de la phrase (tel qu’il est chanté) :', line.text);
     if (v != null && v.trim()) { line.text = v.trim(); save(); render(); }
+  }
+
+  /** Dupliquer un passage (fonction de l'ancien Atelier 19) : on sélectionne des lettres, mots ou phrases
+      dans le texte, puis on choisit où insérer la copie. Les phrases copiées sont à synchroniser. */
+  function duplicate() {
+    clearCount(); audio.pause();
+    const host = s.body;
+    const box = h('div.at-dup', { role: 'dialog', 'aria-label': 'Dupliquer un passage' });
+    const text = h('div.at-dup-text', { tabindex: '0', 'aria-label': 'Paroles : sélectionne le passage à dupliquer' });
+    work.lines.forEach((l) => text.append(h('div', { text: l.text })));
+    const note = h('p', { text: 'Sélectionne les lettres, mots ou phrases à dupliquer (glisse le doigt ou la souris sur le texte).' });
+    let chosen = '';
+    const pick = h('button.btn.btn-main', { type: 'button', text: 'Dupliquer la sélection', disabled: true });
+    const read = () => {
+      const sel = window.getSelection();
+      if (sel && !sel.isCollapsed && text.contains(sel.anchorNode) && text.contains(sel.focusNode)) {
+        chosen = sel.toString().replace(/\r/g, '');
+        pick.disabled = !chosen.trim();
+      }
+    };
+    const close = () => { document.removeEventListener('selectionchange', read); box.remove(); };
+    document.addEventListener('selectionchange', read);
+    pick.addEventListener('pointerdown', (e) => e.preventDefault()); // garde la sélection au toucher
+    const cancel = h('button.btn.btn-line', { type: 'button', text: 'Annuler', onclick: close });
+    pick.addEventListener('click', () => {
+      read();
+      const parts = chosen.split('\n').map((x) => x.replace(/\s+/g, ' ').trim()).filter(Boolean);
+      if (!parts.length) return;
+      const dest = h('select.input', { 'aria-label': 'Emplacement du passage dupliqué' },
+        work.lines.map((l, x) => h('option', { value: String(x), text: 'Avant ' + (x + 1) + '. ' + l.text.slice(0, 60) })),
+        h('option', { value: String(work.lines.length), selected: true, text: 'À la fin des paroles' }));
+      const ok = h('button.btn.btn-main', { type: 'button', text: 'Insérer le passage', onclick: () => {
+        const at = Number(dest.value);
+        const voice = work.lines[Math.max(0, at - 1)]?.voice || 'main';
+        work.lines.splice(at, 0, ...parts.map((t) => ({ text: t, start: null, end: null, curve: [], voice })));
+        work.i = firstOpen();
+        const prev = work.lines[work.i - 1];
+        if (prev?.end != null) audio.currentTime = prev.end;
+        save(); close(); render();
+        toast(parts.length > 1 ? parts.length + ' phrases ajoutées : synchronise-les.' : 'Phrase ajoutée : synchronise-la.');
+      } });
+      box.replaceChildren(h('div.at-tcard',
+        h('h3', { text: 'Où insérer ce passage ?' }),
+        h('blockquote.at-dup-quote', parts.map((t) => h('div', { text: t }))),
+        h('label.field', h('span', { text: 'Emplacement' }), dest),
+        h('p', { text: 'Le passage copié sera à synchroniser à son tour ; les autres phrases gardent leurs repères.' }),
+        h('div.at-row', { style: { justifyContent: 'space-between' } }, cancel, ok)));
+    });
+    box.append(h('div.at-tcard', h('h3', { text: 'Dupliquer un passage' }), note, text,
+      h('div.at-row', { style: { justifyContent: 'space-between' } }, cancel, pick)));
+    host.append(box);
+    text.focus({ preventScroll: true });
   }
 
   function addVoice() {
@@ -767,7 +821,7 @@ export async function openStudio(initialKey) {
     if (isLocal()) {
       // Musique importée : la synchronisation reste sur l'appareil, rien n'est envoyé.
       try {
-        const local = await import('../../core/local.js?v=202612042200');
+        const local = await import('../../core/local.js?v=202612050100');
         await local.updateTrack(cat.track(key).id, { lyrics: studio_data, plain: studio_data.lines.join('\n') });
         forgetLyrics(key);
         store.del(draftKey);

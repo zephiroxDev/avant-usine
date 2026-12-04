@@ -1,7 +1,7 @@
 // Pages « À propos » : guide, nouveautés, applications, soutenir, confidentialité.
-import { h, icon } from '../core/dom.js?v=202612042200';
-import { go } from '../router.js?v=202612042200';
-import { toast, sheet } from '../ui/overlay.js?v=202612042200';
+import { h, icon } from '../core/dom.js?v=202612050100';
+import { go } from '../router.js?v=202612050100';
+import { toast, sheet } from '../ui/overlay.js?v=202612050100';
 
 const PAGES = {
   guide: ['Guide', guide],
@@ -49,6 +49,8 @@ const REST = [
   ['Chercher dans un volume', 'Dans Recherche, ajoute « vol 2 » (ou « volume 2 ») à ta recherche pour ne garder que les morceaux de ce volume. La ponctuation et les accents ne comptent pas.'],
   ['Sans compte', 'Les Réglages (minuteur de sommeil, animations) et la Sauvegarde de tes favoris et playlists marchent aussi sans compte : ouvre-les depuis l’avatar, en haut à droite, sous le formulaire de connexion.'],
   ['Paroles sur l’écran de verrouillage', 'Dans l’appli Android, la ligne des paroles en cours s’affiche dans la notification de lecture et sur l’écran de verrouillage, avec les boutons Précédent, Lecture/Pause et Suivant. Si rien n’apparaît, autorise les notifications de l’appli dans les réglages du téléphone.'],
+  ['Mon année en vidéo', 'Dans Ma musique › Mon année, le bouton « Mon année en vidéo » raconte ton année en une minute : temps d’écoute, morceau n°1, top 5, habitudes, trophées. Touche à droite pour avancer, à gauche pour revenir, et garde le doigt posé pour mettre en pause. Elle se lance aussi toute seule quand ton résumé annuel sort.'],
+  ['Dupliquer un passage', 'Dans l’Atelier, le menu ⋯ › « Dupliquer un passage » copie un refrain : sélectionne les lettres, mots ou phrases voulus, puis choisis où les insérer. Le passage copié se synchronise ensuite comme les autres.'],
   ['Pauses en musique', 'Pendant un long passage sans paroles (10 secondes ou plus), des petites formes se rangent pour afficher les secondes avant la reprise du chant.'],
   ['Volumes à venir', 'Les volumes pas encore sortis s’ouvrent aussi : tu y vois où en est leur préparation et, si elle est prévue, leur date de sortie en bas de la page.'],
   ['Mon année', 'Ton temps d’écoute, tes morceaux préférés, tes résumés et tes trophées, mois par mois ou sur l’année.'],
