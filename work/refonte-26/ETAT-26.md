@@ -1,8 +1,8 @@
-## 26.5.2 en préparation (5 décembre 2026, PAS ENCORE PUBLIÉE — attend le feu vert d'Iloan)
+## 26.5.2 PUBLIÉE (5 décembre 2026) : site, Windows 0.16.2, Android 0.9.2 — voir AGENTS.md
 - Fait dans le site (version 202612050100, testé dans le navigateur) : vidéo « Mon année » (`v26/js/ui/wrapped.js` + bloc CSS « 26.5.2 » en fin d'app.css ; 4 styles vinyle/neon/cassette/nuit tirés par styleFor(uid, année) ; fond sonore = n°1 au temps d'écoute ; lancement auto une fois à la sortie du résumé annuel (main.js → autoWrapped, clé au26-wrapped-seen-<uid>-<année>) + bouton sur Mon année ; image à partager 1080×1920) ; résumé lisible (`readable` dans my-year.js) ; trophées : exposition (au_trophy_collection exhibit) + progression de l'année ; Atelier : « Dupliquer un passage » (menu ⋯ et ancienne barre).
 - Serveur (accord d'Iloan du 5 décembre) : migration `trophies_2026_exhibitable_26_5_2` (year>=2026 dans au_trophy_collection/profile/progress) ; au_catalog vol. 3 : adresses « 02 - … » corrigées (published + draft, révision 14, copie dans au_catalog_history). summary-rules-17v01.js : publicEditionAllowed dès 2026 (+ test mis à jour).
 - Notes de version de l'appli Android : prepare-site.cjs copiait histories-17v01.js depuis work/github-sync-import (arrêté à 20.0.4) → copie maintenant celui de work/experience-integration. Windows prenait déjà le bon fichier. Effet à la prochaine compilation Android.
-- Reste pour publier : notes 26.5.2 (histories, patch-notes Windows/Android), versions (Windows 0.16.2, Android 0.9.2 versionCode 35), affiche promo-26v52, workflows, compilations.
+- À tester sur un vrai téléphone : son au lancement de la vidéo, partage d'image, sélection de texte au doigt dans l'Atelier.
 
 ## 26.5.1 publiée (4 décembre 2026, 22 h)
 
