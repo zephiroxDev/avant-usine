@@ -1,6 +1,6 @@
-## 26.5 publiée (3 décembre 2026, 23 h)
+## 26.5.1 publiée (4 décembre 2026, 22 h)
 
-Pochettes animées 3D, paroles sur l'écran de verrouillage Android, page du morceau depuis le lecteur, lettres sans taches : tout est publié (voir AGENTS.md). Le titre « Generation ong back » est corrigé (la mention « õng » plus bas est périmée). À tester sur un vrai téléphone Android : notification, écran verrouillé, boutons. Vidéo TikTok « Kassie la Cassette » : dossier `tiktok-kassie/` à côté du dépôt (synth.py = voix Chatterbox, environ 16 min par réplique sur ce PC ; video.py = montage).
+Couplets proposés par les membres, volume 3 réparé, Android (lettres, notification) : voir AGENTS.md. Demandes en attente d'Iloan : vidéo animée « Mon année » (4 variantes tirées au hasard par année, chiffres de chaque membre, fin sur la page Mon année) ; résumé lisible ; exposition des trophées 2026 (bloquée par le serveur, year>=2027).
 
 ## Architecture
 - `js/main.js` démarrage + routes ; `js/router.js` une seule page vivante (DOM libéré à chaque navigation).
