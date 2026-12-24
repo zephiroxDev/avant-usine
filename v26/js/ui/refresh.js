@@ -1,14 +1,14 @@
 // 27.0 : bouton « Actualiser ». Relit le catalogue, les paroles, les couplets et la page affichée, sans recharger le site
 // (la musique continue). Posé par l'aiguillage en haut des pages dont le contenu peut changer.
-import { h, icon } from '../core/dom.js?v=202612241713';
-import { emit } from '../core/bus.js?v=202612241713';
-import { toast } from './overlay.js?v=202612241713';
+import { h, icon } from '../core/dom.js?v=202612241852';
+import { emit } from '../core/bus.js?v=202612241852';
+import { toast } from './overlay.js?v=202612241852';
 
 /** Vide tout ce que le site garde en mémoire, puis relit le catalogue. Renvoie false hors ligne. */
 export async function refreshData() {
   const [{ loadCatalog }, { forgetLyrics }, { forgetCredits }, { loadPrep }] = await Promise.all([
-    import('../core/catalog.js?v=202612241713'), import('../core/lyrics.js?v=202612241713'),
-    import('../core/credits.js?v=202612241713'), import('../core/prep.js?v=202612241713')]);
+    import('../core/catalog.js?v=202612241852'), import('../core/lyrics.js?v=202612241852'),
+    import('../core/credits.js?v=202612241852'), import('../core/prep.js?v=202612241852')]);
   forgetLyrics(); forgetCredits();
   const ok = await loadCatalog(true);
   loadPrep(true).catch(() => {});

@@ -1,16 +1,19 @@
-// « Ajout spécial » : albums officiels. Informations seulement : l'écoute est fermée, aucun son n'est relié à ces pages.
-import { ALBUMS } from '../data/albums.js?v=202612241713';
-import { rpc } from './api.js?v=202612241713';
-import { emit } from './bus.js?v=202612241713';
-import { fold } from './catalog.js?v=202612241713';
+// « Ajout spécial » : albums officiels. Aucun son n'est hébergé ni relié ici : l'écoute passe par le lecteur officiel Deezer (ui/album.js).
+import { ALBUMS } from '../data/albums.js?v=202612241852';
+import { rpc } from './api.js?v=202612241852';
+import { emit } from './bus.js?v=202612241852';
+import { fold } from './catalog.js?v=202612241852';
 
 export const all = () => ALBUMS;
 export const album = (slug) => ALBUMS.find((a) => a.slug === slug) || null;
-export const KIND = { album: 'Album', tape: 'Net tape gratuite', live: 'Live' };
-export const LOCKED = 'L’écoute des albums n’est pas encore ouverte.';
+export const KIND = { album: 'Album', tape: 'Net tape gratuite', live: 'Live', collab: 'Album collectif', old: 'À l’ancienne' };
+export const artist = (a) => a.artist || 'JuL';
+/** « avec X » pour un invité ; sur un album collectif, la liste des artistes telle quelle. */
+export const guests = (a, t) => (!t[2] ? '' : a.type === 'collab' ? t[2] : 'avec ' + t[2]);
+export const NO_SOUND = 'Ce disque n’est pas sur Deezer : l’écoute n’est pas ouverte.';
 export const count = (a) => a.tracks.length;
-export const year = (a) => a.date.slice(0, 4);
-export const dateText = (a) => { const [y, m, d] = a.date.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }).replace(/^1 /, '1er '); };
+export const year = (a) => a.date.slice(0, 4) || KIND.old;
+export const dateText = (a) => { if (!a.date) return ''; const [y, m, d] = a.date.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }).replace(/^1 /, '1er '); };
 
 /* Pochettes choisies par le créateur, servies telles quelles. Tant qu'il n'y en a pas : pochette d'origine. */
 let custom = {}, asked = null;
@@ -31,7 +34,7 @@ export function sections(a, breaks = breaksOf(a)) {
   return starts.map((from, i) => ({ from, rows: rows.slice(from, starts[i + 1]),
     title: from === 0 ? (breaks.length ? 'CD 1' : '') : breaks.includes(from) ? 'CD ' + (++cd) : 'En plus sur ' + (a.extraName === 'Réédition' ? 'la réédition' : 'l’' + a.extraName.replace('Édition', 'édition')) }));
 }
-export const defaultCover = (a, big) => (a.cover.startsWith('rg:') ? 'https://coverartarchive.org/release-group/' + a.cover.slice(3) + '/front-500'
+export const defaultCover = (a, big) => (!a.cover ? '' : a.cover.startsWith('site:') ? new URL('../../covers/' + a.cover.slice(5) + '.webp', import.meta.url).href : a.cover.startsWith('rg:') ? 'https://coverartarchive.org/release-group/' + a.cover.slice(3) + '/front-500'
   : 'https://cdn-images.dzcdn.net/images/cover/' + a.cover + (big ? '/1000x1000-000000-90-0-0.jpg' : '/500x500-000000-80-0-0.jpg'));
 
 const loose = (s) => fold(s).replace(/œ/g, 'oe').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
@@ -40,6 +43,6 @@ let index = null;
 export function searchAlbums(query, max = 30) {
   const words = loose(query).split(' ').filter(Boolean);
   if (!words.length) return [];
-  index ||= ALBUMS.flatMap((a) => [{ a, i: -1, hay: loose('album ' + a.title) }, ...[...a.tracks, ...(a.extra || [])].map((t, i) => ({ a, i, t, hay: loose(t[0] + ' ' + (t[2] || '')) }))]);
+  index ||= ALBUMS.flatMap((a) => [{ a, i: -1, hay: loose('album ' + a.title + ' ' + (a.artist || '')) }, ...[...a.tracks, ...(a.extra || [])].map((t, i) => ({ a, i, t, hay: loose(t[0] + ' ' + (t[2] || '')) }))]);
   return index.filter((x) => words.every((w) => x.hay.includes(w))).sort((x, y) => (x.i < 0 ? 0 : 1) - (y.i < 0 ? 0 : 1)).slice(0, max);
 }

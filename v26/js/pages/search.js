@@ -1,11 +1,11 @@
-import { h, icon, clock } from '../core/dom.js?v=202612241713';
-import { on } from '../core/bus.js?v=202612241713';
-import * as cat from '../core/catalog.js?v=202612241713';
-import { trackRow, markCurrent, addToPlaylist, favButton } from '../ui/track.js?v=202612241713';
-import { setQuery } from '../router.js?v=202612241713';
-import * as lib from '../core/library.js?v=202612241713';
-import * as albums from '../core/albums.js?v=202612241713';
-import { still } from '../ui/album.js?v=202612241713';
+import { h, icon, clock } from '../core/dom.js?v=202612241852';
+import { on } from '../core/bus.js?v=202612241852';
+import * as cat from '../core/catalog.js?v=202612241852';
+import { trackRow, markCurrent, addToPlaylist, favButton } from '../ui/track.js?v=202612241852';
+import { setQuery } from '../router.js?v=202612241852';
+import * as lib from '../core/library.js?v=202612241852';
+import * as albums from '../core/albums.js?v=202612241852';
+import { still } from '../ui/album.js?v=202612241852';
 
 export default function search(page, _params, query) {
   // ?playlist=<id> : mode « ajouter à cette playlist » (ajout direct, sans redemander).
@@ -42,7 +42,7 @@ export default function search(page, _params, query) {
     const found = cat.search(q);
     count.textContent = found.length ? found.length + ' résultat' + (found.length > 1 ? 's' : '') : '';
     const discs = target ? [] : albums.searchAlbums(q);
-    official.replaceChildren(...(discs.length ? [h('div.section-head', { style: { marginTop: '34px' } }, h('h2', { text: 'Albums officiels' })), h('p.note', { text: albums.LOCKED }), h('div.tracks', discs.map(discRow))] : []));
+    official.replaceChildren(...(discs.length ? [h('div.section-head', { style: { marginTop: '34px' } }, h('h2', { text: 'Albums officiels' })), h('div.tracks', discs.map(discRow))] : []));
     if (!found.length && discs.length) { results.replaceChildren(h('p.note', { text: 'Aucun morceau des volumes ne correspond, mais voici ce que contiennent les albums officiels.' })); return; }
     if (!found.length) { results.replaceChildren(h('p.empty', { text: 'Aucun morceau ne correspond à « ' + q + ' ». Vérifie l’orthographe ou essaie un autre mot.' })); return; }
     results.replaceChildren(...found.slice(0, 120).map((t) => trackRow(t, {
@@ -55,5 +55,5 @@ export default function search(page, _params, query) {
 }
 
 const discRow = ({ a, i, t }) => h('a.trk.trk-album', { href: '#/album/' + a.slug + (i < 0 ? '' : '?titre=' + i) }, Object.assign(still(a), { className: 'trk-cover' }),
-  h('span.trk-main', h('span.trk-title', { text: t ? t[0] : a.title }), h('span.trk-sub', { text: t ? a.title + ' · ' + albums.year(a) + (t[2] ? ' · avec ' + t[2] : '') : albums.KIND[a.type] + ' · ' + albums.year(a) + ' · ' + albums.count(a) + ' titres' })),
+  h('span.trk-main', h('span.trk-title', { text: t ? t[0] : a.title }), h('span.trk-sub', { text: t ? a.title + ' · ' + albums.year(a) + (t[2] ? ' · ' + albums.guests(a, t) : '') : albums.KIND[a.type] + ' · ' + albums.year(a) + ' · ' + albums.count(a) + ' titres' })),
   h('span.trk-time', { text: t ? clock(t[1]) : '' }));

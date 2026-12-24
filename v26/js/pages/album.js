@@ -1,19 +1,20 @@
-import { h, icon, clock } from '../core/dom.js?v=202612241713';
-import { on } from '../core/bus.js?v=202612241713';
-import * as albums from '../core/albums.js?v=202612241713';
-import { heroCover } from '../ui/album.js?v=202612241713';
-import { can } from '../core/account.js?v=202612241713';
-import { go } from '../router.js?v=202612241713';
+import { h, clock } from '../core/dom.js?v=202612241852';
+import { on } from '../core/bus.js?v=202612241852';
+import * as albums from '../core/albums.js?v=202612241852';
+import { heroCover, deezerPlayer } from '../ui/album.js?v=202612241852';
+import { can } from '../core/account.js?v=202612241852';
+import { go } from '../router.js?v=202612241852';
 
 export default function albumPage(page, { slug }, query) {
   const a = albums.album(slug);
   if (!a) { go('/albums', { replace: true }); return; }
   const list = albums.all(), at = list.indexOf(a);
+  const listen = deezerPlayer(a);
   const cover = h('div.album-cover', heroCover(a));
   const total = a.tracks.reduce((s, t) => s + t[1], 0), hours = Math.floor(total / 3600), mins = Math.round((total % 3600) / 60);
   const row = (t, n, i) => h('div.trk', { dataset: { i } }, h('span.trk-n', { text: String(n).padStart(2, '0') }),
-    h('div.trk-main', h('span.trk-title', { text: t[0] }), t[2] ? h('span.trk-sub', { text: 'avec ' + t[2] }) : null),
-    h('span.trk-time', { text: clock(t[1]) }));
+    h('div.trk-main', h('span.trk-title', { text: t[0] }), t[2] ? h('span.trk-sub', { text: albums.guests(a, t) }) : null),
+    t[1] ? h('span.trk-time', { text: clock(t[1]) }) : null);
   const blocks = () => albums.sections(a).flatMap((s) => [s.title ? h('h2.disc-title', { text: s.title }) : null, h('div.tracks', s.rows.map((t, k) => row(t, k + 1, s.from + k)))]).filter(Boolean);
   const near = (x, label) => (x ? h('a.btn.btn-line.btn-sm', { href: '#/album/' + x.slug }, h('span', { text: label + x.title })) : null);
   const body = h('section.wrap', { 'aria-label': 'Titres' }, blocks());
@@ -22,13 +23,13 @@ export default function albumPage(page, { slug }, query) {
       h('div.vol-meta',
         h('a.eyebrow', { href: '#/albums', text: '‹ Albums officiels' }),
         h('h1.title', { text: a.title }),
-        h('p.facts', h('span', { text: 'JuL' }), h('span', { text: albums.KIND[a.type] }), h('span', { text: albums.dateText(a) })),
-        h('p.facts', h('span', { text: a.tracks.length + ' titres' }), h('span', { text: (hours ? hours + ' h ' : '') + (hours ? String(mins).padStart(2, '0') : mins) + (hours ? '' : ' min') })),
-        h('p.locked-note', icon('lock'), h('span', { text: albums.LOCKED })),
+        h('p.facts', h('span', { text: albums.artist(a) }), h('span', { text: albums.KIND[a.type] }), a.date ? h('span', { text: albums.dateText(a) }) : null),
+        h('p.facts', h('span', { text: a.tracks.length + ' titres' }), total ? h('span', { text: (hours ? hours + ' h ' : '') + (hours ? String(mins).padStart(2, '0') : mins) + (hours ? '' : ' min') }) : null),
+        listen.el,
         can('creator') ? h('div.row-actions', h('a.btn.btn-line.btn-sm', { href: '#/compte/studio?outil=pochettes&album=' + a.slug, text: 'Modifier pochette et CD' })) : null)),
     body,
     h('footer.wrap.album-foot', h('div.row-actions', near(list[at + 1], '‹ '), at > 0 ? h('a.btn.btn-line.btn-sm', { href: '#/album/' + list[at - 1].slug }, h('span', { text: list[at - 1].title + ' ›' })) : null),
-      h('p.note', { text: 'Titres, durées et dates : Deezer et MusicBrainz.' })));
+      h('p.note', { text: a.type === 'old' ? 'Titres et ordre : relevés sur le site Ovnizik.' : 'Titres, durées et dates : Deezer et MusicBrainz.' })));
   const spot = query?.get('titre');
   if (spot) { const r = body.querySelector('[data-i="' + (Number(spot) || 0) + '"]'); if (r) { r.classList.add('spot'); requestAnimationFrame(() => r.scrollIntoView({ block: 'center' })); setTimeout(() => r.classList.remove('spot'), 3400); } }
   const art = () => { const c = albums.customOf(a); return c.still + '|' + c.motion; };
@@ -38,5 +39,5 @@ export default function albumPage(page, { slug }, query) {
     if (albums.breaksOf(a).join() !== cut) { cut = albums.breaksOf(a).join(); body.replaceChildren(...blocks()); }
   });
   albums.loadCovers();
-  return off;
+  return () => { off(); listen.stop(); };
 }

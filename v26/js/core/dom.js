@@ -72,6 +72,7 @@ const P = {
   plus: '<path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',
   share: '<path d="M12 15V4m0 0L8 8m4-4 4 4M6 12v6.5A1.5 1.5 0 0 0 7.5 20h9a1.5 1.5 0 0 0 1.5-1.5V12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
   home: '<path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
+  sleeve: '<path d="M14 5H5.5A1.5 1.5 0 0 0 4 6.500v11A1.500 1.500 0 0 0 5.500 19H14z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M14 6.500a5.500 5.500 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9 9.500v5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
   disc: '<circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/>',
   library: '<path d="M5 4v16M10 4v16M14.5 5l4.5 15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
   people: '<circle cx="9" cy="9" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 20c.6-3.4 3-5.2 6-5.2s5.4 1.8 6 5.2M16 5.6a3 3 0 0 1 0 6M17.6 15c1.9.6 3 2.2 3.4 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
