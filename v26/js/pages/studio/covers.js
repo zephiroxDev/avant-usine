@@ -1,10 +1,10 @@
-// Studio : pochettes des albums officiels. Les fichiers partent tels quels, sans aucune compression.
-import { h } from '../../core/dom.js?v=202612241600';
-import { act, upload, removeFile } from '../../core/api.js?v=202612241600';
-import * as albums from '../../core/albums.js?v=202612241600';
-import { still, heroCover } from '../../ui/album.js?v=202612241600';
-import { progressButton } from '../../ui/motion.js?v=202612241600';
-import { toast, confirm } from '../../ui/overlay.js?v=202612241600';
+// Studio : pochettes et découpage en CD des albums officiels. Les fichiers partent tels quels, sans aucune compression.
+import { h } from '../../core/dom.js?v=202612241713';
+import { act, upload, removeFile } from '../../core/api.js?v=202612241713';
+import * as albums from '../../core/albums.js?v=202612241713';
+import { still, heroCover } from '../../ui/album.js?v=202612241713';
+import { progressButton } from '../../ui/motion.js?v=202612241713';
+import { toast, confirm } from '../../ui/overlay.js?v=202612241713';
 
 const BUCKET = 'au-album-covers', MAX = 50 * 1024 * 1024;
 const TYPES = { still: { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/avif': 'avif', 'image/gif': 'gif' }, motion: { 'video/mp4': 'mp4', 'video/webm': 'webm', 'image/gif': 'gif', 'image/webp': 'webp', 'image/avif': 'avif' } };
@@ -17,7 +17,7 @@ export async function pochettes(box) {
   if (albums.album(wanted)) one(albums.album(wanted)); else grid();
 
   function grid() {
-    box.replaceChildren(h('p.note', { text: 'Choisis un album. Ta pochette remplace l’originale partout sur le site.' }),
+    box.replaceChildren(h('p.note', { text: 'Choisis un album. Tu peux changer sa pochette et répartir ses titres en CD 1, CD 2…' }),
       h('div.grid-vol', albums.all().map((a) => {
         const c = albums.customOf(a);
         return h('button.vol', { type: 'button', onclick: () => { one(a); window.scrollTo(0, 0); } }, still(a), h('div', h('h3', { text: a.title }), h('p', { text: c.motion ? 'Ta version animée' : c.still ? 'Ta pochette' : 'Originale' })));
@@ -36,7 +36,8 @@ export async function pochettes(box) {
       c.still || c.motion ? h('button.btn.btn-danger.btn-sm', { type: 'button', style: { justifySelf: 'start' }, text: 'Remettre la pochette originale', onclick: async () => {
         if (!(await confirm('Remettre la pochette originale ?', 'Ta pochette et sa version animée seront retirées de « ' + a.title + ' ».', { ok: 'Remettre l’originale', danger: true }))) return;
         try { await save(a, { still: '', motion: '' }); } catch (e) { toast(e.message); }
-      } }) : '');
+      } }) : '',
+      discs(a));
   }
 
   function part(a, kind, title, text) {
@@ -65,6 +66,28 @@ export async function pochettes(box) {
       h('p.note', { text: now ? (/archive\.org/.test(now) ? 'En place : lien Archive.org.' : 'En place : ton fichier.') : 'Rien pour le moment.' }),
       h('div.row-actions', pick, file, now ? h('button.btn.btn-line.btn-sm', { type: 'button', text: 'Retirer', onclick: async () => { try { await save(a, { [kind]: '' }); } catch (e) { toast(e.message); } } }) : null),
       h('div.cover-link', link, keep));
+  }
+
+  /** Répartition en CD : on touche le titre où commence le CD suivant. */
+  function discs(a) {
+    const tile = h('div.tile', { style: { gap: '12px' } });
+    let cuts = [...albums.breaksOf(a)];
+    const send = async (value, e) => {
+      const b = e.currentTarget; b.disabled = true;
+      try { await act('au_album_covers_28', 'discs', { slug: a.slug, discs: value }); await albums.loadCovers(true); toast('Tracklist mise à jour.'); cuts = [...albums.breaksOf(a)]; paint(); } catch (err) { toast(err.message); b.disabled = false; }
+    };
+    const paint = () => {
+      const changed = cuts.join() !== albums.breaksOf(a).join();
+      tile.replaceChildren(h('h3', { text: 'CD 1, CD 2…' }),
+        h('p', { text: 'Touche « Nouveau CD » sur le titre où commence le CD suivant. Rien ne change sur le site avant « Enregistrer ».' }),
+        ...albums.sections(a, cuts).flatMap((s) => [s.title ? h('h4.disc-title', { style: { margin: '10px 0 0' }, text: s.title }) : null,
+          h('div.tracks', s.rows.map((t, k) => { const i = s.from + k, on = cuts.includes(i); return h('div.trk', h('span.trk-n', { text: String(k + 1).padStart(2, '0') }), h('div.trk-main', h('span.trk-title', { text: t[0] })),
+            i ? h('button.btn.btn-sm' + (on ? '.btn-soft' : '.btn-line'), { type: 'button', 'aria-label': (on ? 'Ne plus commencer de CD à ' : 'Commencer un nouveau CD à ') + t[0], text: on ? 'Rattacher' : 'Nouveau CD', disabled: !on && cuts.length >= 9, onclick: () => { cuts = on ? cuts.filter((n) => n !== i) : [...cuts, i].sort((x, y) => x - y); paint(); } }) : h('span')); }))].filter(Boolean)),
+        h('div.row-actions', h('button.btn.btn-main.btn-sm', { type: 'button', text: 'Enregistrer', disabled: !changed, onclick: (e) => send(cuts, e) }),
+          Array.isArray(albums.customOf(a).discs) ? h('button.btn.btn-line.btn-sm', { type: 'button', text: 'Remettre d’origine', onclick: (e) => send(null, e) }) : ''));
+    };
+    paint();
+    return tile;
   }
 
   /** Enregistre, puis efface l'ancien fichier devenu inutile (la place est limitée). */

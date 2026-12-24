@@ -1,8 +1,8 @@
 // « Ajout spécial » : albums officiels. Informations seulement : l'écoute est fermée, aucun son n'est relié à ces pages.
-import { ALBUMS } from '../data/albums.js?v=202612241600';
-import { rpc } from './api.js?v=202612241600';
-import { emit } from './bus.js?v=202612241600';
-import { fold } from './catalog.js?v=202612241600';
+import { ALBUMS } from '../data/albums.js?v=202612241713';
+import { rpc } from './api.js?v=202612241713';
+import { emit } from './bus.js?v=202612241713';
+import { fold } from './catalog.js?v=202612241713';
 
 export const all = () => ALBUMS;
 export const album = (slug) => ALBUMS.find((a) => a.slug === slug) || null;
@@ -19,6 +19,18 @@ export function loadCovers(fresh = false) {
   return asked;
 }
 export const customOf = (a) => custom[a.slug] || { still: '', motion: '' };
+/** Rangs (à partir de 0) où commence un nouveau CD : choix du créateur, sinon découpage d'origine. */
+export const originalBreaks = (a) => (a.discs || []).slice(0, -1).reduce((l, n) => [...l, (l[l.length - 1] || 0) + n], []);
+export const breaksOf = (a) => (Array.isArray(customOf(a).discs) ? customOf(a).discs.filter((n) => n < rowsOf(a).length) : originalBreaks(a));
+export const rowsOf = (a) => [...a.tracks, ...(a.extra || [])];
+/** Découpe la liste : [{ title, from, rows }]. Les titres d'une réédition gardent leur intertitre, sauf si un CD commence là. */
+export function sections(a, breaks = breaksOf(a)) {
+  const rows = rowsOf(a), extra = a.extra?.length ? a.tracks.length : -1;
+  const starts = [...new Set([0, ...breaks, ...(extra > 0 ? [extra] : [])])].sort((x, y) => x - y);
+  let cd = 1;
+  return starts.map((from, i) => ({ from, rows: rows.slice(from, starts[i + 1]),
+    title: from === 0 ? (breaks.length ? 'CD 1' : '') : breaks.includes(from) ? 'CD ' + (++cd) : 'En plus sur ' + (a.extraName === 'Réédition' ? 'la réédition' : 'l’' + a.extraName.replace('Édition', 'édition')) }));
+}
 export const defaultCover = (a, big) => (a.cover.startsWith('rg:') ? 'https://coverartarchive.org/release-group/' + a.cover.slice(3) + '/front-500'
   : 'https://cdn-images.dzcdn.net/images/cover/' + a.cover + (big ? '/1000x1000-000000-90-0-0.jpg' : '/500x500-000000-80-0-0.jpg'));
 

@@ -1,7 +1,7 @@
-import { h } from '../core/dom.js?v=202612241600';
-import * as cat from '../core/catalog.js?v=202612241600';
+import { h } from '../core/dom.js?v=202612241713';
+import * as cat from '../core/catalog.js?v=202612241713';
 
-import { shelfTabs } from '../ui/album.js?v=202612241600';
+import { shelfTabs } from '../ui/album.js?v=202612241713';
 
 export default function volumes(page) {
   const ready = cat.available();
