@@ -21,7 +21,7 @@ export function artistColors(key) {
   return cache.get(key);
 }
 /** Après une attribution dans le Studio : relire les couleurs. */
-export const forgetCredits = (key) => cache.delete(key);
+export const forgetCredits = (key) => (key == null ? cache.clear() : cache.delete(key));
 
 /** Invités d'un titre : « Soso Maness & Kalif Hardcore » → ['Soso Maness', 'Kalif Hardcore']. */
 export const featNames = (feat) => String(feat || '').split(/\s*(?:&|,|\bet\b|\bx\b)\s*/i).map((x) => x.trim()).filter(Boolean);

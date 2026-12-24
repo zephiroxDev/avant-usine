@@ -61,6 +61,19 @@ export function trackRow(t, opts = {}) {
   return row;
 }
 
+/** 26.6 : ligne du morceau qui vient de nous amener ici (?morceau=clé) : ramenée à l'écran et mise en lumière. */
+export function spotlight(root, key) {
+  const row = key && [...root.querySelectorAll('.trk')].find((r) => r.dataset.key === key);
+  if (!row) return false;
+  // Après le retour en haut fait par l'aiguillage, une fois la page posée.
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    row.scrollIntoView({ block: 'center', behavior: document.documentElement.dataset.motion === 'off' ? 'auto' : 'smooth' });
+    row.classList.remove('spot'); void row.offsetWidth; row.classList.add('spot');
+    row.addEventListener('animationend', (e) => { if (e.target === row) row.classList.remove('spot'); });
+  }));
+  return true;
+}
+
 /** Met à jour l'état « en cours » de toutes les lignes affichées. */
 export function markCurrent(root = document) {
   const key = player.current()?.key;

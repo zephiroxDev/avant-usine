@@ -29,7 +29,7 @@ export default function device(body) {
     list, status));
   list.replaceChildren(...cat.available().map((v) => h('div.trk.with-cover',
     h('img.trk-cover', { src: v.cover, alt: '', width: '44', height: '44' }),
-    h('span.trk-main', h('span.trk-title', { text: v.title }), h('span.trk-sub', { text: v.tracks.length + ' morceaux' })),
+    h('span.trk-main', h('span.trk-title', { text: v.title }), h('span.trk-sub', { text: cat.countText(v.tracks.length) })),
     h('button.btn.btn-line.btn-sm', { type: 'button', onclick: () => prepare(v) }, icon('download'), h('span', { text: 'Préparer' })))));
   return () => controller?.abort();
 

@@ -67,7 +67,8 @@ export function artistsOf(src) {
 }
 
 /** Oublie les paroles gardées en mémoire (après une modification dans l'Atelier). */
-export const forgetLyrics = (key) => cache.delete(key);
+/** Sans clé : tout oublier (bouton « Actualiser »). */
+export const forgetLyrics = (key) => (key == null ? cache.clear() : cache.delete(key));
 
 async function fetchLyrics(key) {
   if (key.startsWith('local:')) { const t = catalogTrack(key); return t ? localLyrics(t) : { synced: false, lines: [] }; }

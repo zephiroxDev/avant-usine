@@ -66,16 +66,18 @@ async function staticCatalog() {
 }
 
 /** Affiche tout de suite (mémoire locale ou fichier du site), puis met à jour depuis le serveur en arrière-plan. */
-export async function loadCatalog() {
+export async function loadCatalog(wait = false) {
   const cached = store.get(CACHE);
   if (cached?.length) normalise(cached);
   else { try { normalise(await staticCatalog()); } catch { /* le serveur prendra le relais */ } }
   const refresh = rpc('au_catalog_read').then((fresh) => {
-    if (!Array.isArray(fresh) || !fresh.length) return;
+    if (!Array.isArray(fresh) || !fresh.length) return false;
     const changed = JSON.stringify(fresh) !== JSON.stringify(cached);
     store.set(CACHE, fresh);
     if (changed) { normalise(fresh); fillZips(); emit('catalog'); }
-  }).catch(() => {});
+    return true;
+  }).catch(() => false);
+  if (wait) return refresh; // bouton « Actualiser » : on attend la réponse du serveur
   if (!volumes.length) await refresh;
   fillZips();
 }
@@ -110,6 +112,15 @@ export const prepTracksOf = (n) => prepByVolume.get(Number(n)) || [];
 export const track = (key) => byKey.get(String(key)) || prepTracks.get(String(key)) || extra(String(key)) || null;
 export const allTracks = () => volumes.flatMap((v) => v.tracks);
 export const trackCount = () => byKey.size;
+/** 26.6 : « 118 morceaux » compté au moment de l'affichage (jamais écrit en dur). */
+export const countText = (n) => n + (n > 1 ? ' morceaux' : ' morceau');
+// Le nombre de morceaux suit le serveur sans recharger le site : relu au retour sur l'onglet, toutes les 5 minutes au plus.
+let readAt = Date.now();
+if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible' || Date.now() - readAt < 300000) return;
+  readAt = Date.now();
+  loadCatalog(true).catch(() => {});
+});
 
 /** Comparaison sans accents ni casse. */
 export const fold = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[’']/g, "'").replace(/\s+/g, ' ').trim();

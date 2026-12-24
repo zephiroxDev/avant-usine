@@ -3,13 +3,13 @@ import { rpc } from './api.js?v=202612241310';
 import { account } from './account.js?v=202612241310';
 import { on } from './bus.js?v=202612241310';
 import * as player from './player.js?v=202612241310';
-import { app } from './platform.js?v=202612241310';
+import { app, isTV } from './platform.js?v=202612241310';
 
 const queue = [];
 let timer = 0;
 const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, (c) => (c ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (c / 4)))).toString(16)));
 // Même plateforme que l'ancien site (Mon année les regroupe ainsi) : appli Windows, site sur téléphone, site sur PC.
-const platform = app === 'desktop' || location.protocol === 'avantusine:' ? 'desktop-pc' : matchMedia('(pointer:coarse)').matches ? 'web-mobile' : 'web-pc';
+const platform = app === 'desktop' || location.protocol === 'avantusine:' ? 'desktop-pc' : isTV ? 'tv' : app === 'android' ? 'android' : matchMedia('(pointer:coarse)').matches ? 'web-mobile' : 'web-pc';
 // Session d'écoute : nouvelle après 30 min sans activité (comme l'ancien site).
 let sessionId = null;
 let lastActivity = 0;

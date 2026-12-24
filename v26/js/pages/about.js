@@ -72,7 +72,7 @@ function guide(body) {
 }
 
 /* ---------- Nouveautés ---------- */
-const PLATFORMS = [['web-pc', 'Site sur ordinateur'], ['web-mobile', 'Site sur téléphone'], ['ios', 'iPhone et iPad'], ['desktop-pc', 'Windows'], ['android', 'Android'], ['ps4', 'PS4 (en pause)']];
+const PLATFORMS = [['web-pc', 'Site sur ordinateur'], ['web-mobile', 'Site sur téléphone'], ['ios', 'iPhone et iPad'], ['desktop-pc', 'Windows'], ['android', 'Android'], ['tv', 'Télé'], ['ps4', 'PS4 (en pause)']];
 async function nouveautes(body) {
   body.append(h('div.loading', h('div.spin', { role: 'status', 'aria-label': 'Chargement' })));
   if (!window.AU_PLATFORM_HISTORIES) await new Promise((ok) => { const s = document.createElement('script'); s.src = '../histories-17v01.js'; s.onload = ok; s.onerror = ok; document.head.append(s); });

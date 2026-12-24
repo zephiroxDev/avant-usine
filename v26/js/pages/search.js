@@ -15,7 +15,7 @@ export default function search(page, _params, query) {
   const idle = h('div', h('div.section-head', { style: { marginTop: '28px' } }, h('h2', { text: 'Parcourir' })),
     h('div.grid-vol', cat.available().map((v) => h('a.vol', { href: '#/volume/' + v.number },
       h('img.cover', { src: v.cover, alt: '', loading: 'lazy', width: '300', height: '300' }),
-      h('div', h('h3', { text: v.title }), h('p', { text: v.tracks.length + ' morceaux' }))))));
+      h('div', h('h3', { text: v.title }), h('p', { text: cat.countText(v.tracks.length) }))))));
 
   page.append(
     h('header.wrap.page-head',

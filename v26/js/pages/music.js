@@ -37,7 +37,7 @@ export default function music(page, { section = 'favoris' }, query) {
       const mine = h('div');
       const take = h('div', { style: { marginTop: '40px', paddingTop: '28px', borderTop: '1px solid var(--line)' } });
       body.replaceChildren(mine, localOnly ? '' : take);
-      import('./imported.js?v=202612241310').then((m) => { const off = m.default(mine); offs.push(off); });
+      import('./imported.js?v=202612241310').then((m) => { const off = m.default(mine, query); offs.push(off); });
       if (!localOnly) import('./device.js?v=202612241310').then((m) => { const off = m.default(take); offs.push(off); });
       return;
     }

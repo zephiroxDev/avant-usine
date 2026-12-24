@@ -4,6 +4,7 @@ import { act, rpc, client } from '../../core/api.js?v=202612241310';
 import * as cat from '../../core/catalog.js?v=202612241310';
 import { sheet, toast, confirm } from '../../ui/overlay.js?v=202612241310';
 import { artistsOf } from '../../core/lyrics.js?v=202612241310';
+import { PLATFORM_NAMES } from '../../core/platform.js?v=202612241310';
 
 const when = (iso) => { try { return new Date(iso).toLocaleString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }); } catch { return ''; } };
 const title = (key) => cat.track(key)?.title || key || 'Morceau';
@@ -258,8 +259,7 @@ export async function promo(box) {
   box.replaceChildren(...(items.length ? items.map((it) => {
     const img = it.image || it.png || it.src || '';
     const st = status.find((s) => s.image === img);
-    const PLATFORM = { 'web-pc': 'Site PC', 'web-mobile': 'Site mobile', 'desktop-pc': 'Windows', ios: 'iPhone et iPad', android: 'Android', ps4: 'PS4' };
-    const platforms = Array.isArray(it.platforms) ? it.platforms.map((p) => PLATFORM[p] || p).join(', ') : '';
+    const platforms = Array.isArray(it.platforms) ? it.platforms.map((p) => PLATFORM_NAMES[p] || p).join(', ') : '';
     return row((it.patch ? 'Version ' + it.patch : img) + (st?.published ? ' · publiée' : ''), [it.title, platforms].filter(Boolean).join(' · '),
       img ? h('a.btn.btn-line.btn-sm', { href: '../' + img.replace(/^\.\//, ''), target: '_blank', rel: 'noopener', text: 'Voir l’affiche' }) : null,
       (it.video || it.mp4) ? h('a.btn.btn-line.btn-sm', { href: '../' + String(it.video || it.mp4).replace(/^\.\//, ''), target: '_blank', rel: 'noopener', text: 'Voir la vidéo' }) : null,

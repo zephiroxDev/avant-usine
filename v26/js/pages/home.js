@@ -10,9 +10,7 @@ export default function home(page) {
 
   const hero = h('section.wrap.hero',
     h('div.hero-copy',
-      h('p.eyebrow', { text: 'Les premiers sons de JuL' }),
-      h('h1.title-lg', 'Avant les albums, ', h('em', { text: 'déjà tout un univers.' })),
-      h('p.lede', { text: `${cat.trackCount()} morceaux d’avant l’usine, réunis en ${vols.length} volumes, avec les paroles qui défilent au rythme du chant.` }),
+      h('h1.eyebrow', { text: 'Les premiers sons de JuL' }),
       h('div.row-actions',
         h('button.btn.btn-main', { type: 'button', onclick: () => { const c = player.current(); if (c) { player.toggle(); window.AU26.openPlayer(); } else if (first) { player.playKey(first.key); window.AU26.openPlayer(); } } }, icon('play'), h('span', { text: 'Lancer l’écoute' })),
         h('button.btn.btn-line', { type: 'button', onclick: () => { const all = cat.allTracks(); const t = all[Math.floor(Math.random() * all.length)]; if (t) { player.playKey(t.key); window.AU26.openPlayer(); } } }, icon('shuffle'), h('span', { text: 'Un morceau au hasard' })))));
@@ -35,7 +33,7 @@ export default function home(page) {
     h('div.section-head', h('h2', { text: 'Les volumes' }), h('a.more', { href: '#/volumes', text: 'Tout voir' })),
     h('div.grid-vol', vols.map((v) => h('a.vol', { href: '#/volume/' + v.number },
       h('img.cover', { src: v.cover, alt: '', loading: 'lazy', width: '300', height: '300' }),
-      h('div', h('h3', { text: v.title }), h('p', { text: v.tracks.length + ' morceaux' }))))));
+      h('div', h('h3', { text: v.title }), h('p', { text: cat.countText(v.tracks.length) }))))));
 
   const tiles = h('section.wrap.section',
     h('div.tiles',

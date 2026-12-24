@@ -2,7 +2,7 @@ import { h, icon } from '../core/dom.js?v=202612241310';
 import { on } from '../core/bus.js?v=202612241310';
 import * as cat from '../core/catalog.js?v=202612241310';
 import * as player from '../core/player.js?v=202612241310';
-import { trackRow, markCurrent } from '../ui/track.js?v=202612241310';
+import { trackRow, markCurrent, spotlight } from '../ui/track.js?v=202612241310';
 import { credits } from '../core/credits.js?v=202612241310';
 import { go } from '../router.js?v=202612241310';
 import { can } from '../core/account.js?v=202612241310';
@@ -10,7 +10,7 @@ import { toast } from '../ui/overlay.js?v=202612241310';
 import { openOutside } from '../ui/links.js?v=202612241310';
 import { loadPrep, prepOf, whenText, RICKROLL } from '../core/prep.js?v=202612241310';
 
-export default function volume(page, { n }) {
+export default function volume(page, { n }, query) {
   const v = cat.volume(n);
   if (!v) { go('/volumes', { replace: true }); return; }
   if (!v.tracks.length) return upcomingVolume(page, v);
@@ -25,13 +25,14 @@ export default function volume(page, { n }) {
       h('div.vol-meta',
         h('p.eyebrow', { text: 'Volume ' + v.number }),
         h('h1.title', { text: v.title }),
-        h('p.facts', h('span', { text: 'JuL' }), h('span', { text: v.tracks.length + ' morceaux' })),
+        h('p.facts', h('span', { text: 'JuL' }), h('span', { text: cat.countText(v.tracks.length) })),
         h('div.row-actions',
           h('button.btn.btn-main', { type: 'button', onclick: () => { player.setShuffle(false); player.playList(keys, keys[0]); window.AU26.openPlayer(); } }, icon('play'), h('span', { text: 'Écouter le volume' })),
           h('button.btn.btn-line', { type: 'button', onclick: () => { player.setShuffle(true); player.playList(keys, keys[Math.floor(Math.random() * keys.length)]); window.AU26.openPlayer(); } }, icon('shuffle'), h('span', { text: 'Aléatoire' })),
           zipSlot))),
     h('section.wrap', { 'aria-label': 'Morceaux' }, list));
   paintZip();
+  spotlight(list, query?.get('morceau'));
   const offs = [on('player', () => markCurrent(list)), on('catalog', paintZip)];
   return () => offs.forEach((f) => f());
 

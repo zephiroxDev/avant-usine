@@ -1,12 +1,14 @@
 // Aiguillage par adresse (#/volumes, #/morceau/1:1…). Une seule page vivante à la fois :
 // la précédente est retirée du document et ses écouteurs sont libérés.
 import { h } from './core/dom.js?v=202612241310';
-import { emit } from './core/bus.js?v=202612241310';
+import { emit, on } from './core/bus.js?v=202612241310';
 
 const routes = [];      // { re, keys, load, tab }
 let host = null;
 let cleanup = null;
 let generation = 0;
+// Pages dont le contenu peut changer pendant la visite : elles reçoivent le bouton « Actualiser ».
+const FRESH = /^\/(volumes?|morceau|communaute|playlist|ma-musique|compte\/studio|a-propos\/(nouveautes|applications))(\/|$)/;
 
 export function route(pattern, load, tab) {
   const keys = [];
@@ -38,7 +40,26 @@ export function setQuery(params) {
 let allowed = null;
 export function restrictTo(list, home) { allowed = { list, home }; }
 
-async function render() {
+/** Relit les données puis reconstruit la page affichée, à la même hauteur. */
+export async function refreshPage() {
+  const { refreshData } = await import('./ui/refresh.js?v=202612241310');
+  const ok = await refreshData();
+  const y = window.scrollY;
+  await render(true);
+  requestAnimationFrame(() => window.scrollTo(0, y));
+  return ok;
+}
+
+async function addRefresh(page, p) {
+  const head = page.querySelector('.page-head,.vol-head,.song-head');
+  if (!head || !FRESH.test(p) || head.querySelector('.refresh')) return;
+  const { refreshButton } = await import('./ui/refresh.js?v=202612241310');
+  if (!head.isConnected || head.querySelector('.refresh')) return;
+  head.classList.add('has-refresh');
+  head.append(refreshButton(refreshPage));
+}
+
+async function render(keep = false) {
   const { path: p, query } = path();
   // Un ancien fichier gardé en cache peut charger un deuxième exemplaire du routeur, jamais démarré :
   // on recharge une fois le site pour que tous les fichiers soient de la même version.
@@ -60,7 +81,7 @@ async function render() {
   host.replaceChildren(page);
   // 26.4 : retour en haut tout de suite ; avant, il se faisait une fois la page chargée (Applications attend GitHub)
   // et ramenait en haut quelqu'un qui avait déjà commencé à lire. Le titre de l'onglet ne garde plus l'ancienne page.
-  window.scrollTo(0, 0);
+  if (keep !== true) window.scrollTo(0, 0);
   document.title = 'Avant l’usine';
   emit('route', { path: p, tab: match.tab });
   try {
@@ -74,8 +95,9 @@ async function render() {
     if (gen === generation) page.replaceChildren(h('div.wrap.page-head', h('h1.title', { text: 'Oups.' }), h('p.lede', { text: 'Cette page n’a pas pu s’afficher. Recharge le site ou réessaie dans un instant.' })));
   }
   if (gen === generation) {
+    addRefresh(page, p).catch(() => {});
     // (le retour en haut se fait maintenant dès le changement de page, plus après le chargement)
-    page.focus({ preventScroll: true });
+    if (keep !== true) page.focus({ preventScroll: true });
     // 26.4 : sur téléphone, l'onglet choisi d'une rangée qui défile est ramené à l'écran (il restait coupé au bord).
     for (const list of page.querySelectorAll('.tablist')) {
       const sel = list.querySelector('[aria-selected="true"]');
@@ -93,6 +115,8 @@ export function start(el) {
   host = el;
   setTimeout(() => sessionStorage.removeItem('au26-reload-mix'), 15000);
   // popstate couvre Précédent/Suivant et les changements d'adresse ; hashchange seul ferait doublon.
-  window.addEventListener('popstate', render);
+  window.addEventListener('popstate', () => render());
+  // Un morceau ajouté ou retiré, un volume qui sort : les nombres affichés suivent tout seuls.
+  on('catalog', () => { if (/^\/($|volumes?(\/|$))/.test(path().path)) render(true); });
   render();
 }

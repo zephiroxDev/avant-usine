@@ -7,7 +7,7 @@ import * as player from '../core/player.js?v=202612241310';
 import { forgetLyrics } from '../core/lyrics.js?v=202612241310';
 import { app, inApp, localOnly, standalone, isIOS, isPhone } from '../core/platform.js?v=202612241310';
 import { sheet, toast, confirm } from '../ui/overlay.js?v=202612241310';
-import { markCurrent } from '../ui/track.js?v=202612241310';
+import { markCurrent, spotlight } from '../ui/track.js?v=202612241310';
 
 const pick = (accept, multiple = false) => new Promise((resolve) => {
   const input = h('input', { type: 'file', accept, multiple, style: { display: 'none' } });
@@ -34,7 +34,8 @@ function warning() {
     h('ol.steps', steps.map((s) => h('li', { text: s }))));
 }
 
-export default function imported(body) {
+export default function imported(body, query) {
+  let target = query?.get('morceau') || '';
   const status = h('div', { role: 'status', 'aria-live': 'polite' });
   const listBox = h('div', { style: { display: 'grid', gap: '28px' } });
   const importBtn = h('button.btn.btn-main', { type: 'button', onclick: doImport }, icon('plus'), h('span', { text: 'Importer des musiques' }));
@@ -75,7 +76,7 @@ export default function imported(body) {
       const head = h('div.local-head',
         lazyCover(h('img.local-cover', { src: t0.volume.cover, alt: '' }), t0, { motion: true }), // pochette animée en tête d'album
         h('div', { style: { display: 'grid', gap: '4px', minWidth: '0' } },
-          h('h3', { text: album?.name || 'Sans album' }),
+          h('h3', { text: album?.name || (tracks.length > 1 ? 'Titres à l’unité' : tracks[0].title) }),
           h('p.note', { text: tracks.length + (tracks.length > 1 ? ' morceaux' : ' morceau') }),
           h('div.row-actions',
             h('button.btn.btn-main.btn-sm', { type: 'button', onclick: () => { player.playList(keys, keys[0]); window.AU26.openPlayer(); } }, icon('play'), h('span', { text: 'Écouter' })),
@@ -84,6 +85,7 @@ export default function imported(body) {
         h('div.tracks', tracks.map((t) => row(t, keys))));
     }));
     markCurrent(listBox);
+    if (target && spotlight(listBox, target)) target = '';
   }
 
   function row(t, keys) {
@@ -120,6 +122,7 @@ export default function imported(body) {
         act('Synchroniser dans l’Atelier', 'lyrics', () => import('./community/studio.js?v=202612241310').then((m) => m.openStudio(t.key))),
         act('Importer un fichier LRC', 'lyrics', () => importLrc(t)),
         act('Pochette (classique ou animée)', 'cover', () => coverSheet({ t })),
+        local.albumOf(t.id) ? act('Séparer de l’album', 'close', () => detach(t)) : act('Ranger dans un album', 'disc', () => chooseAlbum(t)),
         act('Supprimer de l’appareil', 'trash', () => remove(t), '.btn-soft')));
     });
   }
@@ -142,6 +145,25 @@ export default function imported(body) {
       forgetLyrics(t.key);
       toast(data.lines.length + ' phrases importées, synchronisées ' + (data.sync_mode === 'highlight' ? 'mot par mot.' : 'phrase par phrase.'));
     } catch (e) { toast(e.message); }
+  }
+
+  /** 26.6 : sort un morceau de son album (il devient un titre à l'unité, avec sa pochette à lui s'il en a une). */
+  async function detach(t) {
+    const from = local.albumOf(t.id);
+    if (!from) return;
+    try {
+      await local.setAlbum(t.id, null);
+      toast('Séparé de « ' + from.name + ' ».', { label: 'Annuler', run: () => local.setAlbum(t.id, { id: from.id, name: from.name }).catch((e) => toast(e.message)) });
+    } catch (e) { toast(e.message); }
+  }
+  function chooseAlbum(t) {
+    sheet('Ranger dans un album', (b, s) => {
+      const put = async (to) => { try { await local.setAlbum(t.id, to); s.close(); toast('Rangé dans « ' + to.name + ' ».'); } catch (e) { toast(e.message); } };
+      const input = h('input.input', { type: 'text', maxlength: '200', placeholder: 'Nom de l’album', autocomplete: 'off', 'aria-label': 'Nom du nouvel album' });
+      b.append(...local.albums().map((a) => h('button.choice', { type: 'button', onclick: () => put({ id: a.id, name: a.name }) }, h('span', { text: a.name }), h('small', { text: a.ids.length + (a.ids.length > 1 ? ' morceaux' : ' morceau') }))),
+        h('form.field', { onsubmit: (e) => { e.preventDefault(); const name = input.value.trim(); if (name) put({ name }); else input.focus(); } },
+          h('span', { text: 'Nouvel album' }), input, h('button.btn.btn-main', { type: 'submit', text: 'Créer et ranger' })));
+    });
   }
 
   function editInfo(t) {

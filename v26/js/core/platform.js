@@ -14,4 +14,8 @@ const ua = navigator.userAgent;
 export const isIOS = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
 export const isAndroid = /Android/.test(ua);
 export const isPhone = isIOS || isAndroid;
+/** 26.6 : télévision (appli télé ou navigateur d'une télé). */
+export const isTV = /\bTV\b|SMART-?TV|Tizen|Web0S|webOS|HbbTV|BRAVIA|GoogleTV|CrKey|\bAFT[A-Z]/i.test(ua) && !/iPhone|iPad/.test(ua);
+/** Noms des plateformes, identiques partout (résumé, nouveautés, Studio). */
+export const PLATFORM_NAMES = { 'web-pc': 'Site sur ordinateur', 'web-mobile': 'Site sur téléphone', 'desktop-pc': 'Appli Windows', android: 'Appli Android', tv: 'Appli télé', ios: 'iPhone et iPad', ps4: 'PS4' };
 if (localOnly) document.documentElement.dataset.localOnly = 'on';

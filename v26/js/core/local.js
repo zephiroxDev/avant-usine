@@ -467,6 +467,24 @@ export function setAlbumCover(albumId, file) {
   const patch = !file ? { cover: null, motion: null } : isVideo(file) ? { motion: file } : { cover: file };
   return write([{ store: 'albums', method: 'merge', id: albumId, patch }]);
 }
+/** 26.6 : change un morceau d'album. to = null (titre à l'unité) ou { id?, name }. Un album vidé disparaît. */
+export function setAlbum(id, to) {
+  const r = record(id);
+  if (!r) return Promise.reject(Error('Morceau introuvable.'));
+  const ops = [];
+  const from = albumOf(id);
+  const target = to && state.albums.find((a) => a.id === to.id || a.name === to.name);
+  if (from && target && from.id === target.id) return Promise.resolve();
+  if (from) {
+    const rest = from.ids.filter((x) => x !== id);
+    // Un album vidé qui a sa propre pochette est gardé vide (invisible) : « Annuler » la retrouve.
+    ops.push(rest.length || from.files?.cover || from.files?.motion ? { store: 'albums', method: 'merge', id: from.id, patch: { ids: rest } } : { store: 'albums', method: 'delete', id: from.id });
+  }
+  if (target) ops.push({ store: 'albums', method: 'merge', id: target.id, patch: { ids: [...(target.ids || []), id] } });
+  else if (to) ops.push({ store: 'albums', method: 'put', value: { id: to.id || crypto.randomUUID(), name: to.name, ids: [id], created: Date.now() } });
+  ops.push({ store: 'tracks', method: 'merge', id, patch: { album: to?.name || '' } });
+  return write(ops);
+}
 /** Supprime des morceaux (et les retire de leurs albums et playlists). */
 export function removeTracks(ids) {
   const gone = new Set(ids);
