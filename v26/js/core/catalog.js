@@ -112,7 +112,7 @@ export const prepTracksOf = (n) => prepByVolume.get(Number(n)) || [];
 export const track = (key) => byKey.get(String(key)) || prepTracks.get(String(key)) || extra(String(key)) || null;
 export const allTracks = () => volumes.flatMap((v) => v.tracks);
 export const trackCount = () => byKey.size;
-/** 26.6 : « 118 morceaux » compté au moment de l'affichage (jamais écrit en dur). */
+/** 27.0 : « 118 morceaux » compté au moment de l'affichage (jamais écrit en dur). */
 export const countText = (n) => n + (n > 1 ? ' morceaux' : ' morceau');
 // Le nombre de morceaux suit le serveur sans recharger le site : relu au retour sur l'onglet, toutes les 5 minutes au plus.
 let readAt = Date.now();

@@ -1,4 +1,4 @@
-# Patch 26.6 — cahier d'Iloan (24 décembre 2026)
+# Patch 27.0 — cahier d'Iloan (24 décembre 2026)
 
 État : [ ] à faire · [x] fait et testé dans le navigateur · [~] fait, à confirmer sur un vrai appareil · [S] demande un changement du serveur
 

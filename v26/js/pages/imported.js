@@ -147,7 +147,7 @@ export default function imported(body, query) {
     } catch (e) { toast(e.message); }
   }
 
-  /** 26.6 : sort un morceau de son album (il devient un titre à l'unité, avec sa pochette à lui s'il en a une). */
+  /** 27.0 : sort un morceau de son album (il devient un titre à l'unité, avec sa pochette à lui s'il en a une). */
   async function detach(t) {
     const from = local.albumOf(t.id);
     if (!from) return;

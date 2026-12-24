@@ -1,4 +1,4 @@
-// 26.6 : pendant un long passage sans paroles (≥ 10 s), une petite vague de traits arrondis remplace l'ancien décompte
+// 27.0 : pendant un long passage sans paroles (≥ 10 s), une petite vague de traits arrondis remplace l'ancien décompte
 // en chiffres. Elle ondule comme le son, se remplit peu à peu de gauche à droite jusqu'à la reprise du chant,
 // puis se calme dans les trois dernières secondes pour annoncer la phrase.
 // Dessinée dans un canvas (aucun filter CSS : compatible WebKit). draw() est appelé à chaque image par le lecteur.

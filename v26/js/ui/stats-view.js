@@ -1,4 +1,4 @@
-// 26.6 : statistiques de « Mon année » en langage simple. L'ancienne page déroulait environ 200 mesures
+// 27.0 : statistiques de « Mon année » en langage simple. L'ancienne page déroulait environ 200 mesures
 // (« concentration ou variété des écoutes »…) dans un tableau qui débordait de l'écran. Ici : des rubriques courtes,
 // des barres, et seulement ce qui existe vraiment dans la période.
 import { h } from '../core/dom.js?v=202612241310';

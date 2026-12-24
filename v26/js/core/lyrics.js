@@ -47,7 +47,7 @@ function pack(src) {
   };
 }
 
-/** 26.6 : pauses marquées dans l'Atelier (bouton « Pause ») : [[début, fin]…], rangées dans la première piste.
+/** 27.0 : pauses marquées dans l'Atelier (bouton « Pause ») : [[début, fin]…], rangées dans la première piste.
  *  Une pause qui s'arrête juste avant la phrase suivante est prolongée jusqu'à elle (sinon la phrase finie se rallumerait un instant). */
 export function pausesOf(src, times = []) {
   const raw = (Array.isArray(src?.tracks) ? src.tracks : []).find((t) => Array.isArray(t?.pauses))?.pauses || [];
@@ -227,7 +227,7 @@ function timeOfLetter(curve, x, start, end, length) {
   }
   return start + (end - start) * Math.min(1, x / Math.max(1, length));
 }
-/** 26.6 : moment où les chœurs (entre parenthèses) d'une phrase sont chantés : [début, fin] en secondes, ou null. */
+/** 27.0 : moment où les chœurs (entre parenthèses) d'une phrase sont chantés : [début, fin] en secondes, ou null. */
 export function backSpan(data, i, duration) {
   const { chars, backs } = splitBacks(data.lines[i]);
   if (!backs.length) return null;

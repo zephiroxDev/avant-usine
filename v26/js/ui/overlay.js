@@ -20,16 +20,19 @@ function hideToast() { toastEl?.classList.remove('show'); }
 let openSheet = null;
 
 /** Ouvre une feuille. Retourne { body, close }. `onClose` est appelé une fois. */
-export function sheet(title, build, { onClose } = {}) {
+/** 27.0 : `beforeClose` peut retenir la fermeture demandée par la personne (✕, fond, Échap) en renvoyant false ;
+ *  une fermeture par le site (changement de page, autre feuille) passe toujours. */
+export function sheet(title, build, { onClose, beforeClose } = {}) {
   openSheet?.close();
+  const ask = () => { if (beforeClose?.() !== false) api.close(); };
   const heading = h('h2', { id: 'sheet-title', text: title });
   const body = h('div.sheet-body');
   const card = h('div.sheet-card', { role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'sheet-title' },
-    h('div.sheet-head', heading, h('button.icon-btn', { type: 'button', 'aria-label': 'Fermer', onclick: () => api.close() }, icon('close'))),
+    h('div.sheet-head', heading, h('button.icon-btn', { type: 'button', 'aria-label': 'Fermer', onclick: ask }, icon('close'))),
     body);
-  const root = h('div.sheet', { onclick: (e) => { if (e.target === root) api.close(); } }, card);
+  const root = h('div.sheet', { onclick: (e) => { if (e.target === root) ask(); } }, card);
   const previous = document.activeElement;
-  const onKey = (e) => { if (e.key === 'Escape') { e.stopPropagation(); api.close(); } };
+  const onKey = (e) => { if (e.key === 'Escape') { e.stopPropagation(); ask(); } };
   const api = {
     body, title: heading,
     close() {

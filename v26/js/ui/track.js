@@ -61,7 +61,7 @@ export function trackRow(t, opts = {}) {
   return row;
 }
 
-/** 26.6 : ligne du morceau qui vient de nous amener ici (?morceau=clé) : ramenée à l'écran et mise en lumière. */
+/** 27.0 : ligne du morceau qui vient de nous amener ici (?morceau=clé) : ramenée à l'écran et mise en lumière. */
 export function spotlight(root, key) {
   const row = key && [...root.querySelectorAll('.trk')].find((r) => r.dataset.key === key);
   if (!row) return false;

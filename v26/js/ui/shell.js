@@ -109,9 +109,9 @@ export function buildShell(app) {
     let focusEl = null;   // élément suivi par le défilement (phrase en cours ou silence en cours)
     let activeKey = '';
     let refollow = 0;     // reprise du suivi automatique après un défilement à la main
-    let backs = [];       // 26.6 : phrases avec chœurs : { b, el, n, span, on, extra }
-    let hushed = false;   // 26.6 : pause marquée dans l'Atelier en cours (paroles grises)
-    let over = false;     // 26.6 : paroles terminées (elles s'effacent, il reste le fond)
+    let backs = [];       // 27.0 : phrases avec chœurs : { b, el, n, span, on, extra }
+    let hushed = false;   // 27.0 : pause marquée dans l'Atelier en cours (paroles grises)
+    let over = false;     // 27.0 : paroles terminées (elles s'effacent, il reste le fond)
 
     const close = h('button.icon-btn', { type: 'button', 'aria-label': 'Fermer le lecteur', onclick: () => api.close() }, icon('down'));
     const viewBtns = [['cover', 'Pochette'], ['lyrics', 'Paroles'], ['queue', 'File']].map(([id, label]) =>
@@ -126,7 +126,7 @@ export function buildShell(app) {
     const lyricsList = h('div.p-lyrics', { role: 'list' });
     const lyricsNote = h('p.ly-note');
     const lyricsView = h('div', { style: { display: 'grid', gridTemplateRows: 'minmax(0,1fr) auto', minHeight: '0', position: 'relative' } }, lyricsList, lyricsNote);
-    // 26.6 : paroles terminées, il ne reste que l'instru → passer directement au morceau suivant.
+    // 27.0 : paroles terminées, il ne reste que l'instru → passer directement au morceau suivant.
     const nextTitle = h('strong');
     const nextBtn = h('button.p-nextup', { type: 'button', tabindex: '-1', onclick: () => { if (over) player.next(); } }, h('span', h('small', { text: 'Morceau suivant' }), nextTitle), icon('next'));
     lyricsView.append(nextBtn);
@@ -239,7 +239,7 @@ export function buildShell(app) {
       if (view === 'queue') paintQueue();
     }
 
-    /** 26.6 : aller au volume du morceau en cours, où son titre est mis en surbrillance. */
+    /** 27.0 : aller au volume du morceau en cours, où son titre est mis en surbrillance. */
     function toVolume(t) {
       const label = t.local ? 'Voir l’album dans mes musiques' : 'Aller au volume de ce morceau';
       return h('button.icon-btn', { type: 'button', 'aria-label': label, title: label, onclick: () => go((t.local ? '/ma-musique/sur-cet-appareil' : '/volume/' + t.volume.number) + '?morceau=' + encodeURIComponent(t.key)) }, icon('disc'));
@@ -351,7 +351,7 @@ export function buildShell(app) {
       setOver(!!ended && follow, (a.duration || 0) - t);
     }
 
-    /** 26.6 : chœurs invisibles à l'avance ; ils apparaissent 1 s avant d'être chantés, puis s'effacent.
+    /** 27.0 : chœurs invisibles à l'avance ; ils apparaissent 1 s avant d'être chantés, puis s'effacent.
      *  Ils flottent sous leur phrase sans réserver de place : si besoin, les phrases du dessous s'écartent en douceur. */
     function paintBacks(t, duration) {
       let moved = false;
@@ -385,7 +385,7 @@ export function buildShell(app) {
       if (on !== over) { over = on; lyricsList.classList.toggle('over', on); }
     }
 
-    /** 26.6 : défilement en douceur. La liste se cale d'un coup, puis chaque ligne rejoint sa place comme sur un ressort sans
+    /** 27.0 : défilement en douceur. La liste se cale d'un coup, puis chaque ligne rejoint sa place comme sur un ressort sans
      *  rebond (les lignes du dessous un peu plus tard). Si la phrase suivante arrive avant la fin du mouvement, il continue
      *  depuis sa position et sa vitesse réelles : avant, il repartait de zéro et la liste sautait. */
     const calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -440,7 +440,7 @@ export function buildShell(app) {
     /** 26.3 : plus de flou sur les phrases à venir (la vidéo de référence garde tout net). */
     function paintBlur() { for (const b of lineEls) b.classList.remove('blur'); }
 
-    /** Remplissage progressif : un dégradé étalé sur plusieurs lettres (26.6, avant : une seule) avance au rythme du chant.
+    /** Remplissage progressif : un dégradé étalé sur plusieurs lettres (27.0, avant : une seule) avance au rythme du chant.
      *  p = avancement de la ligne (0 → 1). À p = 1, toutes les lettres sont entièrement allumées.
      *  Phrase par phrase (blocks) : p vaut 1 dès le début, toute la phrase s'allume d'un coup (fondu CSS). */
     const SOFT = 6;

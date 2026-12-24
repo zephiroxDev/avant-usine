@@ -142,7 +142,7 @@ function mediaSession(t) {
       artwork,
     });
   };
-  // 26.6 : pour une musique importée, la pochette est d'abord convertie en image lisible par le système.
+  // 27.0 : pour une musique importée, la pochette est d'abord convertie en image lisible par le système.
   if (t.local) show([]);
   systemCover(t).then((c) => { if (current()?.key === t.key) show([c]); }).catch(() => {});
 }

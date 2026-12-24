@@ -467,7 +467,7 @@ export function setAlbumCover(albumId, file) {
   const patch = !file ? { cover: null, motion: null } : isVideo(file) ? { motion: file } : { cover: file };
   return write([{ store: 'albums', method: 'merge', id: albumId, patch }]);
 }
-/** 26.6 : change un morceau d'album. to = null (titre à l'unité) ou { id?, name }. Un album vidé disparaît. */
+/** 27.0 : change un morceau d'album. to = null (titre à l'unité) ou { id?, name }. Un album vidé disparaît. */
 export function setAlbum(id, to) {
   const r = record(id);
   if (!r) return Promise.reject(Error('Morceau introuvable.'));

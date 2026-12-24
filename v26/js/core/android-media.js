@@ -49,7 +49,7 @@ export function startAndroidMedia() {
     sendState();
   }
 
-  // 26.6 : l'événement porte ses informations dans « detail » : sans lui, l'écran verrouillé restait bloqué sur le premier morceau.
+  // 27.0 : l'événement porte ses informations dans « detail » : sans lui, l'écran verrouillé restait bloqué sur le premier morceau.
   on('player', ({ detail: e }) => {
     if (e.type === 'track' && e.track) sendTrack(e.track);
     else if (e.type === 'state') sendState();

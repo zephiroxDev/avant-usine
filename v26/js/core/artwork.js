@@ -1,4 +1,4 @@
-// 26.6 : pochette pour les commandes du système (écran verrouillé, Windows, macOS, Android).
+// 27.0 : pochette pour les commandes du système (écran verrouillé, Windows, macOS, Android).
 // Le système ne sait pas lire les adresses internes d'une musique importée (« blob: »), les images SVG ni les vidéos :
 // on lui donne une vraie image JPEG de 512 px, fabriquée une fois par pochette.
 const SIZE = 512;

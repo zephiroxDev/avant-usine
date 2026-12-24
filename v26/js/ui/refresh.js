@@ -1,4 +1,4 @@
-// 26.6 : bouton « Actualiser ». Relit le catalogue, les paroles, les couplets et la page affichée, sans recharger le site
+// 27.0 : bouton « Actualiser ». Relit le catalogue, les paroles, les couplets et la page affichée, sans recharger le site
 // (la musique continue). Posé par l'aiguillage en haut des pages dont le contenu peut changer.
 import { h, icon } from '../core/dom.js?v=202612241310';
 import { emit } from '../core/bus.js?v=202612241310';

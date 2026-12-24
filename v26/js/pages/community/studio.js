@@ -5,8 +5,10 @@ import { act } from '../../core/api.js?v=202612241310';
 import * as cat from '../../core/catalog.js?v=202612241310';
 import * as player from '../../core/player.js?v=202612241310';
 import { account } from '../../core/account.js?v=202612241310';
-import { isSung, forgetLyrics } from '../../core/lyrics.js?v=202612241310';
+import { isSung, forgetLyrics, pausesOf } from '../../core/lyrics.js?v=202612241310';
 import { store } from '../../core/bus.js?v=202612241310';
+import { autoRepeat, expandRepeats } from '../../core/paste.js?v=202612241310';
+import { sendSync, thanks, isCreator } from '../../core/creator.js?v=202612241310';
 import { sheet, toast, confirm, closeSheet } from '../../ui/overlay.js?v=202612241310';
 
 export async function openStudio(initialKey) {
@@ -32,22 +34,29 @@ export async function openStudio(initialKey) {
   let previewing = false;
   let savedRate = 1;
   let pvKey = '';
+  // 27.0
+  let opened = '';      // brouillon tel qu'il était à l'ouverture (pour « Ne pas garder »)
+  let dirty = false;    // quelque chose a été placé ou modifié depuis l'ouverture
+  let primed = false;   // l'audio a déjà été autorisé par un geste (iPhone)
+  let hold = null;      // pause marquée en ce moment : { from, at, locked }
 
   const s = sheet('Synchroniser des paroles', (body) => body.append(h('div.loading', h('div.spin', { role: 'status', 'aria-label': 'Chargement' }))), { onClose: () => {
-    clearTimeout(counting); counting = 0; previewing = false; tv = null;
+    clearTimeout(counting); counting = 0; previewing = false; endHold(true); tv = null;
     document.removeEventListener('keydown', onKeyTap);
+    document.removeEventListener('keyup', onKeyUp);
     document.removeEventListener('visibilitychange', onHide);
     if (training) { work = training; training = null; }
     audio.pause(); audio.removeAttribute('src'); cancelAnimationFrame(raf); save();
-  } });
+  }, beforeClose: () => { if (!dirty || training || !work || !started()) return true; askLeave(); return false; } });
   s.body.closest('.sheet-card').style.width = 'min(100%, 760px)';
   document.addEventListener('keydown', onKeyTap);
+  document.addEventListener('keyup', onKeyUp);
   document.addEventListener('visibilitychange', onHide);
   await load(key);
 
   async function load(k) {
     key = k;
-    clearTimeout(counting); counting = 0; previewing = false; training = null; tv = null;
+    clearTimeout(counting); counting = 0; previewing = false; training = null; tv = null; hold = null; dirty = false;
     s.body.className = 'sheet-body';
     s.body.closest('.sheet-card').classList.remove('atelier-card');
     s.body.replaceChildren(h('div.loading', h('div.spin', { role: 'status', 'aria-label': 'Chargement' })));
@@ -64,6 +73,7 @@ export async function openStudio(initialKey) {
     const raw = (src.lines || []).map((l) => (typeof l === 'string' ? l : l?.text || ''));
     draftKey = 'au26-studio:' + (account()?.id || 'invite') + ':' + key + ':' + src.hash;
     const draft = store.get(draftKey);
+    opened = draft ? JSON.stringify(draft) : '';
     work = draft?.lines?.length ? draft : {
       lines: raw.filter(isSung).map((text) => ({ text, start: null, end: null, curve: [], voice: 'main' })),
       voices: [{ id: 'main', name: 'Voix principale' }],
@@ -77,17 +87,44 @@ export async function openStudio(initialKey) {
     render();
   }
 
-  function save() { if (work && draftKey && !training) store.set(draftKey, work); }
+  function save() {
+    if (!work || !draftKey || training) return;
+    if (!dirty && !started()) return; // ouvrir l'Atelier ne crée pas de brouillon vide
+    if (JSON.stringify({ ...work, at: 0 }) !== JSON.stringify({ ...(opened ? JSON.parse(opened) : {}), at: 0 })) { dirty = true; work.at = Date.now(); }
+    store.set(draftKey, work);
+  }
+
+  /** 27.0 : quitter en pleine synchronisation = choisir de garder ou non ce qui vient d'être fait. */
+  function askLeave() {
+    clearCount(); endHold(true); audio.pause();
+    if (s.body.querySelector('.at-leave')) return;
+    const n = work.lines.filter((l) => l.end != null).length;
+    const box = h('div.at-tuto.at-leave', { role: 'dialog', 'aria-label': 'Quitter l’Atelier' }, h('div.at-tcard',
+      h('h3', { text: 'Garder ton travail ?' }),
+      h('p', { text: n + (n > 1 ? ' phrases placées' : ' phrase placée') + ' sur ' + work.lines.length + '. Si tu gardes, tu pourras reprendre plus tard dans Communauté › Contribuer › Mes brouillons.' }),
+      h('div', { style: { display: 'grid', gap: '10px' } },
+        h('button.btn.btn-main', { type: 'button', text: 'Garder dans mes brouillons', onclick: () => { save(); s.close(); toast('Gardé dans tes brouillons.'); } }),
+        h('button.btn.btn-danger', { type: 'button', text: opened ? 'Annuler ce que je viens de faire' : 'Ne pas garder', onclick: () => {
+          const back = opened, k = draftKey;
+          draftKey = ''; // la fermeture n'enregistre plus rien
+          if (back) store.set(k, JSON.parse(back)); else store.del(k);
+          s.close(); toast(back ? 'Ton brouillon d’avant est intact.' : 'Rien n’a été gardé.');
+        } }),
+        h('button.btn.btn-line', { type: 'button', text: 'Continuer la synchronisation', onclick: () => box.remove() }))));
+    s.body.append(box);
+    box.querySelector('.btn-main').focus({ preventScroll: true });
+  }
   function isLocal() { return String(key).startsWith('local:'); }
 
   /** Musique importée sans paroles : on colle le texte, une phrase par ligne. */
   function askText(t) {
     const area = h('textarea.input', { rows: '10', placeholder: 'Une phrase par ligne, telle qu’elle est chantée.', 'aria-label': 'Paroles' });
+    autoRepeat(area);
     s.body.replaceChildren(picker(),
       h('p', { text: 'Ce morceau n’a pas encore de paroles. Colle-les ici, une phrase par ligne, puis synchronise-les.' }),
       area,
       h('div.row-actions', h('button.btn.btn-main', { type: 'button', text: 'Continuer', onclick: async () => {
-        const text = area.value.replace(/\r/g, '').split('\n').map((x) => x.trim()).filter(Boolean).join('\n');
+        const text = expandRepeats(area.value).text.replace(/\r/g, '').split('\n').map((x) => x.trim()).filter(Boolean).join('\n');
         if (!text) { area.focus(); return; }
         const local = await import('../../core/local.js?v=202612241310');
         await local.updateTrack(t.id, { plain: text });
@@ -348,10 +385,12 @@ export async function openStudio(initialKey) {
     train.addEventListener('change', () => setTraining(train.checked));
     const time = h('span.at-time', { text: '0:00' });
     const prog = h('i');
+    const done = h('span', { 'aria-live': 'off' });
+    const pct = h('span');
     const ctrl = h('div.at-ctrl', modes,
       h('div.at-row', h('span.at-label', { text: 'Vitesse' }), chips),
       h('div.at-row', h('label.at-train', train, h('span', { text: 'Entraînement (rien n’est enregistré)' })), time),
-      h('div.at-prog', prog));
+      h('div.at-prog', { role: 'progressbar', 'aria-label': 'Phrases placées', 'aria-valuemin': '0', 'aria-valuemax': '100' }, h('div.at-prog-tx', done, pct), h('div.at-prog-bar', prog)));
     const lyrics = h('div.at-lyrics');
     const count = h('div.at-count', { 'aria-hidden': 'true' });
     const hint = h('p.at-hint', { role: 'status', 'aria-live': 'polite' });
@@ -362,13 +401,24 @@ export async function openStudio(initialKey) {
     const tool = (glyph, label, run) => h('button', { type: 'button', onclick: run }, h('b', { text: glyph }), h('span', { text: label }));
     const backB = tool('‹', 'Phrase précédente', () => { if (work.i > 0) redoAt(work.i - 1); });
     const redoB = tool('↺', 'Refaire la phrase', () => redoAt(work.i));
-    const gapB = tool('♪', 'Pause musicale', gap);
+    // 27.0 : maintenu = personne ne chante (les paroles deviennent grises) ; relâché = le chant reprend.
+    const holdB = h('button.at-hold', { type: 'button' });
+    holdB.addEventListener('pointerdown', (e) => {
+      if (e.button > 0) return;
+      e.preventDefault();
+      if (hold?.locked) { endHold(); return; }
+      try { holdB.setPointerCapture(e.pointerId); } catch { /* ancien navigateur */ }
+      startHold();
+    });
+    for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) holdB.addEventListener(ev, () => releaseHold());
+    holdB.addEventListener('contextmenu', (e) => e.preventDefault());
+    holdB.addEventListener('click', (e) => { if (e.detail === 0) { if (hold) endHold(); else { startHold(); if (hold) { hold.locked = true; paintHold(); } } } }); // clavier et lecteurs d'écran
     const playB = tool('', '', togglePlay);
-    const live = h('div.at-live', hint, tap, h('div.at-tools', backB, redoB, gapB, playB));
+    const live = h('div.at-live', hint, tap, holdB, h('div.at-tools', backB, redoB, playB));
     const doneBox = h('div.at-done', { hidden: true });
     const menu = h('div.at-menu', { hidden: true });
     const tutoEl = h('div.at-tuto', { hidden: true });
-    tv = { lyrics, count, hint, tap, backB, redoB, gapB, playB, live, doneBox, prog, time, menu, moreBtn, tutoEl, chips };
+    tv = { lyrics, count, hint, tap, backB, redoB, holdB, playB, live, doneBox, prog, done, pct, time, menu, moreBtn, tutoEl, chips };
     s.body.replaceChildren(top, ctrl, h('div.at-stage', lyrics, count), h('div.at-bottom', live, doneBox), menu, tutoEl);
     s.body.onpointerdown = ((e) => { if (tv && !tv.menu.hidden && !tv.menu.contains(e.target) && !tv.moreBtn.contains(e.target)) toggleMenu(false); });
 
@@ -377,13 +427,24 @@ export async function openStudio(initialKey) {
       if (!tv) return;
       const d = audio.duration;
       tv.time.textContent = clock(audio.currentTime) + ' / ' + clock(d);
-      tv.prog.style.width = (d ? (audio.currentTime / d) * 100 : 0) + '%';
       if (previewing) paintPreview();
       raf = requestAnimationFrame(loop);
     };
     loop();
     paintTap();
     if (!store.get(TUTO_KEY)) tuto(0);
+  }
+
+  /** Barre d'avancement : phrases placées (et mots de la phrase en cours). */
+  function paintProgress() {
+    const L = work.lines, n = L.filter((l) => l.end != null).length;
+    const cur = L[work.i];
+    const part = isOpen(cur) && modeOf() === 'highlight' ? Math.min(0.95, cur.curve.length / (wordStarts(cur.text).length + 1)) : 0;
+    const p = L.length ? Math.round(((n + part) / L.length) * 100) : 0;
+    tv.done.textContent = n + ' sur ' + L.length + (L.length > 1 ? ' phrases placées' : ' phrase placée');
+    tv.pct.textContent = p + ' %';
+    tv.prog.style.transform = 'scaleX(' + p / 100 + ')';
+    tv.prog.parentElement.parentElement.setAttribute('aria-valuenow', String(p));
   }
 
   function lineEl(x, cls) {
@@ -404,8 +465,16 @@ export async function openStudio(initialKey) {
     return el;
   }
 
+  /** La phrase en cours commence toujours à la même hauteur ; toutes les phrases ont la même taille
+      (avant, elle grossissait en devenant la phrase en cours et tout bougeait sous le doigt). */
+  function paintWindow(i, make) {
+    const pick = (list) => list.filter((x) => x >= 0 && x < work.lines.length).map(make);
+    tv.lyrics.replaceChildren(h('div.at-before', pick([i - 1])), h('div.at-here', pick([i])), h('div.at-after', pick([i + 1, i + 2])));
+  }
+
   function paintTap() {
     if (!tv || previewing) return;
+    paintProgress(); paintHold();
     const L = work.lines, i = work.i, line = L[i];
     const all = L.length > 0 && L.every((l) => l.end != null);
     tv.live.hidden = all; tv.doneBox.hidden = !all;
@@ -420,33 +489,31 @@ export async function openStudio(initialKey) {
           h('button.btn.btn-line', { type: 'button', text: 'Aperçu', onclick: startPreview }),
           training
             ? h('button.btn.btn-main', { type: 'button', text: 'Quitter l’entraînement', onclick: () => setTraining(false) })
-            : h('button.btn.btn-main', { type: 'button', text: isLocal() ? 'Enregistrer sur l’appareil' : 'Envoyer pour validation', onclick: submit })));
+            : h('button.btn.btn-main', { type: 'button', text: isLocal() ? 'Enregistrer sur l’appareil' : isCreator() ? 'Publier' : 'Envoyer pour validation', onclick: submit })));
       return;
     }
-    const show = [i - 1, i, i + 1, i + 2].filter((x) => x >= 0 && x < L.length);
-    tv.lyrics.replaceChildren(...show.map((x) => lineEl(x, x < i ? 'past' : x === i ? 'now' : x === i + 1 ? 'next' : 'next2')));
+    paintWindow(i, (x) => lineEl(x, x < i ? 'past' : x === i ? 'now' : x === i + 1 ? 'next' : 'next2'));
 
     const open = isOpen(line);
     const ws = wordStarts(line.text);
     const w = open ? line.curve.length : 0;
     const nextL = L[i + 1] && L[i + 1].start == null ? L[i + 1] : null;
     let big, small, say;
-    if (counting) { big = 'Prépare-toi…'; small = 'la musique repart'; say = 'Décompte : la musique reprend un peu avant.'; }
+    if (counting) { big = 'Prépare-toi…'; small = 'la musique part à la fin du décompte'; say = 'Pas de son pendant le décompte.'; }
     else if (audio.paused && !(audio.ended && open)) {
       big = started() ? 'Reprendre' : 'Commencer'; small = 'décompte 3, 2, 1';
-      say = training ? 'Entraînement : rien n’est enregistré.' : started() ? 'La musique reprend un peu avant, après un décompte.'
+      say = training ? 'Entraînement : rien n’est enregistré.' : started() ? 'Décompte en silence, puis la musique reprend un tout petit peu avant.'
         : modeOf() === 'blocks' ? 'Ensuite, touche au début de chaque phrase.' : 'Ensuite, touche au début de chaque mot.';
     } else if (modeOf() === 'blocks') {
       if (!open) { big = 'Touche ici'; small = 'au début de la phrase'; say = 'Touche quand « ' + line.text + ' » commence.'; }
-      else if (nextL) { big = 'Phrase suivante'; small = 'quand elle commence'; say = 'Touche quand « ' + nextL.text + ' » commence. « Pause musicale » si un passage sans paroles suit.'; }
+      else if (nextL) { big = 'Phrase suivante'; small = 'quand elle commence'; say = 'Touche quand « ' + nextL.text + ' » commence. Personne ne chante ? Maintiens le bouton jaune.'; }
       else { big = 'Fin de la phrase'; small = 'quand le chant s’arrête'; say = 'Touche quand la phrase se termine.'; }
     } else if (w < ws.length) { big = w ? 'Mot suivant' : 'Premier mot'; small = '« ' + ws[w].w + ' »'; say = 'Touche au début de chaque mot. Mot ' + (w + 1) + ' sur ' + ws.length + '.'; }
-    else if (nextL) { big = 'Phrase suivante'; small = '« ' + (wordStarts(nextL.text)[0]?.w || '') + ' »'; say = 'Touche au premier mot de la phrase suivante, ou « Pause musicale » si un passage sans paroles suit.'; }
+    else if (nextL) { big = 'Phrase suivante'; small = '« ' + (wordStarts(nextL.text)[0]?.w || '') + ' »'; say = 'Touche au premier mot de la phrase suivante, ou maintiens le bouton jaune tant que personne ne chante.'; }
     else { big = 'Fin de la phrase'; small = 'quand le chant s’arrête'; say = 'Touche quand la phrase se termine.'; }
     tv.tap.replaceChildren(h('span', big, h('small', { text: small })));
     if (tv.hint.textContent !== say) tv.hint.textContent = say;
     tv.backB.disabled = i === 0;
-    tv.gapB.disabled = !open;
     const playing = !audio.paused || counting;
     tv.playB.replaceChildren(h('b', { text: playing ? '❚❚' : '▶' }), h('span', { text: playing ? 'Pause' : 'Lecture' }));
   }
@@ -468,6 +535,9 @@ export async function openStudio(initialKey) {
   function closeAt(x, t) {
     const line = work.lines[x], nx = work.lines[x + 1];
     let e = Math.max(t, line.start + 0.2);
+    // Une pause marquée qui va jusqu'à la phrase suivante : la phrase s'est arrêtée au début de la pause.
+    const p = (work.pauses || []).at(-1);
+    if (p && p[1] >= t - 1.2 && p[0] > (line.curve.at(-1)?.[1] ?? line.start) + 0.05 && p[0] < e) { p[1] = Math.max(p[1], t); e = p[0]; }
     if (nx?.start != null && nx.end != null && e > nx.start) e = Math.max(line.start + 0.05, nx.start);
     e = round(e);
     if (modeOf() === 'highlight' && line.curve.at(-1)[0] < 100) line.curve.push([100, e]);
@@ -487,13 +557,14 @@ export async function openStudio(initialKey) {
   }
 
   function hit() {
-    if (!tv || previewing || !tv.tutoEl.hidden || s.body.querySelector('.at-dup')) return;
+    if (!tv || previewing || !tv.tutoEl.hidden || s.body.querySelector('.at-dup,.at-leave')) return;
     const x = work.i, line = work.lines[x];
     if (!line) return;
     tv.tap.classList.add('hit'); setTimeout(() => tv?.tap.classList.remove('hit'), 90);
     const open = isOpen(line);
     if (audio.paused && !counting && !(audio.ended && open)) { resume(); return; }
-    if (counting) { clearTimeout(counting); counting = 0; tv.count.classList.remove('show'); }
+    if (counting) return; // le décompte est silencieux : une touche trop tôt ne marque rien
+    if (hold) endHold();
     const t = stamp();
     // Phrase refaite au milieu des autres : la suivante est déjà placée, elle donne la limite.
     const nx = work.lines[x + 1];
@@ -517,23 +588,57 @@ export async function openStudio(initialKey) {
     save(); paintTap();
   }
 
-  function gap() {
-    const x = work.i, line = work.lines[x];
-    if (!isOpen(line)) return;
-    closeAt(x, stamp()); advanceFrom(x, 0, false); save(); paintTap();
-    if (tv) tv.hint.textContent = 'Passage sans paroles : touche quand le chant reprend.';
+  /* ---------- 27.0 : bouton « Personne ne chante » ---------- */
+  function startHold() {
+    if (!tv || previewing || hold || counting || audio.paused) { if (tv && !hold && !counting && audio.paused) toast('Lance d’abord la musique avec le bouton rouge.'); return; }
+    hold = { from: round(audio.currentTime), at: Date.now(), locked: false };
+    paintHold();
+  }
+  /** Doigt relevé : fin de la pause. Une touche très courte la laisse en marche (long passage sans paroles). */
+  function releaseHold() {
+    if (!hold || hold.locked) return;
+    if (Date.now() - hold.at < 280) { hold.locked = true; paintHold(); return; }
+    endHold();
+  }
+  function endHold(quiet) {
+    if (!hold) return;
+    const a = hold.from, b = round(audio.currentTime);
+    hold = null;
+    if (work && b - a >= 0.25) {
+      work.pauses = [...(work.pauses || []).filter(([x, y]) => y < a || x > b), [a, b]].sort((x, y) => x[0] - y[0]);
+      save();
+      if (!quiet && tv) tv.hint.textContent = 'Pause enregistrée : ' + (b - a).toFixed(1).replace('.', ',') + ' s sans paroles.';
+    }
+    paintHold();
+  }
+  function paintHold() {
+    if (!tv) return;
+    const on = !!hold;
+    tv.holdB.classList.toggle('on', on); tv.lyrics.classList.toggle('hush', on);
+    tv.holdB.setAttribute('aria-pressed', String(on));
+    tv.holdB.replaceChildren(h('b', { text: on ? (hold.locked ? 'Pause en cours : touche quand le chant reprend' : 'Relâche quand le chant reprend') : 'Personne ne chante' }),
+      h('small', { text: on ? 'les paroles sont grises' : 'maintiens pendant la pause' }));
   }
 
-  /** Décompte 3, 2, 1 pendant que la musique repart un peu avant (jamais avant le dernier temps marqué). */
+  /** 27.0 : décompte 3, 2, 1 en silence, puis la musique part un tout petit peu avant l'endroit à placer
+      (jamais avant le dernier temps marqué). */
   function countdown(anchor, floor = 0) {
-    clearTimeout(counting); counting = 0;
-    audio.currentTime = Math.max(0, floor, anchor - 2.7 * audio.playbackRate);
-    audio.play().catch(() => {});
+    clearTimeout(counting); counting = 0; endHold(true);
+    const from = Math.max(0, floor, anchor - 1.2 * audio.playbackRate);
+    audio.pause();
+    audio.currentTime = from;
+    // iPhone : le son n'est autorisé que s'il est lancé pendant un geste. On le lance donc ici, muet, puis on l'arrête aussitôt.
+    if (!primed) {
+      primed = true; audio.muted = true;
+      audio.play().then(() => { if (audio.muted) { audio.pause(); audio.currentTime = from; audio.muted = false; } }).catch(() => { audio.muted = false; });
+    }
     let n = 3;
     const step = () => {
       if (!tv) return;
-      if (n > 0) { tv.count.textContent = String(n--); tv.count.classList.add('show'); counting = setTimeout(step, 700); paintTap(); }
-      else clearCount();
+      if (n > 0) { tv.count.textContent = String(n--); tv.count.classList.remove('show'); void tv.count.offsetWidth; tv.count.classList.add('show'); counting = setTimeout(step, 800); paintTap(); return; }
+      audio.muted = false; audio.currentTime = from;
+      audio.play().catch(() => toast('Touche encore le bouton pour lancer la musique.'));
+      clearCount();
     };
     step();
   }
@@ -544,7 +649,7 @@ export async function openStudio(initialKey) {
   }
   function togglePlay() {
     if (previewing) { stopPreview(); return; }
-    if (!audio.paused || counting) { clearCount(); audio.pause(); } else resume();
+    if (!audio.paused || counting) { endHold(); clearCount(); audio.pause(); } else resume();
   }
 
   function redoAt(x) {
@@ -554,6 +659,8 @@ export async function openStudio(initialKey) {
     if (cur && cur !== line && isOpen(cur)) { cur.start = cur.end = null; cur.curve = []; }
     const prev = L[x - 1];
     const anchor = line.start ?? prev?.end ?? audio.currentTime;
+    // Les pauses marquées pendant cette phrase (et après, si la suite reste à faire) sont à refaire aussi.
+    if (line.start != null && work.pauses) { const stop = L[x + 1]?.start ?? Infinity; work.pauses = work.pauses.filter(([a]) => a < line.start || a >= stop); }
     if (line.end != null) line.was = line.end; // ancienne fin, reprise si la phrase suivante est déjà placée
     line.start = line.end = null; line.curve = [];
     work.i = x; save();
@@ -568,7 +675,7 @@ export async function openStudio(initialKey) {
   }
 
   function setTraining(on) {
-    clearCount(); audio.pause();
+    endHold(true); clearCount(); audio.pause();
     if (on && !training) { training = work; work = JSON.parse(JSON.stringify(work)); toast('Entraînement : rien n’est enregistré ni envoyé.'); }
     else if (!on && training) { work = training; training = null; toast('Retour à ta vraie synchronisation.'); }
     renderTap();
@@ -587,6 +694,22 @@ export async function openStudio(initialKey) {
     }
     return 1;
   }
+  /** Mot par mot : une pause au milieu d'une phrase arrête le surlignage à la fin du mot chanté,
+      au lieu de l'étirer pendant tout le silence. */
+  function withPauses(l) {
+    if (modeOf() === 'blocks' || !l.curve?.length || !work.pauses?.length || l.end == null) return l;
+    const len = Math.max(1, l.text.length);
+    const src = l.curve.at(-1)[0] < 100 ? [...l.curve, [100, l.end]] : l.curve;
+    const curve = [src[0]];
+    for (let k = 1; k < src.length; k++) {
+      const [p0, t0] = src[k - 1], [p1, t1] = src[k];
+      const stop = work.pauses.find(([a]) => a > t0 + 0.05 && a < t1 - 0.05);
+      const before = p1 - 100 / len;
+      if (stop && before > p0) curve.push([before, stop[0]]);
+      curve.push([p1, t1]);
+    }
+    return { ...l, curve };
+  }
   function startPreview() {
     const first = work.lines.find((l) => l.start != null);
     if (!first || !tv) return;
@@ -604,15 +727,17 @@ export async function openStudio(initialKey) {
     let idx = -1;
     for (let k = 0; k < L.length; k++) if (L[k].start != null && L[k].start <= t) idx = k;
     const cur = L[idx];
-    const n = cur ? Math.round(cur.text.length * progressAt(cur, t)) : 0;
-    const k = idx + ':' + n;
+    const n = cur ? Math.round(cur.text.length * progressAt(withPauses(cur), t)) : 0;
+    const quiet = pausesOf({ tracks: [{ pauses: work.pauses || [] }] }, L.map((l) => l.start ?? Infinity)).some(([a, b]) => t >= a && t < b);
+    const k = idx + ':' + n + ':' + quiet;
     if (k === pvKey) return;
     pvKey = k;
     const base = Math.max(idx, 0);
-    tv.lyrics.replaceChildren(...[base - 1, base, base + 1, base + 2].filter((x) => x >= 0 && x < L.length).map((x) => {
+    tv.lyrics.classList.toggle('hush', quiet);
+    paintWindow(base, (x) => {
       if (x !== idx) return h('p.at-ln.' + (x < base ? 'past' : x === base + 1 ? 'next' : 'next2'), h('span.n', { text: String(x + 1) }), h('span.tx', { text: L[x].text }));
       return h('p.at-ln.now', h('span.n', { text: String(x + 1) }), h('span.tx', h('span.w.on', L[x].text.slice(0, n)), h('span.w', L[x].text.slice(n))));
-    }));
+    });
   }
 
   function toggleMenu(force) {
@@ -641,6 +766,7 @@ export async function openStudio(initialKey) {
     ['Bienvenue dans l’Atelier', 'Tu vas caler les paroles sur la musique. Un seul geste : toucher le gros bouton rouge au bon moment.'],
     ['Phrase par phrase ou mot par mot', 'Phrase par phrase : une touche au début de chaque phrase. Mot par mot : une touche au début de chaque mot, pour un surlignage précis.'],
     ['Prends ton temps', 'Ralentis jusqu’à ×0,25, mets en pause quand tu veux, et refais une phrase sans tout recommencer. Coche « Entraînement » pour t’exercer.'],
+    ['Quand personne ne chante', 'Maintiens le bouton jaune pendant toute la pause : les paroles deviennent grises. Relâche quand le chant reprend. Pour un long passage, une touche courte suffit : la pause dure jusqu’à ta prochaine touche.'],
   ]; }
   function tuto(step) {
     if (!tv) return;
@@ -648,7 +774,7 @@ export async function openStudio(initialKey) {
     const [title, text] = tutoSteps()[step];
     const last = step === tutoSteps().length - 1;
     const end = () => { tv.tutoEl.hidden = true; store.set(TUTO_KEY, true); tv.tap.focus({ preventScroll: true }); };
-    const keys = last && matchMedia('(pointer: fine)').matches ? h('p', { text: 'Au clavier : Espace = toucher, ← = phrase précédente, R = refaire, P = pause, ↑ et ↓ = vitesse.' }) : null;
+    const keys = last && matchMedia('(pointer: fine)').matches ? h('p', { text: 'Au clavier : Espace = toucher, ← = phrase précédente, R = refaire, P = pause, M maintenu = personne ne chante, ↑ et ↓ = vitesse.' }) : null;
     tv.tutoEl.replaceChildren(h('div.at-tcard', { role: 'dialog', 'aria-label': 'Mode d’emploi de l’Atelier' },
       h('div.at-dots', tutoSteps().map((_, k) => h('i' + (k === step ? '.on' : '')))),
       h('h3', { text: title }), h('p', { text }), keys,
@@ -661,20 +787,22 @@ export async function openStudio(initialKey) {
 
   /** Ordinateur : Espace = toucher, ← = phrase précédente, R = refaire, P = pause, ↑ ↓ = vitesse. */
   function onKeyTap(e) {
-    if (!tv || isClassic() || !tv.tutoEl.hidden || s.body.querySelector('.at-dup') || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (!tv || isClassic() || !tv.tutoEl.hidden || s.body.querySelector('.at-dup,.at-leave') || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.target?.closest?.('input,select,textarea')) return;
     if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) hit(); }
     else if (e.key === 'ArrowLeft') { e.preventDefault(); if (work.i > 0) redoAt(work.i - 1); }
     else if (e.key === 'r' || e.key === 'R') redoAt(work.i);
     else if (e.key === 'p' || e.key === 'P') togglePlay();
+    else if (e.key === 'm' || e.key === 'M') { e.preventDefault(); if (!e.repeat) { if (hold?.locked) endHold(); else startHold(); } }
     else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
       e.preventDefault();
       const k = RATES.indexOf(audio.playbackRate);
       setRate(RATES[Math.max(0, Math.min(RATES.length - 1, (k < 0 ? 3 : k) + (e.key === 'ArrowUp' ? 1 : -1)))]);
     }
   }
+  function onKeyUp(e) { if (tv && (e.key === 'm' || e.key === 'M')) releaseHold(); }
   /** Quitter l'appli ou l'onglet met en pause (rien n'est perdu). */
-  function onHide() { if (document.hidden && tv) { clearCount(); audio.pause(); } }
+  function onHide() { if (document.hidden && tv) { endHold(true); clearCount(); audio.pause(); } }
 
   function round(x) { return Math.round(x * 1000) / 1000; }
 
@@ -769,7 +897,7 @@ export async function openStudio(initialKey) {
    *  courbe = [[lettre, temps]…], de 0 à la longueur de la phrase, temps entre son début et sa fin.
    *  Le geste est enregistré en pourcentage : on le convertit ici en nombre de lettres. */
   function studioData() {
-    const lines = work.lines;
+    const lines = work.lines.map(withPauses);
     const duration = round(audio.duration || cat.track(key).duration || 0);
     for (let i = 0; i < lines.length; i++) {
       if (lines[i].start == null || lines[i].end == null) { toast('La phrase ' + (i + 1) + ' n’est pas placée.'); return null; }
@@ -783,7 +911,7 @@ export async function openStudio(initialKey) {
         lines: lines.map((l) => l.text),
         times: lines.map((l) => round(l.start)),
         line_ends: lines.map((l, i) => round(Math.min(Math.max(l.end, l.start + 0.2), duration))),
-        tracks: work.voices.map((v, i) => ({ id: v.id, name: v.name, kind: i === 0 ? 'main' : 'voice' })),
+        tracks: tracksOut(duration),
         line_tracks: lines.map((l) => l.voice || 'main'),
         version: '2.0',
       };
@@ -809,10 +937,16 @@ export async function openStudio(initialKey) {
       times: lines.map((l) => round(l.start)),
       line_ends: lines.map((l) => round(Math.min(l.end, duration))),
       curves,
-      tracks: work.voices.map((v, i) => ({ id: v.id, name: v.name, kind: i === 0 ? 'main' : 'voice' })),
+      tracks: tracksOut(duration),
       line_tracks: lines.map((l) => l.voice || 'main'),
       version: '2.0',
     };
+  }
+
+  /** Pistes envoyées : les voix, et sur la première les pauses marquées. */
+  function tracksOut(duration) {
+    const pauses = (work.pauses || []).map(([a, b]) => [round(a), round(Math.min(b, duration))]).filter(([a, b]) => b > a);
+    return work.voices.map((v, i) => ({ id: v.id, name: v.name, kind: i === 0 ? 'main' : 'voice', ...(v.artist ? { artist: true, color: i ? v.color || '' : '' } : {}), ...(i === 0 && pauses.length ? { pauses } : {}) }));
   }
 
   async function submit() {
@@ -824,18 +958,18 @@ export async function openStudio(initialKey) {
         const local = await import('../../core/local.js?v=202612241310');
         await local.updateTrack(cat.track(key).id, { lyrics: studio_data, plain: studio_data.lines.join('\n') });
         forgetLyrics(key);
-        store.del(draftKey);
-        closeSheet();
+        dropDraft();
         toast('Synchronisation enregistrée sur cet appareil.');
       } catch (e) { toast(e.message); }
       return;
     }
     try {
-      await act('au_sync', 'submit', { track: key, hash: src.hash, studio_data });
-      store.del(draftKey);
-      closeSheet();
-      toast('Merci : ta synchronisation sera vérifiée avant publication.');
+      const direct = await sendSync({ track: key, hash: src.hash, studio_data });
+      dropDraft();
+      toast(thanks('Merci : ta synchronisation sera vérifiée avant publication.', direct));
     } catch (e) { toast(e.message); }
   }
+  /** Travail envoyé : le brouillon disparaît (la fermeture le réécrivait juste après l'avoir effacé). */
+  function dropDraft() { const k = draftKey; draftKey = ''; store.del(k); closeSheet(); }
   void confirm;
 }

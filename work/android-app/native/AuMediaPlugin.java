@@ -86,7 +86,7 @@ public class AuMediaPlugin extends Plugin {
   /** Pochette : fichiers de l'appli (https://localhost/…) ou adresse internet, réduite à 256 px. */
   private Bitmap loadArt(String url) {
     try {
-      // 26.6 : musique importée, pochette envoyée en texte (data:image/jpeg;base64,…)
+      // 27.0 : musique importée, pochette envoyée en texte (data:image/jpeg;base64,…)
       if (url.startsWith("data:")) {
         byte[] raw = android.util.Base64.decode(url.substring(url.indexOf(',') + 1), android.util.Base64.DEFAULT);
         Bitmap d = BitmapFactory.decodeByteArray(raw, 0, raw.length);

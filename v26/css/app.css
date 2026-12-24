@@ -352,23 +352,26 @@ details.tile[open]>summary{margin-bottom:14px}
 .at-time{margin-left:auto;color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums}
 .at-train{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted);cursor:pointer}
 .at-train input{accent-color:var(--accent);width:18px;height:18px;margin:0}
-.at-prog{height:4px;border-radius:2px;background:var(--surface-2);overflow:hidden}
-.at-prog i{display:block;height:100%;width:0;background:var(--accent)}
+.at-prog{display:grid;gap:6px}
+.at-prog-tx{display:flex;justify-content:space-between;gap:10px;font-size:13px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}
+.at-prog-tx span:last-child{color:var(--ink)}
+.at-prog-bar{height:10px;border-radius:10px;background:var(--surface-2);overflow:hidden;box-shadow:inset 0 0 0 1px var(--line)}
+.at-prog i{display:block;height:100%;border-radius:10px;background:linear-gradient(90deg,var(--accent),#ff7a5c);transform:scaleX(0);transform-origin:left;transition:transform .35s var(--ease)}
 .at-stage{position:relative;min-height:0;display:grid}
 .at-lyrics{min-height:0;overflow:hidden;display:flex;flex-direction:column;justify-content:center;gap:12px;-webkit-mask-image:linear-gradient(transparent,#000 12%,#000 88%,transparent);mask-image:linear-gradient(transparent,#000 12%,#000 88%,transparent)}
 .at-lyrics.all{justify-content:flex-start;overflow-y:auto;gap:4px;padding:4px 0;-webkit-mask-image:none;mask-image:none}
-.at-ln{margin:0;padding:0;font-family:var(--display);font-weight:600;font-size:20px;line-height:1.3;color:var(--ly-off);display:flex;gap:10px;align-items:baseline;text-align:left;width:100%;transition:color .2s,opacity .2s}
+.at-ln{margin:0;padding:0;font-family:var(--display);font-weight:600;font-size:23px;line-height:1.3;color:var(--ly-off);display:flex;gap:10px;align-items:baseline;text-align:left;width:100%;transition:color .2s,opacity .2s}
 .at-ln .n{font:600 12px var(--body);color:var(--faint);min-width:1.6em;text-align:right;flex:none}
 .at-ln .tx{flex:1;min-width:0;overflow-wrap:anywhere}
 .at-ln .ok{flex:none;color:var(--ok);font:700 13px var(--body)}
 button.at-ln{cursor:pointer;border-radius:var(--r-sm)}
 button.at-ln:hover .ok,button.at-ln:focus-visible .ok{text-decoration:underline}
-.at-ln.past{opacity:.5;font-size:17px}
-.at-ln.now{color:var(--ink);font-size:26px}
+.at-ln.past{opacity:.5}
+.at-ln.now{color:var(--ink)}
 .at-ln.now .w{color:#8d8379;transition:color .08s}
 .at-ln.now .w.on{color:var(--ly-on);text-shadow:0 0 14px rgb(255 255 255/.25)}
 .at-ln.next{opacity:.8}
-.at-ln.next2{opacity:.5;font-size:18px}
+.at-ln.next2{opacity:.5}
 .at-ln.list{font-size:17px;color:var(--ink);padding:8px 4px;border-bottom:1px solid var(--line)}
 .at-count{position:absolute;inset:0;display:grid;place-items:center;font:600 96px var(--display);color:var(--accent);pointer-events:none;opacity:0;transition:opacity .2s;text-shadow:0 6px 30px rgb(0 0 0/.8)}
 .at-count.show{opacity:1}
@@ -379,8 +382,8 @@ button.at-ln:hover .ok,button.at-ln:focus-visible .ok{text-decoration:underline}
 .at-tap span{display:grid;gap:4px;justify-items:center;max-width:100%;padding:0 12px}
 .at-tap small{display:block;max-width:100%;font-weight:500;font-size:15px;opacity:.88;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .at-tap:active,.at-tap.hit{transform:scale(.97);filter:brightness(1.12)}
-.at-tools{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-.at-tools button{min-height:56px;border-radius:14px;background:var(--surface-2);border:1px solid var(--line-strong);font-size:12px;font-weight:600;display:grid;place-content:center;gap:3px;line-height:1.2;text-align:center;padding:6px 4px}
+.at-tools{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.at-tools button{min-height:50px;border-radius:14px;background:var(--surface-2);border:1px solid var(--line-strong);font-size:12px;font-weight:600;display:grid;place-content:center;gap:3px;line-height:1.2;text-align:center;padding:6px 4px}
 .at-tools button b{font-size:16px;line-height:1}
 .at-tools button:disabled{opacity:.4;cursor:not-allowed}
 .at-done{display:grid;gap:10px;text-align:center;padding:4px 0}
@@ -406,7 +409,7 @@ button.at-ln:hover .ok,button.at-ln:focus-visible .ok{text-decoration:underline}
   .at-tap{height:80px;font-size:20px}
   .at-tools button{min-height:48px}
   .at-hint{min-height:2.6em;font-size:13px}
-  .at-ln.now{font-size:23px}
+  .at-ln{font-size:20px}
 }
 
 /* ============ 26.3 : paroles façon vidéo de référence ============
@@ -637,7 +640,7 @@ html.wr-lock,html.wr-lock body{overflow:hidden}
   .wr-stripes{bottom:-10%}
 }
 
-/* ===== 26.6 ===== */
+/* ===== 27.0 ===== */
 /* Lecteur : chœurs qui flottent sous leur phrase, seulement le temps d'être chantés. */
 .player .ly{position:relative}
 .player .ly .ly-back{position:absolute;left:0;right:0;top:calc(100% - .55em);margin:0;opacity:0;visibility:hidden;transition:opacity .7s ease,visibility 0s .7s;pointer-events:none}
@@ -689,3 +692,20 @@ h1.eyebrow{font-family:var(--body);font-size:clamp(15px,1.6vw,18px);line-height:
 .st-facts dt{font-size:13px;color:var(--muted)}
 .st-facts dd{margin:0;font-weight:600;font-size:16px;line-height:1.35;overflow-wrap:anywhere}
 .st-facts dd::first-letter{text-transform:uppercase}
+
+/* Atelier : la phrase en cours reste à la même hauteur, toutes les phrases ont la même taille. */
+.at-lyrics:not(.all){display:grid;grid-template-rows:24% auto minmax(0,1fr);gap:12px}
+.at-before{display:grid;align-content:end;min-height:0;overflow:hidden}
+.at-here{display:grid}
+.at-after{display:grid;align-content:start;gap:12px;min-height:0;overflow:hidden}
+.at-lyrics .at-ln{transition:color .25s,opacity .25s}
+.at-lyrics.hush .at-ln .w,.at-lyrics.hush .at-ln .w.on{color:#6f675f;text-shadow:none}
+/* Bouton jaune « Personne ne chante ». */
+.at-hold{width:100%;min-height:62px;border-radius:20px;background:#ffe600;color:#17140a;display:grid;place-content:center;justify-items:center;gap:1px;padding:8px 14px;box-shadow:0 8px 26px -10px rgb(255 230 0/.75);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;transition:transform .12s var(--ease),box-shadow .2s,background .2s}
+.at-hold b{font-size:17px;line-height:1.2}
+.at-hold small{font-size:13px;font-weight:500;opacity:.8}
+.at-hold.on{transform:scale(.97);background:#fff06a;box-shadow:0 0 0 5px rgb(255 230 0/.32),0 0 44px rgb(255 230 0/.55)}
+@media (max-height:720px){.at-hold{min-height:52px}.at-hold small{display:none}}
+.at-leave{align-items:center}
+.at-leave .btn-danger{color:var(--danger)}
+@media (max-height:800px){.at-live{gap:7px}.at-tap{min-height:70px}.at-hold{min-height:50px}.at-tools button{min-height:46px}}
