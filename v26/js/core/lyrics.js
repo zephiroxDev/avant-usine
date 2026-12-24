@@ -70,8 +70,25 @@ export function artistsOf(src) {
 /** Sans clé : tout oublier (bouton « Actualiser »). */
 export const forgetLyrics = (key) => (key == null ? cache.clear() : cache.delete(key));
 
+/** 27.0 : « qui chante quoi » enregistré à part (morceau pas encore synchronisé, ou synchronisé sans artistes).
+ *  c = { lines, artists:[{id,name,color}], line_tracks }. Ignoré si le texte n'est plus le même. */
+export function dress(data, c) {
+  if (!data?.lines?.length || data.artists?.length || !Array.isArray(c?.lines) || !Array.isArray(c.artists)) return data;
+  const keep = c.lines.map((text, i) => ({ text: String(text).trim(), i })).filter((x) => isSung(x.text));
+  if (keep.length !== data.lines.length || keep.some((x, i) => x.text !== data.lines[i].trim())) return data;
+  const artists = artistsOf({ tracks: c.artists.map((a) => ({ ...a, artist: true })) });
+  return { ...data, artists, voices: keep.map((x) => artists.find((a) => a.id === String(c.line_tracks?.[x.i])) || artists[0]) };
+}
+const couplets = (key) => act('au_couplets_27', 'get', { track: key }).catch(() => null);
+
 async function fetchLyrics(key) {
-  if (key.startsWith('local:')) { const t = catalogTrack(key); return t ? localLyrics(t) : { synced: false, lines: [] }; }
+  if (key.startsWith('local:')) { const t = catalogTrack(key); return t ? dress(localLyrics(t), t.couplets) : { synced: false, lines: [] }; }
+  const extra = couplets(key);
+  const data = await fetchText(key);
+  return data.artists?.length ? data : dress(data, await extra);
+}
+
+async function fetchText(key) {
   let published = null;
   try { published = await act('au_sync', 'published', { track: key }); } catch { /* pas de synchronisation */ }
   if (['highlight', 'blocks'].includes(published?.sync_mode) && Array.isArray(published.lines) && published.lines.length) { // 26.1 : phrase par phrase aussi
@@ -173,6 +190,9 @@ export function lineLetters(line) {
   };
   return { length: chars.length, main: hasBacks ? collect(main, '') : chars.map((ch, i) => ({ ch, i })), back: collect(backs, ' · ') };
 }
+
+/** 27.0 : aperçu d'une proposition dans le vrai lecteur (jusqu'à forgetLyrics). */
+export function previewLyrics(key, data) { cache.set(key, Promise.resolve(Array.isArray(data.times) && !data.synced ? pack(data) : data)); }
 
 export function getLyrics(key) {
   if (!cache.has(key)) {

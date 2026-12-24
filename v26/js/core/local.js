@@ -247,7 +247,7 @@ function toTrack(r0) {
     get hasMotion() { return !!coverSources(live()).motion; },
     get hasStill() { return !!coverSources(live()).still; },
     get coverPending() { const { still } = coverSources(live()); return !!still && !sourceUrl(still); },
-    lyricsData: r.lyrics || null, plain: r.plain || '',
+    lyricsData: r.lyrics || null, plain: r.plain || '', couplets: r.couplets || null,
     duration: r.duration || 0, unavailable: !!r.unavailable,
     volume: {
       number: null, local: true, label, title: label,

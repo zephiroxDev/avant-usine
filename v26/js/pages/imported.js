@@ -4,6 +4,7 @@ import { h, icon, clock } from '../core/dom.js?v=202612241310';
 import { on } from '../core/bus.js?v=202612241310';
 import * as local from '../core/local.js?v=202612241310';
 import * as player from '../core/player.js?v=202612241310';
+import { autoRepeat } from '../core/paste.js?v=202612241310';
 import { forgetLyrics } from '../core/lyrics.js?v=202612241310';
 import { app, inApp, localOnly, standalone, isIOS, isPhone } from '../core/platform.js?v=202612241310';
 import { sheet, toast, confirm } from '../ui/overlay.js?v=202612241310';
@@ -120,6 +121,7 @@ export default function imported(body, query) {
         act('Modifier les infos', 'edit', () => editInfo(t)),
         act('Paroles', 'lyrics', () => editLyrics(t)),
         act('Synchroniser dans l’Atelier', 'lyrics', () => import('./community/studio.js?v=202612241310').then((m) => m.openStudio(t.key))),
+        act('Qui chante quoi ?', 'lyrics', () => import('./studio/couplets.js?v=202612241310').then((m) => m.openCouplets(t.key))),
         act('Importer un fichier LRC', 'lyrics', () => importLrc(t)),
         act('Pochette (classique ou animée)', 'cover', () => coverSheet({ t })),
         local.albumOf(t.id) ? act('Séparer de l’album', 'close', () => detach(t)) : act('Ranger dans un album', 'disc', () => chooseAlbum(t)),
@@ -184,6 +186,7 @@ export default function imported(body, query) {
     const r = local.record(t.id);
     sheet('Paroles', (b, s) => {
       const area = h('textarea.input', { rows: '12', placeholder: 'Une phrase par ligne. Les chœurs entre parenthèses s’affichent sous la phrase.', 'aria-label': 'Paroles' });
+      autoRepeat(area);
       area.value = r.plain || (r.lyrics?.lines || []).join('\n');
       const synced = ['highlight', 'blocks'].includes(r.lyrics?.sync_mode);
       b.append(h('div', { style: { display: 'grid', gap: '14px' } },

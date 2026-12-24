@@ -5,13 +5,13 @@ import { act } from '../../core/api.js?v=202612241310';
 import * as cat from '../../core/catalog.js?v=202612241310';
 import * as player from '../../core/player.js?v=202612241310';
 import { account } from '../../core/account.js?v=202612241310';
-import { isSung, forgetLyrics, pausesOf } from '../../core/lyrics.js?v=202612241310';
+import { getLyrics, isSung, forgetLyrics, pausesOf } from '../../core/lyrics.js?v=202612241310';
 import { store } from '../../core/bus.js?v=202612241310';
 import { autoRepeat, expandRepeats } from '../../core/paste.js?v=202612241310';
 import { sendSync, thanks, isCreator } from '../../core/creator.js?v=202612241310';
 import { sheet, toast, confirm, closeSheet } from '../../ui/overlay.js?v=202612241310';
 
-export async function openStudio(initialKey) {
+export async function openStudio(initialKey, { from = '', onClose = null } = {}) {
   if (player.isPlaying()) player.el.pause();
   const audio = new Audio();
   audio.preload = 'auto';
@@ -38,6 +38,7 @@ export async function openStudio(initialKey) {
   let opened = '';      // brouillon tel qu'il était à l'ouverture (pour « Ne pas garder »)
   let dirty = false;    // quelque chose a été placé ou modifié depuis l'ouverture
   let primed = false;   // l'audio a déjà été autorisé par un geste (iPhone)
+  let replaced = '';    // ancien brouillon dont le travail vient d'être repris
   let hold = null;      // pause marquée en ce moment : { from, at, locked }
 
   const s = sheet('Synchroniser des paroles', (body) => body.append(h('div.loading', h('div.spin', { role: 'status', 'aria-label': 'Chargement' }))), { onClose: () => {
@@ -46,7 +47,7 @@ export async function openStudio(initialKey) {
     document.removeEventListener('keyup', onKeyUp);
     document.removeEventListener('visibilitychange', onHide);
     if (training) { work = training; training = null; }
-    audio.pause(); audio.removeAttribute('src'); cancelAnimationFrame(raf); save();
+    audio.pause(); audio.removeAttribute('src'); cancelAnimationFrame(raf); save(); onClose?.();
   }, beforeClose: () => { if (!dirty || training || !work || !started()) return true; askLeave(); return false; } });
   s.body.closest('.sheet-card').style.width = 'min(100%, 760px)';
   document.addEventListener('keydown', onKeyTap);
@@ -80,6 +81,24 @@ export async function openStudio(initialKey) {
       i: 0,
       mode: isClassic() ? 'highlight' : 'blocks', // nouvel Atelier : on commence par le plus simple
     };
+    if (!draft?.lines?.length) {
+      // Les voix déjà attribuées (« Qui chante quoi ? ») sont reprises : resynchroniser ne les fait plus disparaître.
+      const known = await getLyrics(key).catch(() => null);
+      if ((known?.artists?.length || 0) > 1 && known.voices?.length === work.lines.length) {
+        work.voices = known.artists.map((a) => ({ id: a.id, name: a.name, color: a.color, artist: true }));
+        known.voices.forEach((v, i) => { work.lines[i].voice = v.id; });
+      }
+      // Brouillon commencé avant un changement du texte : les phrases identiques gardent leurs temps.
+      const old = from && from !== draftKey && from.includes(':' + key + ':') ? store.get(from) : null;
+      if (old?.lines?.length) {
+        let at = 0, got = 0; replaced = from;
+        for (const l of work.lines) { const j = old.lines.findIndex((o, n) => n >= at && o.text === l.text); if (j < 0) continue; at = j + 1; if (old.lines[j].end != null) { Object.assign(l, { start: old.lines[j].start, end: old.lines[j].end, curve: old.lines[j].curve || [] }); got++; } }
+        work.mode = old.mode || work.mode; if (old.pauses) work.pauses = old.pauses;
+        work.i = Math.max(0, work.lines.findIndex((l) => l.end == null)); if (work.lines.every((l) => l.end != null)) work.i = work.lines.length;
+        toast('Les paroles ont changé depuis ce brouillon : ' + got + (got > 1 ? ' phrases reprises.' : ' phrase reprise.'));
+      }
+    }
+    from = '';
     // Nouvel Atelier : une phrase commencée puis abandonnée (ancienne barre ou fermeture) repart de zéro.
     if (!isClassic()) for (const l of work.lines) if (l.start != null && l.end == null) { l.start = null; l.curve = []; }
     { const tr = cat.track(key); audio.src = tr.local && !tr.src && tr.prepare ? await tr.prepare() : tr.src; }
@@ -92,6 +111,7 @@ export async function openStudio(initialKey) {
     if (!dirty && !started()) return; // ouvrir l'Atelier ne crée pas de brouillon vide
     if (JSON.stringify({ ...work, at: 0 }) !== JSON.stringify({ ...(opened ? JSON.parse(opened) : {}), at: 0 })) { dirty = true; work.at = Date.now(); }
     store.set(draftKey, work);
+    if (replaced && dirty) { store.del(replaced); replaced = ''; } // repris dans le nouveau brouillon
   }
 
   /** 27.0 : quitter en pleine synchronisation = choisir de garder ou non ce qui vient d'être fait. */

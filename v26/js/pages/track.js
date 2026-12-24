@@ -5,13 +5,14 @@ import * as cat from '../core/catalog.js?v=202612241310';
 import * as player from '../core/player.js?v=202612241310';
 import { getLyrics, splitBacks } from '../core/lyrics.js?v=202612241310';
 import { credits } from '../core/credits.js?v=202612241310';
-import { account, can } from '../core/account.js?v=202612241310';
+import { account } from '../core/account.js?v=202612241310';
 import { on } from '../core/bus.js?v=202612241310';
 import { favButton, addToPlaylist } from '../ui/track.js?v=202612241310';
 import { toast, sheet } from '../ui/overlay.js?v=202612241310';
 import { go } from '../router.js?v=202612241310';
 
 import { visitorToken } from '../core/visitor.js?v=202612241310';
+import { noteKey, isCreator, SELF } from '../core/creator.js?v=202612241310';
 const dateFr = (iso) => { try { return new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }); } catch { return ''; } };
 function songDate(d) {
   if (!d) return '';
@@ -73,8 +74,14 @@ export default function trackPage(page, { key }, query) {
     if (!data?.lines?.length) return h('div', data?.membersOnly ? h('p.empty', 'Les paroles de ce morceau sont réservées aux membres. ', h('a', { href: '#/compte', style: { color: 'var(--accent)', fontWeight: '600' }, text: 'Se connecter' })) : h('p.empty', { text: 'Les paroles de ce morceau ne sont pas encore disponibles.' }), contribute());
     const notes = await loadNotes().catch(() => []);
     const wrap = h('div.lyrics-read');
-    for (const line of data.lines) {
+    for (const [n, line] of data.lines.entries()) {
       const p = h('p');
+      // Le nom de la voix, à chaque changement.
+      const v = data.voices?.[n];
+      if (v && data.artists.length > 1) {
+        if (v !== data.voices[n - 1]) wrap.append(h('p.voice-name', { style: { color: v.color || 'var(--ink)' }, text: v.name }));
+        if (v.color) { p.style.borderLeft = '3px solid ' + v.color; p.style.paddingLeft = '12px'; }
+      }
       const hit = notes.find((n) => n.quote && line.includes(n.quote.trim()));
       if (hit) {
         const i = line.indexOf(hit.quote.trim());
@@ -93,11 +100,15 @@ export default function trackPage(page, { key }, query) {
       const { downloadLrc } = await import('../core/lrc.js?v=202612241310' + new URL(import.meta.url).search);
       downloadLrc(t, data);
     } }, icon('download'), h('span', { text: 'Paroles synchronisées (.lrc)' })) : null;
-    return h('div', verses(data), wrap, lrcBtn ? h('div.row-actions', { style: { marginTop: '16px' } }, lrcBtn) : null, h('p.note', { style: { marginTop: '16px' }, text: data.synced ? 'Paroles synchronisées : elles défilent au rythme du chant dans le lecteur.' : 'Pas encore synchronisé : le lecteur fait défiler ce texte au rythme estimé.' }), contribute());
+    return h('div', verses(data), wrap, lrcBtn ? h('div.row-actions', { style: { marginTop: '16px' } }, lrcBtn,
+      isCreator() ? h('button.btn.btn-danger.btn-sm', { type: 'button', text: 'Supprimer la synchronisation', onclick: async (e) => {
+        const b = e.currentTarget; b.disabled = true;
+        try { const m = await import('./studio/sync-tools.js?v=202612241310'); await m.deleteSync(t.key, () => { if (currentTab === 'paroles') select('paroles'); }); } catch (err) { toast(err.message); b.disabled = false; }
+      } }) : null) : null, h('p.note', { style: { marginTop: '16px' }, text: data.synced ? 'Paroles synchronisées : elles défilent au rythme du chant dans le lecteur.' : 'Pas encore synchronisé : le lecteur fait défiler ce texte au rythme estimé.' }), contribute(data));
   }
 
   function loadNotes() {
-    notesPromise ||= rpc('au_list_annotations', { p_song_key: t.key, p_token: visitorToken(), p_offset: 0, p_sort: 'top' }).then((r) => r?.items || []);
+    notesPromise ||= rpc('au_list_annotations', { p_song_key: noteKey(t.key), p_token: visitorToken(), p_offset: 0, p_sort: 'top' }).then((r) => r?.items || []);
     return notesPromise;
   }
 
@@ -166,6 +177,10 @@ export default function trackPage(page, { key }, query) {
         send.disabled = true;
         try {
           await act('au_info_proposals_26', 'propose', { track: t.key, original_title: t.title, original_feat: t.feat, title: name.value.trim(), feat: feat.value.trim(), note: note.value.trim() });
+          if (isCreator()) {
+            const mine = ((await act('au_info_proposals_26', 'queue')) || []).filter((r) => r.track_key === t.key && r.proposed_title === name.value.trim() && r.proposed_feat === feat.value.trim()).pop();
+            if (mine) { await act('au_info_proposals_26', 'decide', { id: mine.id, status: 'accepted' }); s.close(); toast('Merci : les infos sont en ligne.' + SELF); cat.loadCatalog(true); return; }
+          }
           s.close(); toast('Merci ! Ta proposition est envoyée au créateur, qui décidera.');
         } catch (err) { toast(err.message); send.disabled = false; }
       } },
@@ -177,39 +192,28 @@ export default function trackPage(page, { key }, query) {
     });
   }
 
-  /** 26.5.1 : featuring — encart bien visible pour que chacun propose qui chante chaque couplet. */
+  /** 27.0 : « Qui chante quoi ? » sur tous les morceaux qui ont des paroles, synchronisés ou non. */
   function verses(data) {
-    if (!t.feat) return null;
-    const done = (data?.artists?.length || 0) > 1;
-    if (!data?.synced) {
-      // Pas encore synchronisé : les couplets s'attribuent sur la synchronisation, on y envoie d'abord.
-      return h('div.verse-card',
-        h('div.verse-card-tx',
-          h('strong', { text: 'Qui chante quoi ?' }),
-          h('span', { text: 'Pour dire qui chante chaque couplet (JuL à gauche, ' + t.feat + ' à droite, chacun dans sa couleur), ce featuring doit d’abord être synchronisé dans l’Atelier. Lance-toi : ensuite, tu pourras attribuer ses couplets ici.' })),
-        h('a.btn.btn-main.btn-sm', { href: '#/communaute/contribuer?morceau=' + encodeURIComponent(t.key), text: 'Synchroniser dans l’Atelier' }));
-    }
+    if (!data?.lines?.length) return null;
+    const done = (data.artists?.length || 0) > 1;
+    if (!t.feat && !done) return null; // lien discret sous les paroles (voir contribute)
     return h('div.verse-card',
       h('div.verse-card-tx',
         h('strong', { text: 'Qui chante quoi ?' }),
         h('span', { text: done
-          ? 'Les couplets de ce featuring sont déjà attribués. Une erreur ? Propose une correction.'
+          ? 'Les voix de ce morceau sont déjà attribuées. Une erreur ? Propose une correction.'
           : 'Aide à dire qui chante chaque couplet : JuL à gauche, ' + t.feat + ' à droite, chacun dans sa couleur.' })),
-      h('button.btn.btn-main.btn-sm', { type: 'button', onclick: openVerses }, h('span', { text: done ? 'Corriger les couplets' : 'Attribuer les couplets' })));
+      h('button.btn.btn-main.btn-sm', { type: 'button', onclick: openVerses }, h('span', { text: done ? 'Corriger les voix' : 'Attribuer les couplets' })));
   }
   function openVerses() {
     if (!account()) { toast('Connecte-toi pour proposer qui chante chaque couplet.', { label: 'Se connecter', run: () => go('/compte') }); return; }
-    const creator = can('creator');
-    sheet(creator ? 'Artistes des couplets' : 'Qui chante quoi ?', async (b, s) => {
-      b.classList.add('sheet-wide');
-      const { couplets } = await import('./studio/couplets.js?v=202612241310');
-      b.addEventListener('cp-sent', () => s.close());
-      await couplets(b, t.key, { single: true, propose: !creator });
-    });
+    import('./studio/couplets.js?v=202612241310').then((m) => m.openCouplets(t.key, () => { notesPromise = null; if (currentTab === 'paroles') select('paroles'); }));
   }
 
-  function contribute() {
+  function contribute(data) {
     return h('div.row-actions', { style: { marginTop: '20px' } },
+      // Pas de featuring crédité, mais une autre voix s'entend : on peut quand même l'indiquer.
+      data?.lines?.length && !t.feat && !((data.artists?.length || 0) > 1) ? h('button.btn.btn-line.btn-sm', { type: 'button', text: 'Une autre voix chante ?', onclick: openVerses }) : null,
       h('a.btn.btn-line.btn-sm', { href: '#/communaute/contribuer?morceau=' + encodeURIComponent(t.key), text: 'Contribuer aux paroles' }));
   }
 

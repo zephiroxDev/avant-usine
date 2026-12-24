@@ -544,6 +544,7 @@ export function buildShell(app) {
       },
     };
     on('player', ({ detail }) => { if (detail.type === 'track') paintTrack(); paintState(); });
+    on('lyrics', ({ detail }) => { if (!detail?.key || detail.key === lyricKey) { lyricKey = ''; loadLyrics(); } }); // paroles changées (aperçu, suppression)
     on('local', () => { const t = player.current(); if (t?.local) { t._coversAsked = false; paintTrack(); } }); // pochette d'une musique importée modifiée
     on('time', () => { if (el.classList.contains('open') && player.el.paused) loop(); });
     setView('cover');

@@ -1,56 +1,81 @@
-// 26.3 — Studio › « Artistes des couplets » (créateur). Pour un featuring déjà synchronisé : sélectionner des lignes
-// et les attribuer à un artiste. Dans le lecteur, JuL reste à gauche en blanc, chaque invité passe à droite dans sa
-// couleur, et son nom prend cette couleur partout où il est crédité.
-// Stockage sans migration : pistes « tracks » (marquées artist + color) et « line_tracks » de la synchronisation
-// publiée, envoyées comme une correction (au_sync submit) puis publiées aussitôt (au_sync approve).
+// « Qui chante quoi ? » (27.0). On choisit une voix, puis on touche la phrase où elle commence : tout le passage lui revient,
+// jusqu'au prochain changement de voix. Marche sur tous les morceaux : synchronisés ou non, featuring crédité ou voix
+// inconnue, et musiques importées.
+// Stockage : morceau synchronisé = pistes « tracks »/« line_tracks » de la synchronisation (au_sync) ; morceau sans
+// synchronisation = au_couplets_27 ; musique importée = sur l'appareil.
 import { h } from '../../core/dom.js?v=202612241310';
 import { act } from '../../core/api.js?v=202612241310';
 import * as cat from '../../core/catalog.js?v=202612241310';
-import { forgetLyrics, artistsOf, ARTIST_COLORS } from '../../core/lyrics.js?v=202612241310';
+import { forgetLyrics, artistsOf, dress, isSung, ARTIST_COLORS } from '../../core/lyrics.js?v=202612241310';
 import { featNames, forgetCredits, fold } from '../../core/credits.js?v=202612241310';
-import { toast } from '../../ui/overlay.js?v=202612241310';
+import { isCreator, sendSync, thanks } from '../../core/creator.js?v=202612241310';
+import { sheet, toast } from '../../ui/overlay.js?v=202612241310';
 
-// 26.5.1 : aussi ouvert à tous les membres depuis la page d'un featuring (« Qui chante quoi ? ») : { single, propose }.
-// En mode proposition, l'envoi reste en attente (au_sync submit seul) et un modérateur le publie depuis le Studio.
-export async function couplets(box, initialKey = '', { single = false, propose = false } = {}) {
-  const feats = cat.allTracks().filter((t) => t.feat && t.playable !== false);
+/** Ouvre l'outil dans une fenêtre (page d'un morceau, options d'une musique importée). */
+export function openCouplets(key, after) {
+  sheet('Qui chante quoi ?', async (b, s) => {
+    b.classList.add('sheet-wide');
+    b.addEventListener('cp-sent', () => { s.close(); after?.(); });
+    await couplets(b, key, { single: true });
+  });
+}
+
+export async function couplets(box, initialKey = '', { single = false } = {}) {
+  const all = cat.allTracks().filter((t) => t.playable !== false);
   let key = initialKey || '';
-  let data = null;      // synchronisation publiée (studio_data)
+  let local = false;
+  let data = null;      // { lines, … } synchronisation publiée, ou texte seul ({ text: true, lines })
   let artists = [];     // [{ id, name, color }] — le premier est JuL
   let assign = [];      // id d'artiste par ligne
-  const picked = new Set();
-  let anchor = -1;      // dernière ligne touchée (Maj + clic = plage)
+  let active = '';      // voix choisie
+  let whole = true;     // toucher une phrase = tout le passage (sinon une seule phrase)
+  let undo = [];
 
-  const pick = h('select.input', { 'aria-label': 'Morceau' },
-    h('option', { value: '', text: feats.length ? 'Choisis un featuring…' : 'Aucun featuring dans le catalogue' }),
-    feats.map((t) => h('option', { value: t.key, selected: t.key === key, text: t.volume.label + ' · ' + t.number + '. ' + t.title + ' (feat. ' + t.feat + ')' })));
+  const option = (t) => h('option', { value: t.key, selected: t.key === key, text: t.volume.label + ' · ' + t.number + '. ' + t.title + (t.feat ? ' (feat. ' + t.feat + ')' : '') });
+  const pick = h('select.input', { 'aria-label': 'Morceau' }, h('option', { value: '', text: 'Choisis un morceau…' }),
+    h('optgroup', { label: 'Featurings' }, all.filter((t) => t.feat).map(option)), h('optgroup', { label: 'Autres morceaux' }, all.filter((t) => !t.feat).map(option)));
   pick.addEventListener('change', () => load(pick.value));
   const work = h('div.cp');
   box.replaceChildren(...(single ? [] : [h('label.field', h('span', { text: 'Morceau' }), pick)]), work);
   if (key) await load(key);
 
   async function load(k) {
-    key = k; data = null; picked.clear(); anchor = -1;
+    key = k; data = null; undo = []; active = ''; local = k.startsWith('local:');
     if (!k) { work.replaceChildren(); return; }
     work.replaceChildren(h('div.loading', h('div.spin', { role: 'status', 'aria-label': 'Chargement' })));
-    try { data = await act('au_sync', 'published', { track: k }); } catch (e) { work.replaceChildren(h('p.empty', { text: e.message })); return; }
-    // 26.5.1 : rétrocompatible — une synchronisation de l'ancien Atelier est convertie au format actuel.
-    if (data?.lines?.length && !Array.isArray(data.tracks)) data = fromLegacy(data);
-    if (!data?.lines?.length || !Array.isArray(data.tracks)) {
-      work.replaceChildren(h('p.empty', { text: data?.lines?.length ? 'La synchronisation de ce morceau est trop ancienne pour être reprise automatiquement : refais-la dans l’Atelier, puis reviens ici.' : 'Ce morceau n’est pas encore synchronisé : il faut d’abord le synchroniser dans l’Atelier, puis tu pourras attribuer ses couplets.' }),
-        h('div.row-actions', h('a.btn.btn-line.btn-sm', { href: '#/communaute/contribuer?morceau=' + encodeURIComponent(k), text: 'Synchroniser dans l’Atelier' })));
+    const t = cat.track(k);
+    let saved = [], given = null;
+    if (local) {
+      const l = t?.lyricsData;
+      if (['highlight', 'blocks'].includes(l?.sync_mode) && l.lines?.length && Array.isArray(l.tracks)) data = l;
+      else data = { text: true, lines: String(t?.plain || (l?.lines || []).join('\n')).replace(/\r/g, '').split('\n').map((x) => x.trim()).filter(isSung) };
+      given = t?.couplets;
+    } else {
+      try { data = await act('au_sync', 'published', { track: k }); } catch { data = null; }
+      if (data?.lines?.length && !Array.isArray(data.tracks)) data = fromLegacy(data);
+      if (!data?.lines?.length) {
+        try { const src = await act('au_sync', 'source', { track: k }); data = { text: true, lines: (src.lines || []).map((x) => (typeof x === 'string' ? x : x?.text || '')) }; }
+        catch (e) { work.replaceChildren(h('p.empty', { text: e.message })); return; }
+      }
+      if (data.text || !artistsOf(data).length) given = await act('au_couplets_27', 'get', { track: k }).catch(() => null);
+    }
+    if (!data.lines.length) {
+      work.replaceChildren(h('p.empty', { text: 'Ce morceau n’a pas encore de paroles. Ajoute-les d’abord, puis reviens dire qui chante quoi.' }));
       return;
     }
-    const t = cat.track(k);
-    const saved = artistsOf(data);
+    if (!data.text) saved = artistsOf(data);
     if (saved.length) {
       artists = saved.map((a, i) => ({ id: a.id, name: a.name, color: i ? a.color : '' }));
       assign = data.lines.map((_, i) => (artists.some((a) => a.id === data.line_tracks?.[i]) ? data.line_tracks[i] : artists[0].id));
+    } else if (given && dress({ lines: data.lines.filter(isSung).map((x) => x.trim()) }, given).artists) {
+      artists = given.artists.map((a, i) => ({ id: a.id, name: a.name, color: i ? a.color || ARTIST_COLORS[(i - 1) % ARTIST_COLORS.length] : '' }));
+      assign = data.lines.map((_, i) => given.line_tracks[i] || artists[0].id);
     } else {
       // Premier passage : JuL + les invités du titre, toutes les lignes à JuL.
-      artists = [{ id: 'main', name: 'JuL', color: '' }, ...featNames(t?.feat).map((n, i) => ({ id: 'a' + (i + 2), name: n, color: ARTIST_COLORS[i % ARTIST_COLORS.length] }))];
+      artists = [{ id: 'main', name: local ? (t?.artist || 'Artiste principal') : 'JuL', color: '' }, ...featNames(t?.feat).map((n, i) => ({ id: 'a' + (i + 2), name: n, color: ARTIST_COLORS[i % ARTIST_COLORS.length] }))];
       assign = data.lines.map(() => 'main');
     }
+    active = artists[1]?.id || '';
     paint();
   }
 
@@ -93,95 +118,104 @@ export async function couplets(box, initialKey = '', { single = false, propose =
     return { sync_mode: mode, duration: d, lines, times, line_ends: ends, curves: mode === 'highlight' ? curves : null, tracks: [], line_tracks: [], submission_id: null, legacy: true };
   }
 
-  function colorOf(id) { return artists.find((a) => a.id === id)?.color || ''; }
-  function isFirst(id) { return artists[0]?.id === id; }
+  function artist(id) { return artists.find((a) => a.id === id) || artists[0]; }
 
   function paint() {
-    const list = h('ol.cp-lines', { 'aria-label': 'Lignes des paroles' }, data.lines.map((text, i) => {
-      const id = assign[i];
-      const li = h('li.cp-line' + (picked.has(i) ? '.on' : '') + (isFirst(id) ? '' : '.right'), {
-        role: 'checkbox', 'aria-checked': String(picked.has(i)), tabindex: '0',
-        onclick: (e) => toggle(i, e.shiftKey),
-        onkeydown: (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); toggle(i, e.shiftKey); } },
-      }, h('span.cp-n', { text: String(i + 1) }), h('span.cp-tx', { text }));
-      if (colorOf(id)) li.style.setProperty('--vc', colorOf(id));
+    const list = h('ol.cp-lines', { 'aria-label': 'Phrases du morceau' }, data.lines.map((text, i) => {
+      const a = artist(assign[i]), first = i === 0 || assign[i - 1] !== assign[i];
+      const li = h('li.cp-line' + (a === artists[0] ? '' : '.right') + (first ? '.first' : ''),
+        h('button', { type: 'button', onclick: () => give(i), 'aria-label': text + ', chanté par ' + a.name },
+          first ? h('span.cp-who', { text: a.name }) : null, h('span.cp-tx', { text })));
+      li.style.setProperty('--vc', a.color || '#ffffff');
       return li;
     }));
     const chips = artists.map((a, k) => {
-      const swatch = h('input.cp-color', { type: 'color', value: a.color || '#ffffff', 'aria-label': 'Couleur de ' + a.name, disabled: k === 0, title: k === 0 ? 'JuL reste en blanc, à gauche' : 'Changer la couleur' });
-      swatch.addEventListener('input', () => { a.color = swatch.value; paint(); });
       const n = assign.filter((x) => x === a.id).length;
-      const card = h('div.cp-artist',
-        swatch,
-        h('button.cp-give', { type: 'button', disabled: !picked.size, onclick: () => give(a.id) },
-          h('strong', { text: a.name }), h('small', { text: (k === 0 ? 'à gauche · ' : 'à droite · ') + n + ' ligne' + (n > 1 ? 's' : '') })),
-        k === 0 ? null : h('button.icon-btn.cp-del', { type: 'button', 'aria-label': 'Retirer ' + a.name, text: '✕', onclick: () => remove(a.id) }));
-      card.style.setProperty('--vc', a.color || '#ffffff');
-      return card;
+      const chip = h('button.cp-chip', { type: 'button', 'aria-pressed': String(active === a.id), onclick: () => { active = a.id; paint(); } },
+        h('i'), h('span', h('strong', { text: a.name }), h('small', { text: n + (n > 1 ? ' phrases' : ' phrase') })));
+      chip.style.setProperty('--vc', a.color || '#ffffff');
+      void k;
+      return chip;
     });
-    const palette = h('div.cp-palette', ARTIST_COLORS.map((c) => h('button', { type: 'button', style: { background: c }, 'aria-label': 'Couleur ' + c, title: 'Donner cette couleur à l’artiste de la sélection', onclick: () => recolor(c) })));
+    const cur = artist(active);
+    const mode = (on, label) => h('button', { type: 'button', 'aria-pressed': String(whole === on), text: label, onclick: () => { whole = on; paint(); } });
     work.replaceChildren(
-      h('p.note', { text: 'Touche des lignes pour les sélectionner (Maj + clic pour une plage), puis touche le nom de l’artiste qui les chante. JuL reste à gauche en blanc, chaque invité passe à droite dans sa couleur.' }),
+      h('ol.cp-steps', h('li', { text: 'Choisis une voix.' }), h('li', { text: whole ? 'Touche la phrase où elle commence : tout le passage devient le sien.' : 'Touche les phrases qu’elle chante, une par une.' })),
       h('div.cp-bar',
-        h('div.cp-artists', chips, h('button.btn.btn-line.btn-sm', { type: 'button', text: '+ Artiste', onclick: addArtist })),
+        h('div.cp-artists', { role: 'group', 'aria-label': 'Voix' }, chips),
         h('div.row-actions',
-          h('span.note', { text: picked.size ? picked.size + ' ligne' + (picked.size > 1 ? 's' : '') + ' sélectionnée' + (picked.size > 1 ? 's' : '') : 'Aucune ligne sélectionnée' }),
-          h('button.btn.btn-soft.btn-sm', { type: 'button', text: 'Tout', onclick: () => { data.lines.forEach((_, i) => picked.add(i)); paint(); } }),
-          h('button.btn.btn-soft.btn-sm', { type: 'button', text: 'Aucune', disabled: !picked.size, onclick: () => { picked.clear(); paint(); } }))),
+          h('button.btn.btn-line.btn-sm', { type: 'button', text: '+ Artiste', onclick: () => edit(null) }),
+          h('button.btn.btn-line.btn-sm', { type: 'button', text: '+ Voix inconnue', onclick: () => add(unknown()) }),
+          active && cur !== artists[0] ? h('button.btn.btn-soft.btn-sm', { type: 'button', text: 'Nom, couleur…', onclick: () => edit(cur) }) : null,
+          undo.length ? h('button.btn.btn-soft.btn-sm', { type: 'button', text: '↶ Annuler', onclick: () => { assign = undo.pop(); paint(); } }) : null),
+        h('div.at-modes.cp-mode', { role: 'group', 'aria-label': 'Ce qu’une touche attribue' }, mode(true, 'Tout le passage'), mode(false, 'Une seule phrase'))),
       list,
-      h('details.cp-more', h('summary', { text: 'Couleurs proposées' }), palette),
-      ...(propose ? [h('p.note', { text: 'Ta proposition sera vérifiée par un modérateur avant d’apparaître dans le lecteur.' })] : []),
-      h('div.row-actions', h('button.btn.btn-main', { type: 'button', text: propose ? 'Envoyer ma proposition' : 'Publier les artistes', onclick: (e) => publish(e.currentTarget) })));
+      h('div.row-actions.cp-send', h('button.btn.btn-main', { type: 'button', text: local ? 'Enregistrer sur l’appareil' : isCreator() ? 'Publier' : 'Envoyer ma proposition', onclick: (e) => publish(e.currentTarget) })));
   }
 
-  function toggle(i, range) {
-    if (range && anchor >= 0) { const [a, b] = [Math.min(anchor, i), Math.max(anchor, i)]; for (let k = a; k <= b; k++) picked.add(k); }
-    else if (picked.has(i)) picked.delete(i); else picked.add(i);
-    anchor = i;
-    const y = window.scrollY; paint(); window.scrollTo(0, y);
-    work.querySelectorAll('.cp-line')[i]?.focus({ preventScroll: true });
+  /** La phrase touchée et la suite du même passage changent de voix ; les autres passages ne bougent pas. */
+  function give(i) {
+    if (!active) { toast('Choisis d’abord une voix, ou ajoute-en une.'); return; }
+    const before = assign[i];
+    if (before === active) { if (artist(active) !== artists[0]) toast('Cette phrase est déjà à ' + artist(active).name + '.'); return; }
+    undo.push([...assign]);
+    for (let k = i; k < assign.length && assign[k] === before; k++) { assign[k] = active; if (!whole) break; }
+    keepScroll(paint);
+    work.querySelectorAll('.cp-line button')[i]?.focus({ preventScroll: true });
   }
-  function give(id) { for (const i of picked) assign[i] = id; picked.clear(); anchor = -1; const y = window.scrollY; paint(); window.scrollTo(0, y); }
-  function recolor(c) {
-    const ids = new Set([...picked].map((i) => assign[i]).filter((id) => !isFirst(id)));
-    if (!ids.size) { toast('Sélectionne une ligne d’un invité pour changer sa couleur.'); return; }
-    for (const a of artists) if (ids.has(a.id)) a.color = c;
-    paint();
-  }
-  function addArtist() {
-    const name = window.prompt('Nom ou pseudonyme de l’artiste :', '');
-    if (!name?.trim()) return;
-    if (artists.some((a) => fold(a.name) === fold(name))) { toast('Cet artiste est déjà dans la liste.'); return; }
+  function keepScroll(run) { const el = box.closest('.sheet-body') || document.scrollingElement, y = el.scrollTop; run(); el.scrollTop = y; }
+  function unknown() { let n = 1, name = 'Voix inconnue'; while (artists.some((a) => fold(a.name) === fold(name))) name = 'Voix inconnue ' + ++n; return name; }
+  function add(name, color) {
     const used = new Set(artists.map((a) => a.color));
-    artists.push({ id: 'a' + Date.now().toString(36), name: name.trim().slice(0, 100), color: ARTIST_COLORS.find((c) => !used.has(c)) || ARTIST_COLORS[0] });
-    paint();
+    const a = { id: 'a' + Date.now().toString(36), name, color: color || ARTIST_COLORS.find((c) => !used.has(c)) || ARTIST_COLORS[0] };
+    artists.push(a); active = a.id; keepScroll(paint);
   }
-  function remove(id) {
-    if (!window.confirm('Retirer cet artiste ? Ses lignes reviennent à JuL.')) return;
-    artists = artists.filter((a) => a.id !== id);
-    assign = assign.map((x) => (x === id ? artists[0].id : x));
-    paint();
+  function edit(a) {
+    // Fenêtre dans l'outil lui-même : ouvrir une autre feuille fermerait celle-ci.
+    const name = h('input.input', { value: a?.name || '', maxlength: '100', placeholder: 'Nom de l’artiste', spellcheck: 'false' });
+    let color = a?.color || ARTIST_COLORS.find((c) => !artists.some((x) => x.color === c)) || ARTIST_COLORS[0];
+    const custom = h('input.cp-color', { type: 'color', value: color, 'aria-label': 'Autre couleur', oninput: () => choose(custom.value) });
+    const dots = ARTIST_COLORS.map((c) => h('button', { type: 'button', style: { background: c }, 'aria-label': 'Couleur ' + c, onclick: () => choose(c) }));
+    const choose = (c) => { color = c; custom.value = c; dots.forEach((d, i) => d.classList.toggle('on', ARTIST_COLORS[i] === c)); };
+    const panel = h('form.cp-edit', { onsubmit: (e) => {
+      e.preventDefault();
+      const n = name.value.trim();
+      if (!n) { name.focus(); return; }
+      if (artists.some((x) => x !== a && fold(x.name) === fold(n))) { toast('Cet artiste est déjà dans la liste.'); return; }
+      if (a) { a.name = n; a.color = color; keepScroll(paint); } else add(n, color);
+    } }, h('label.field', h('span', { text: a ? 'Modifier cette voix' : 'Nouvel artiste' }), name), h('div.cp-palette', dots, custom),
+      h('div.row-actions', h('button.btn.btn-main.btn-sm', { type: 'submit', text: a ? 'Enregistrer' : 'Ajouter' }), h('button.btn.btn-line.btn-sm', { type: 'button', text: 'Fermer', onclick: () => panel.remove() }),
+        a ? h('button.btn.btn-danger.btn-sm', { type: 'button', text: 'Retirer cette voix', onclick: () => {
+          undo = []; artists = artists.filter((x) => x !== a); assign = assign.map((x) => (x === a.id ? artists[0].id : x)); active = artists[1]?.id || ''; keepScroll(paint); toast('Ses phrases reviennent à ' + artists[0].name + '.');
+        } }) : null));
+    choose(color);
+    work.querySelector('.cp-edit')?.remove();
+    work.querySelector('.cp-bar').append(panel);
+    name.focus();
   }
 
   async function publish(b) {
     b.disabled = true;
     try {
       const used = artists.filter((a, k) => k === 0 || assign.includes(a.id));
-      const studio_data = {
-        sync_mode: data.sync_mode, duration: data.duration, lines: data.lines, times: data.times, line_ends: data.line_ends,
-        curves: data.sync_mode === 'highlight' ? data.curves : null, version: '2.0',
-        tracks: used.map((a, k) => ({ id: a.id, name: a.name, kind: k ? 'voice' : 'main', artist: true, color: k ? a.color : '' })),
-        line_tracks: assign,
-      };
-      if (studio_data.curves == null) delete studio_data.curves;
-      const src = await act('au_sync', 'source', { track: key });
-      const sent = await act('au_sync', 'submit', { track: key, hash: src.hash, studio_data, ...(data.legacy ? {} : { correction_of: data.submission_id }) });
-      if (propose) { toast('Merci ! Ta proposition est envoyée : un modérateur la vérifiera.'); box.dispatchEvent(new CustomEvent('cp-sent')); return; }
-      const detail = await act('au_sync', 'review', { id: sent.id });
-      await act('au_sync', 'approve', { id: sent.id, revision: detail.revision, note: 'Artistes des couplets' });
+      let direct = false;
+      const clean = used.map((a, k) => ({ id: a.id, name: a.name, color: k ? a.color : '' }));
+      const pauses = (data.tracks || []).find((x) => Array.isArray(x?.pauses))?.pauses;
+      const tracks = clean.map((a, k) => ({ ...a, kind: k ? 'voice' : 'main', artist: true, ...(k === 0 && pauses ? { pauses } : {}) }));
+      if (local) {
+        const store = await import('../../core/local.js?v=202612241310');
+        await store.updateTrack(cat.track(key).id, data.text ? { couplets: { lines: data.lines, artists: clean, line_tracks: assign } } : { lyrics: { ...data, tracks, line_tracks: assign } });
+      } else if (data.text) {
+        direct = !!(await act('au_couplets_27', 'propose', { track: key, lines: data.lines, artists: clean, line_tracks: assign }))?.direct;
+      } else {
+        const studio_data = { sync_mode: data.sync_mode, duration: data.duration, lines: data.lines, times: data.times, line_ends: data.line_ends, version: '2.0', tracks, line_tracks: assign, ...(data.sync_mode === 'highlight' ? { curves: data.curves } : {}) };
+        const src = await act('au_sync', 'source', { track: key });
+        direct = await sendSync({ track: key, hash: src.hash, studio_data, correction_of: data.legacy ? null : data.submission_id, note: 'Artistes des couplets' });
+      }
       forgetLyrics(key); forgetCredits(key);
-      toast('Artistes publiés : le lecteur et les crédits sont à jour.');
-      await load(key);
+      toast(local ? 'Voix enregistrées sur cet appareil.' : thanks('Merci ! Ta proposition sera vérifiée avant d’apparaître.', direct));
+      box.dispatchEvent(new CustomEvent('cp-sent'));
+      if (!single) await load(key);
     } catch (e) { toast(e.message); }
     finally { b.disabled = false; }
   }

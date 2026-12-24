@@ -8,15 +8,16 @@ import { loadPrep, isSupported } from '../../core/prep.js?v=202612241310';
 
 export const TOOLS = [
   // [id, groupe, titre, description, réservé au créateur ?]
-  ['synchros', 'À traiter', 'Synchronisations proposées', 'Vérifier, publier ou renvoyer les synchronisations et fichiers reçus.', false],
-  ['paroles', 'À traiter', 'Paroles proposées', 'Textes envoyés par les membres.', false],
-  ['corrections', 'À traiter', 'Corrections de paroles', 'Corrections des paroles publiques.', false],
+  ['synchros', 'À traiter', 'Synchronisations proposées', 'Vérifier, publier ou renvoyer les synchronisations, les voix et les fichiers reçus.', false],
+  ['paroles', 'À traiter', 'Paroles proposées', 'Ajouts et modifications envoyés par les membres.', false],
   ['infos', 'À traiter', 'Infos des morceaux', 'Titres et featurings corrigés par les membres.', true, true],
   ['signalements', 'À traiter', 'Signalements', 'Commentaires, messages et contenus signalés.', false],
   ['candidatures', 'À traiter', 'Candidatures', 'Membres qui veulent devenir modérateurs.', true],
-  ['catalogue', 'Catalogue', 'Volumes et paroles', 'Titres, paroles, liens Genius, brouillons et publication.', true],
+  ['chiffres', 'Catalogue', 'Chiffres du site', 'Morceaux, paroles et synchronisations, comptés en direct.', true],
+  ['catalogue', 'Catalogue', 'Volumes et paroles', 'Titres, paroles, brouillons et publication.', true],
+  ['synchronisations', 'Catalogue', 'Synchronisations en ligne', 'Supprimer une synchronisation en un bouton, retrouver celles que tu as supprimées.', true],
   ['preparation', 'Catalogue', 'Volumes en préparation', 'Tracklist privée, révélations programmées et date de sortie.', true, true],
-  ['couplets', 'Catalogue', 'Artistes des couplets', 'Featurings : attribuer chaque ligne à son artiste, avec sa couleur.', true],
+  ['couplets', 'Catalogue', 'Artistes des couplets', 'Attribuer chaque passage à sa voix, avec sa couleur.', true],
   ['audio', 'Catalogue', 'Contrôle audio', 'Doublons et liens Archive.org à vérifier.', true],
   ['avant-premieres', 'Catalogue', 'Avant-premières', 'Codes d’accès anticipé et ouverture au public.', true],
   ['membres', 'Communauté', 'Membres et sanctions', 'Rechercher un membre, suspendre, nommer modérateur.', false],
@@ -68,9 +69,8 @@ export default async function studio(page, params, query) {
   }
 
   async function count(id) {
-    if (id === 'synchros') { const q = await act('au_sync_moderation', 'queue'); return (q?.sync?.length || 0) + (q?.files?.filter((f) => f.status === 'pending' || f.status === 'received').length || 0); }
-    if (id === 'paroles') return ((await act('au_lyrics_v12', 'queue')) || []).filter((r) => r.status === 'pending').length;
-    if (id === 'corrections') return ((await act('au_release22', 'proposals')) || []).filter((r) => r.status === 'pending' || !r.status).length;
+    if (id === 'synchros') { const q = await act('au_sync_moderation', 'queue'); const v = await act('au_couplets_27', 'queue').catch(() => []); return (q?.sync || []).filter((r) => !r.status || r.status === 'pending').length + (v?.length || 0) + (q?.files?.filter((f) => f.status === 'pending' || f.status === 'received').length || 0); }
+    if (id === 'paroles') { const [a, b] = await Promise.all([act('au_lyrics_27', 'queue'), act('au_release22', 'proposals').catch(() => [])]); return (a || []).length + (b || []).filter((r) => r.status === 'pending').length; }
     if (id === 'infos') return ((await act('au_info_proposals_26', 'queue')) || []).length;
     if (id === 'signalements') return ((await act('au_moderation_v12', 'reports')) || []).filter((r) => !r.resolved_at && r.status !== 'resolved').length;
     if (id === 'candidatures') return ((await act('au_moderation_v12', 'applications')) || []).filter((r) => r.status === 'pending' || !r.status).length;

@@ -85,22 +85,41 @@ async function profil(body) {
     h('div.row-actions', save)));
 }
 
-/** Image choisie → WebP compressé (format exigé par le serveur), sous la taille maximale. */
+/** Image choisie → image compressée sous la taille maximale. 27.0 : les iPhone ne savent pas fabriquer de WebP
+ *  (l'image revenait en PNG, d'où « trop lourde » pour n'importe quelle photo) : on passe alors en JPEG,
+ *  et si ça ne suffit pas on réduit les dimensions au lieu de refuser. */
 async function pick(file, max, limit) {
   if (!file) return '';
   try {
-    const bmp = await createImageBitmap(file);
-    const scale = Math.min(1, max / Math.max(bmp.width, bmp.height));
-    const c = document.createElement('canvas');
-    c.width = Math.round(bmp.width * scale); c.height = Math.round(bmp.height * scale);
-    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
-    for (const q of [0.86, 0.75, 0.62, 0.5, 0.38]) {
-      const d = c.toDataURL('image/webp', q);
-      if (d.startsWith('data:image/webp') && d.length <= limit) return d;
+    const bmp = await openImage(file);
+    const c = document.createElement('canvas'), g = c.getContext('2d');
+    for (let size = max; size >= 96; size = Math.round(size * 0.75)) {
+      const scale = Math.min(1, size / Math.max(bmp.width, bmp.height));
+      c.width = Math.max(1, Math.round(bmp.width * scale)); c.height = Math.max(1, Math.round(bmp.height * scale));
+      g.fillStyle = '#14110f';
+      for (const type of ['image/webp', 'image/jpeg']) {
+        g.clearRect(0, 0, c.width, c.height);
+        if (type === 'image/jpeg') g.fillRect(0, 0, c.width, c.height); // pas de transparence en JPEG
+        g.drawImage(bmp, 0, 0, c.width, c.height);
+        for (const q of [0.86, 0.75, 0.62, 0.5]) {
+          const d = c.toDataURL(type, q);
+          if (!d.startsWith('data:' + type)) break; // format non géré par ce navigateur
+          if (d.length <= limit) return d;
+        }
+      }
     }
-    toast('Image trop lourde, même compressée. Choisis-en une plus simple.');
+    toast('Cette image n’a pas pu être compressée. Essaie avec une autre.');
   } catch { toast('Cette image ne peut pas être lue.'); }
   return '';
+}
+/** createImageBitmap refuse certaines photos (HEIC, orientation…) : la balise image prend le relais. */
+async function openImage(file) {
+  try { return await createImageBitmap(file); }
+  catch {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.src = url;
+    try { await img.decode(); return Object.assign(img, { width: img.naturalWidth, height: img.naturalHeight }); } finally { setTimeout(() => URL.revokeObjectURL(url), 5000); }
+  }
 }
 
 /* ---------- Réglages ---------- */

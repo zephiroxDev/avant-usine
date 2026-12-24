@@ -3,7 +3,10 @@ import { h } from '../../core/dom.js?v=202612241310';
 import { act, rpc, client } from '../../core/api.js?v=202612241310';
 import * as cat from '../../core/catalog.js?v=202612241310';
 import { sheet, toast, confirm } from '../../ui/overlay.js?v=202612241310';
-import { artistsOf } from '../../core/lyrics.js?v=202612241310';
+import { forgetLyrics, dress, isSung } from '../../core/lyrics.js?v=202612241310';
+import { forgetCredits } from '../../core/credits.js?v=202612241310';
+import { openPreview, withText, diffLines } from '../../core/preview.js?v=202612241310';
+import { autoRepeat } from '../../core/paste.js?v=202612241310';
 import { PLATFORM_NAMES } from '../../core/platform.js?v=202612241310';
 
 const when = (iso) => { try { return new Date(iso).toLocaleString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }); } catch { return ''; } };
@@ -27,72 +30,89 @@ function ask(titleText, label, { ok = 'Valider', value = '', multiline = true, r
   });
 }
 
-/* ---------- À traiter ---------- */
+/* ---------- À traiter ----------
+   27.0 : « Voir le rendu » montre la proposition dans le vrai lecteur. Une proposition publiée ou refusée quitte la liste
+   aussitôt, avant même la réponse du serveur (elle revient si l'envoi échoue). */
+const fresh = (key) => { forgetLyrics(key); forgetCredits(key); };
+/** Décision : la carte part tout de suite ; en cas d'erreur, elle revient et le message s'affiche. */
+async function settle(card, run, done) {
+  card.classList.add('leaving');
+  try { await run(); } catch (e) { card.classList.remove('leaving'); throw e; }
+  setTimeout(() => { const list = card.parentElement; card.remove(); if (list && !list.children.length) list.append(empty('Tout est traité.')); }, 260);
+  toast(done);
+}
+const reason = (what) => ask('Refuser', 'Explique ce qu’il faut reprendre (le membre le verra)', { ok: what, required: true });
+const group = (name, list, cards, none) => [h('h3', { text: name }), h('div', { style: { display: 'grid', gap: '10px' } }, list.length ? cards : [empty(none)])];
+/** Carte d'une proposition, avec les trois mêmes boutons partout. */
+function proposal({ key, sub, extra, render, approve, refuse }) {
+  const card = h('div.tile.proposal', h('strong', { text: title(key) }), h('p.note', { text: sub }), extra || null,
+    h('div.row-actions', btn('Voir le rendu', async () => openPreview(key, await render(), [['Publier', yes, true], ['Refuser', no]]), '.btn-main'), btn('Publier', yes), btn('Refuser', no)));
+  function yes() { return settle(card, approve, 'Publié : c’est en ligne.').then(() => fresh(key)); }
+  async function no() { const note = await reason('Refuser'); if (note == null) return false; await settle(card, () => refuse(note), 'Proposition refusée.'); return true; }
+  return card;
+}
+
 export async function synchros(box) {
-  const q = await act('au_sync_moderation', 'queue');
-  const sync = q?.sync || [];
+  const [q, voices] = await Promise.all([act('au_sync_moderation', 'queue'), act('au_couplets_27', 'queue').catch(() => [])]);
+  const sync = (q?.sync || []).filter((r) => !r.status || r.status === 'pending');
   const files = (q?.files || []).filter((f) => !['accepted', 'rejected', 'archived'].includes(f.status));
   box.replaceChildren(
-    h('h3', { text: 'Synchronisations' }),
-    ...(sync.length ? sync.map((r) => row(title(r.track_key) + (r.correction_of ? ' · correction' : ''), who(r) + ' · ' + when(r.created_at) + (r.note ? '\n' + r.note : ''),
-      btn('Vérifier', () => review(r)), btn('Retirer de ma liste', async () => { await act('au_sync_moderation', 'archive', { kind: 'sync', id: r.id }); synchros(box); })))
-      : [empty('Aucune synchronisation en attente.')]),
-    h('h3', { style: { marginTop: '12px' }, text: 'Fichiers reçus' }),
-    ...(files.length ? files.map((f) => row(title(f.track_key) + ' · ' + (f.file_name || 'fichier'), who(f) + ' · ' + when(f.created_at) + ' · ' + (f.status || ''),
-      btn('Refuser', async () => { const note = await ask('Refuser ce fichier', 'Explique ce qu’il faut reprendre', { ok: 'Refuser' }); if (note == null) return; await act('au_sync_files_api', 'decide', { id: f.id, revision: f.revision, status: 'rejected', note }); synchros(box); }),
-      btn('Retirer de ma liste', async () => { await act('au_sync_moderation', 'archive', { kind: 'file', id: f.id }); synchros(box); })))
-      : [empty('Aucun fichier en attente.')]),
-    h('p.note', { text: 'La publication d’un fichier demande sa prévisualisation complète : elle reste disponible dans l’ancien Studio tant que la v26 n’est pas publiée.' }));
+    ...group('Synchronisations', sync, sync.map((r) => {
+      let detail = null;
+      const read = async () => (detail ||= await act('au_sync', 'review', { id: r.id }));
+      return proposal({ key: r.track_key, sub: who(r) + ' · ' + when(r.created_at) + (r.correction_of ? ' · correction' : '') + (r.note ? '\n' + r.note : ''),
+        render: read,
+        approve: async () => { const d = await read(); await act('au_sync', 'approve', { id: d.id, revision: d.revision, sync_mode: d.sync_mode || 'highlight', curves: d.curves, times: d.times, note: '' }); },
+        refuse: async (note) => { const d = await read(); await act('au_sync', 'reject', { id: d.id, revision: d.revision, note }); } });
+    }), 'Aucune synchronisation en attente.'),
+    ...group('Qui chante quoi', voices || [], (voices || []).map((r) => proposal({ key: r.track_key, sub: who(r) + ' · ' + when(r.created_at) + ' · ' + r.artists.map((a) => a.name).join(', '),
+      render: async () => {
+        const pub = await act('au_sync', 'published', { track: r.track_key }).catch(() => null);
+        if (pub?.lines?.length === r.lines.length && Array.isArray(pub.tracks)) return { ...pub, tracks: r.artists.map((a) => ({ ...a, artist: true })), line_tracks: r.line_tracks };
+        return dress({ synced: false, lines: r.lines.filter(isSung) }, r);
+      },
+      approve: () => act('au_couplets_27', 'decide', { id: r.id, status: 'approved' }),
+      refuse: (note) => act('au_couplets_27', 'decide', { id: r.id, status: 'rejected', note }) })), 'Aucune attribution en attente.'),
+    ...group('Fichiers reçus', files, files.map((f) => {
+      const card = row(title(f.track_key) + ' · ' + (f.file_name || 'fichier'), who(f) + ' · ' + when(f.created_at),
+        btn('Refuser', async () => { const note = await reason('Refuser'); if (note == null) return; await settle(card, () => act('au_sync_files_api', 'decide', { id: f.id, revision: f.revision, status: 'rejected', note }), 'Fichier refusé.'); }),
+        btn('Retirer de ma liste', () => settle(card, () => act('au_sync_moderation', 'archive', { kind: 'file', id: f.id }), 'Retiré de ta liste.')));
+      return card;
+    }), 'Aucun fichier en attente.'),
+    files.length ? h('p.note', { text: 'Ces fichiers n’ont pas pu être lus tout seuls. Pour en publier un, ouvre l’' }, h('a', { href: '../ancien.html', style: { color: 'var(--accent)', fontWeight: '600' }, text: 'ancien Studio' }), '.') : null);
+}
 
-  async function review(r) {
-    const detail = await act('au_sync', 'review', { id: r.id });
-    sheet('Vérifier · ' + title(r.track_key), (b, s) => {
-      const lines = detail.lines || [];
-      const times = detail.times || [];
-      const singers = artistsOf(detail);
-      b.append(
-        h('p.note', { text: who(r) + ' · ' + lines.length + ' phrases · ' + (detail.sync_mode === 'blocks' ? 'phrase par phrase' : 'mot par mot') }),
-        h('ol', { style: { display: 'grid', gap: '4px', paddingLeft: '22px', listStyle: 'decimal', maxHeight: '46vh', overflowY: 'auto' } },
-          lines.map((l, i) => {
-            // 26.5.1 : proposition « Qui chante quoi ? » : l'artiste de chaque ligne, dans sa couleur.
-            const who = singers.length > 1 ? singers.find((a) => a.id === String(detail.line_tracks?.[i] ?? '')) || singers[0] : null;
-            return h('li', h('span.note', { text: (Number(times[i]) || 0).toFixed(2).replace('.', ',') + ' s · ' }),
-              ...(who ? [h('strong', { style: { color: who.color || 'var(--ink)' }, text: who.name + ' · ' })] : []), String(l));
-          })),
-        h('div.row-actions',
-          btn('Publier', async () => { const note = await ask('Publier la synchronisation', 'Note pour le contributeur (facultatif)', { ok: 'Publier' }); if (note == null) return; await act('au_sync', 'approve', { id: detail.id, revision: detail.revision, sync_mode: detail.sync_mode || 'highlight', curves: detail.curves, times: detail.times, note }); s.close(); toast('Synchronisation publiée.'); synchros(box); }, '.btn-main'),
-          btn('Renvoyer au contributeur', async () => { const note = await ask('Renvoyer', 'Explique ce qu’il faut reprendre', { ok: 'Renvoyer', required: true }); if (note == null) return; await act('au_sync', 'reject', { id: detail.id, revision: detail.revision, note }); s.close(); toast('Proposition renvoyée.'); synchros(box); })));
-    });
-  }
+/** Texte avec ce qui change : enlevé en rouge, ajouté en vert. */
+function changes(before, after) {
+  const d = diffLines(before, after), plus = d.filter((x) => x[0] === '+').length, less = d.filter((x) => x[0] === '-').length;
+  return h('details.changes', h('summary', { text: before.trim() ? plus + ' ligne' + (plus > 1 ? 's' : '') + ' ajoutée' + (plus > 1 ? 's' : '') + ', ' + less + ' enlevée' + (less > 1 ? 's' : '') : 'Nouveau texte · ' + plus + ' lignes' }),
+    h('div.diff', d.map(([k, t]) => h('p' + (k === '+' ? '.add' : k === '-' ? '.del' : ''), { text: (k === '=' ? '' : k === '+' ? '+ ' : '− ') + t }))));
 }
 
 export async function paroles(box) {
-  const rows = ((await act('au_lyrics_v12', 'queue')) || []).filter((r) => r.status === 'pending' || !r.status);
-  box.replaceChildren(...(rows.length ? rows.map((r) => row(title(r.track_key || r.track), who(r) + ' · ' + when(r.created_at),
-    btn('Lire', () => sheet('Paroles · ' + title(r.track_key || r.track), (b) => b.append(h('pre', { style: { whiteSpace: 'pre-wrap', font: 'inherit', margin: '0' }, text: r.body || '' })))),
-    btn('Approuver', async () => { const note = await ask('Approuver ces paroles', 'Note (facultatif)', { ok: 'Approuver' }); if (note == null) return; await act('au_lyrics_v12', 'approve', { id: r.id, revision: r.revision, note, status: 'approved' }); toast('Paroles approuvées.'); paroles(box); }, '.btn-main'),
-    btn('Refuser', async () => { const note = await ask('Refuser ces paroles', 'Raison', { ok: 'Refuser', required: true }); if (note == null) return; await act('au_lyrics_v12', 'approve', { id: r.id, revision: r.revision, note, status: 'rejected' }); toast('Proposition refusée.'); paroles(box); })))
-    : [empty('Aucune proposition de paroles en attente.')]));
-}
-
-export async function corrections(box) {
-  const rows = ((await act('au_release22', 'proposals')) || []).filter((r) => r.status === 'pending' || !r.status);
-  box.replaceChildren(...(rows.length ? rows.map((r) => row(title(r.track), (r.note || 'Sans note') + ' · ' + when(r.created_at),
-    btn('Comparer', () => sheet('Correction · ' + title(r.track), (b) => b.append(
-      h('h3', { text: 'Actuel' }), h('pre', { style: { whiteSpace: 'pre-wrap', font: 'inherit', margin: '0', color: 'var(--muted)' }, text: r.original || '' }),
-      h('h3', { text: 'Proposé' }), h('pre', { style: { whiteSpace: 'pre-wrap', font: 'inherit', margin: '0' }, text: r.replacement || '' })))),
-    btn('Accepter', async () => { await act('au_release22', 'decide', { id: r.id, status: 'accepted' }); toast('Correction acceptée.'); corrections(box); }, '.btn-main'),
-    btn('Refuser', async () => { await act('au_release22', 'decide', { id: r.id, status: 'rejected' }); toast('Correction refusée.'); corrections(box); })))
-    : [empty('Aucune correction en attente.')]));
+  const [rows, old] = await Promise.all([act('au_lyrics_27', 'queue'), act('au_release22', 'proposals').catch(() => [])]);
+  const past = (old || []).filter((r) => r.status === 'pending');
+  const render = async (key, body) => { const r = await withText(key, body); if (r.note) toast(r.note); return r.data; };
+  const all = [
+    ...(rows || []).map((r) => proposal({ key: r.track_key, sub: (r.current ? 'Modification' : 'Ajout') + ' · ' + who(r) + ' · ' + when(r.created_at), extra: changes(r.current || '', r.body || ''),
+      render: () => render(r.track_key, r.body),
+      approve: async () => { const d = await act('au_lyrics_27', 'decide', { id: r.id, revision: r.revision, status: 'approved' }); cat.loadCatalog(true); if (d?.sync === 'ancienne') setTimeout(() => toast('Le nombre de phrases a changé : la synchronisation de « ' + title(r.track_key) + ' » est à refaire.'), 2600); },
+      refuse: (note) => act('au_lyrics_27', 'decide', { id: r.id, revision: r.revision, status: 'rejected', note }) })),
+    ...past.map((r) => proposal({ key: r.track, sub: 'Correction · ' + when(r.created_at) + (r.note ? '\n' + r.note : ''), extra: changes(r.original || '', r.replacement || ''),
+      render: () => render(r.track, r.replacement),
+      approve: () => act('au_release22', 'decide', { id: r.id, status: 'approved' }),
+      refuse: () => act('au_release22', 'decide', { id: r.id, status: 'rejected' }) }))];
+  box.replaceChildren(h('div', { style: { display: 'grid', gap: '10px' } }, all.length ? all : [empty('Aucune proposition de paroles en attente.')]));
 }
 
 export async function signalements(box) {
   const rows = (await act('au_moderation_v12', 'reports')) || [];
-  const open = rows.filter((r) => !r.resolved_at && r.status !== 'resolved');
-  box.replaceChildren(...(open.length ? open.map((r) => row((r.kind || 'Signalement') + ' · ' + (r.reason || ''), (r.body || r.content || r.details || '') + '\n' + when(r.created_at),
-    btn('Contenu masqué', async () => { await act('au_moderation_v12', 'report_resolve', { report_id: r.id, id: r.id, status: 'hidden' }); toast('Contenu masqué.'); signalements(box); }, '.btn-main'),
-    btn('Rien à faire', async () => { await act('au_moderation_v12', 'report_resolve', { report_id: r.id, id: r.id, status: 'dismissed' }); toast('Signalement classé.'); signalements(box); })))
-    : [empty('Aucun signalement en attente.')]));
+  box.replaceChildren(h('div', { style: { display: 'grid', gap: '10px' } }, ...(rows.length ? rows.map((r) => {
+    const done = (hide) => settle(card, async () => { if (hide) await act('au_social', 'comment_hide', { id: r.reference }); await act('au_moderation_v12', 'report_resolve', { id: r.id }); }, hide ? 'Commentaire masqué.' : 'Signalement classé.');
+    const card = row((r.kind === 'comment' ? 'Commentaire' : 'Message privé') + ' de ' + (r.target_profile?.nickname || 'Membre'), '« ' + (r.snapshot || '') + ' »\nRaison : ' + (r.reason || '') + '\nSignalé par ' + who(r) + ' · ' + when(r.created_at),
+      r.kind === 'comment' ? btn('Masquer', () => done(true), '.btn-main') : null, btn('Classer', () => done(false)));
+    return card;
+  }) : [empty('Aucun signalement en attente.')])));
 }
 
 export async function candidatures(box) {
@@ -118,7 +138,7 @@ export async function catalogue(box) {
     const doc = JSON.parse(JSON.stringify(v.draft || v.published || { number: v.number, tracks: [] }));
     sheet('Volume ' + v.number, (b, s) => {
       const list = h('div', { style: { display: 'grid', gap: '8px' } });
-      const paint = () => list.replaceChildren(...(doc.tracks || []).map((t) => row(t.number + '. ' + t.title, (t.lyrics ? 'Paroles enregistrées' : 'Sans paroles') + (t.genius?.url ? ' · Genius relié' : ''), btn('Modifier', () => editTrack(t, paint)))));
+      const paint = () => list.replaceChildren(...(doc.tracks || []).map((t) => row(t.number + '. ' + t.title, t.lyrics ? 'Paroles enregistrées' : 'Sans paroles', btn('Modifier', () => editTrack(t, paint)))));
       paint();
       const save = (publish) => btn(publish ? 'Publier' : 'Enregistrer le brouillon', async () => {
         if (publish && !(await confirm('Publier le volume ' + v.number + ' ?', 'Les modifications seront visibles par tout le monde.', { ok: 'Publier' }))) return;
@@ -135,13 +155,11 @@ export async function catalogue(box) {
     sheet(t.title, (b, s) => {
       const name = h('input.input', { value: t.title || '', maxlength: '200' });
       const lyrics = h('textarea.input', { style: { minHeight: '240px' }, spellcheck: 'true' }); lyrics.value = t.lyrics || '';
-      const genius = h('input.input', { type: 'url', value: t.genius?.url || '', placeholder: 'https://genius.com/…-lyrics', spellcheck: 'false' });
-      b.append(h('form', { style: { display: 'grid', gap: '12px' }, onsubmit: (e) => { e.preventDefault(); t.title = name.value.trim(); t.lyrics = lyrics.value; t.genius = genius.value.trim() ? { ...(t.genius || {}), url: genius.value.trim() } : null; s.close(); after(); toast('Modifié dans le brouillon : pense à enregistrer.'); } },
+      autoRepeat(lyrics);
+      b.append(h('form', { style: { display: 'grid', gap: '12px' }, onsubmit: (e) => { e.preventDefault(); t.title = name.value.trim(); t.lyrics = lyrics.value; delete t.genius; s.close(); after(); toast('Modifié ici : enregistre le brouillon ou publie pour le garder.'); } },
         h('label.field', h('span', { text: 'Titre' }), name),
         h('label.field', h('span', { text: 'Paroles' }), lyrics),
-        h('label.field', h('span', { text: 'Fiche Genius' }), genius),
-        h('div.row-actions', h('button.btn.btn-main', { type: 'submit', text: 'Appliquer' }),
-          btn('Récupérer depuis Genius', async () => { const r = await rpc('au_catalog_genius', { p_url: genius.value.trim() }); if (r?.lyrics) { lyrics.value = r.lyrics; toast('Paroles récupérées : vérifie-les.'); } else toast('Aucune parole trouvée sur cette fiche.'); }))));
+        h('div.row-actions', h('button.btn.btn-main', { type: 'submit', text: 'Appliquer' }))));
     });
   }
 }
@@ -190,9 +208,9 @@ export async function membres(box) {
   load();
   async function load() {
     const rows = (await act('au_moderation_v12', 'members', { query: input.value.trim(), offset: 0 })) || [];
-    list.replaceChildren(...(rows.length ? rows.map((m) => row((m.nickname || m.profile?.nickname || 'Membre') + (m.moderator ? ' · modérateur' : '') + (m.banned_until && new Date(m.banned_until) > new Date() ? ' · suspendu' : ''), (m.created_at ? 'Inscrit le ' + when(m.created_at) : ''),
-      btn('Suspendre', async () => { const minutes = await ask('Suspendre', 'Durée en minutes (ex. 1440 = 1 jour)', { ok: 'Suivant', multiline: false, value: '1440', required: true }); if (minutes == null) return; const reason = await ask('Raison', 'Explique la raison (visible par le membre)', { ok: 'Suspendre', required: true }); if (reason == null) return; await act('au_moderation_v12', 'sanction', { id: m.id, minutes: Number(minutes), reason, note: reason }); toast('Membre suspendu.'); load(); }),
-      m.banned_until ? btn('Lever la suspension', async () => { await act('au_moderation_v12', 'restore', { id: m.id }); toast('Suspension levée.'); load(); }) : null,
+    list.replaceChildren(...(rows.length ? rows.map((m) => row((m.nickname || m.profile?.nickname || 'Membre') + (m.moderator ? ' · modérateur' : '') + (m.sanction ? ' · suspendu' : ''), (m.created_at ? 'Inscrit le ' + when(m.created_at) : ''),
+      btn('Suspendre', async () => { const minutes = await ask('Suspendre', 'Durée en minutes (ex. 1440 = 1 jour)', { ok: 'Suivant', multiline: false, value: '1440', required: true }); if (minutes == null) return; const reason = await ask('Raison', 'Explique la raison (visible par le membre)', { ok: 'Suspendre', required: true }); if (reason == null) return; await act('au_moderation_v12', 'sanction', { id: m.id, kind: 'temporary', minutes: Number(minutes), reason }); toast('Membre suspendu.'); load(); }),
+      m.sanction ? btn('Lever la suspension', async () => { await act('au_moderation_v12', 'restore', { id: m.id }); toast('Suspension levée.'); load(); }) : null,
       btn(m.moderator ? 'Retirer modérateur' : 'Nommer modérateur', async () => { await act('au_moderation_v12', 'moderator_set', { id: m.id, enabled: !m.moderator }); toast('Rôle mis à jour.'); load(); })))
       : [empty('Aucun membre trouvé.')]));
   }
@@ -306,4 +324,5 @@ export async function visites(box) {
 
 // 26.2 : outils des propositions d'infos et des volumes en préparation.
 export { infos, preparation } from './prep-tools.js?v=202612241310';
+export { chiffres, synchronisations } from './sync-tools.js?v=202612241310';
 export { couplets } from './couplets.js?v=202612241310';

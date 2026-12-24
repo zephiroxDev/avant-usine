@@ -4,7 +4,10 @@ import * as cat from '../../core/catalog.js?v=202612241310';
 import { account } from '../../core/account.js?v=202612241310';
 import { visitorToken } from '../../core/visitor.js?v=202612241310';
 import { sheet, toast } from '../../ui/overlay.js?v=202612241310';
+import { store } from '../../core/bus.js?v=202612241310';
 import { getLyrics } from '../../core/lyrics.js?v=202612241310';
+import { autoRepeat, expandRepeats } from '../../core/paste.js?v=202612241310';
+import { currentLyrics, isCreator, noteKey, sendLyrics, sendSync, thanks } from '../../core/creator.js?v=202612241310';
 
 const STATUS = { pending: 'En attente de validation', approved: 'Publiée', rejected: 'À reprendre' };
 
@@ -20,16 +23,58 @@ export default function contribuer(body, query) {
     return;
   }
   const mine = h('div', { style: { display: 'grid', gap: '8px' } });
+  const drafts = h('section.drafts');
+  const uid = account().id;
   body.append(
     h('div.tiles',
-      tile('Synchroniser des paroles', 'Fais défiler les paroles au rythme du chant, phrase par phrase.', () => import('./studio.js?v=202612241310').then((m) => m.openStudio(preset || cat.allTracks()[0].key))),
-      tile('Écrire ou corriger des paroles', 'Propose le texte d’un morceau qui n’en a pas encore, ou une correction.', () => lyricsForm(preset)),
+      tile('Synchroniser des paroles', 'Fais défiler les paroles au rythme du chant, phrase par phrase.', () => studio(preset || cat.allTracks()[0].key)),
+      tile('Écrire ou corriger des paroles', 'Propose le texte d’un morceau qui n’en a pas encore, ou une modification.', () => lyricsForm(preset)),
+      tile('Dire qui chante quoi', 'Attribue chaque passage à sa voix, même si l’artiste n’est pas connu.', () => voices(preset)),
       tile('Expliquer un passage', 'Une référence, un mot d’argot, une anecdote : éclaire un passage pour les autres.', () => noteForm(preset)),
       tile('Envoyer un fichier', 'Tu as déjà une synchronisation au format JSON ou LRC ? Envoie-la.', () => fileForm(preset))),
+    drafts,
     h('h2', { style: { fontSize: '24px', margin: '36px 0 12px' }, text: 'Mes contributions' }), mine);
+  paintDrafts();
   loadMine();
+  const watch = () => { if (!document.hidden) paintDrafts(); };
+  document.addEventListener('visibilitychange', watch);
 
   function tile(title, text, run) { return h('button.tile', { type: 'button', onclick: run }, h('h3', { text: title }), h('p', { text })); }
+
+  function studio(key, options = {}) {
+    return import('./studio.js?v=202612241310').then((m) => m.openStudio(key, { ...options, onClose: () => { paintDrafts(); loadMine(); } }));
+  }
+  function voices(key) { import('../studio/couplets.js?v=202612241310').then((m) => sheet('Qui chante quoi ?', (b, s) => { b.classList.add('sheet-wide'); b.addEventListener('cp-sent', () => { s.close(); loadMine(); }); m.couplets(b, key); })); }
+
+  /* ---------- 27.0 : Mes brouillons ----------
+     Tout ce qui a été commencé sur cet appareil et pas encore envoyé : synchronisations, textes, et ce qui
+     restait de l'ancien Atelier. Rien n'est effacé sans que la personne le demande. */
+  function listDrafts() {
+    const out = [];
+    for (const k of Object.keys(localStorage)) {
+      let m = /^au26-studio:([^:]+):((?:local:.+?|\d+:\d+)):([a-z0-9]+)$/i.exec(k);
+      if (m && (m[1] === uid || m[1] === 'invite')) {
+        const d = store.get(k), n = (d?.lines || []).filter((l) => l.end != null).length;
+        if (n) out.push({ k, key: m[2], at: d.at || 0, kind: 'Synchronisation', info: n + ' sur ' + d.lines.length + ' phrases', pct: n / d.lines.length, open: () => studio(m[2], { from: k }) });
+        continue;
+      }
+      m = /^au27-lyrics:([^:]+):(\d+:\d+)$/.exec(k);
+      if (m && m[1] === uid) { const d = store.get(k); if (d?.body) out.push({ k, key: m[2], at: d.at || 0, kind: 'Paroles', info: d.body.split('\n').filter((x) => x.trim()).length + ' lignes écrites', open: () => lyricsForm(m[2]) }); continue; }
+      m = /^au-sync-draft:([^:]+):(\d+:\d+):/.exec(k);
+      if (m && m[1] === uid) out.push({ k, key: m[2], at: 0, kind: 'Ancien Atelier', info: 'commencé avant la version 26', open: () => { location.href = '../ancien.html'; } });
+    }
+    return out.filter((d) => cat.track(d.key)).sort((a, b) => b.at - a.at);
+  }
+  function paintDrafts() {
+    const list = listDrafts();
+    drafts.replaceChildren(h('h2', { style: { fontSize: '24px', margin: '36px 0 12px' }, text: 'Mes brouillons' + (list.length ? ' (' + list.length + ')' : '') }),
+      list.length ? h('div', { style: { display: 'grid', gap: '8px' } }, list.map((d) => h('div.draft',
+        h('div.draft-tx', h('strong', { text: cat.track(d.key).title }), h('small', { text: d.kind + ' · ' + d.info + (d.at ? ' · ' + new Date(d.at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) : '') }),
+          d.pct ? h('span.draft-bar', h('i', { style: { width: Math.round(d.pct * 100) + '%' } })) : null),
+        h('div.row-actions', h('button.btn.btn-main.btn-sm', { type: 'button', text: 'Reprendre', onclick: d.open }),
+          h('button.btn.btn-soft.btn-sm', { type: 'button', text: 'Supprimer', onclick: () => { const kept = localStorage.getItem(d.k); store.del(d.k); paintDrafts(); toast('Brouillon supprimé.', { label: 'Annuler', run: () => { localStorage.setItem(d.k, kept); paintDrafts(); } }); } })))))
+        : h('p.empty', { text: 'Aucun brouillon sur cet appareil. Ce que tu commences sans l’envoyer se range ici.' }));
+  }
 
   async function loadMine() {
     mine.replaceChildren(h('div.loading', h('div.spin', { role: 'status', 'aria-label': 'Chargement' })));
@@ -45,27 +90,53 @@ export default function contribuer(body, query) {
   }
 
   function lyricsForm(key) {
+    let current = '', sent = false, saver = 0, track = '';
+    const slot = () => 'au27-lyrics:' + uid + ':' + track;
+    const text = h('textarea.input', { maxlength: '40000', style: { minHeight: '260px' }, spellcheck: 'true', 'aria-label': 'Paroles', placeholder: 'Une phrase chantée par ligne. Les titres comme [Refrain] ne s’affichent pas dans le lecteur.' });
+    const keep = () => { clearTimeout(saver); if (!track || sent) return; const v = text.value.trim(); if (v && v !== current.trim()) store.set(slot(), { body: text.value, at: Date.now() }); else store.del(slot()); };
     sheet('Écrire ou corriger des paroles', async (b, s) => {
       const pick = trackPicker(key);
-      const text = h('textarea.input', { maxlength: '40000', style: { minHeight: '260px' }, spellcheck: 'true', placeholder: 'Une ligne chantée par ligne. Pas d’indications comme [Refrain].' });
-      const msg = h('p.note', { role: 'status' });
-      const fill = async () => { const d = await getLyrics(pick.value).catch(() => null); text.value = d?.lines?.join('\n') || ''; };
-      pick.addEventListener('change', fill); fill();
+      const state = h('p.note', { role: 'status' });
+      const msg = h('p.note', { role: 'alert', style: { color: 'var(--danger)' } });
+      const send = h('button.btn.btn-main', { type: 'submit' });
+      const fill = async () => {
+        keep(); track = ''; msg.textContent = ''; text.value = ''; text.disabled = true; state.textContent = 'Chargement…';
+        const k = pick.value, d = await currentLyrics(k);
+        if (pick.value !== k) return;
+        track = k; current = d.body || '';
+        const draft = store.get(slot());
+        text.value = draft?.body || d.pending || current; text.disabled = false;
+        state.textContent = draft?.body ? 'Ton brouillon a été retrouvé.' : d.pending ? 'Voici ta proposition en attente : tu peux encore la modifier.' : current ? 'Ce morceau a déjà des paroles : modifie ce qui ne va pas.' : 'Ce morceau n’a pas encore de paroles.';
+        send.textContent = isCreator() ? 'Publier' : current ? 'Proposer cette modification' : 'Envoyer pour vérification';
+      };
+      autoRepeat(text);
+      text.addEventListener('input', () => { clearTimeout(saver); saver = setTimeout(keep, 600); });
+      pick.addEventListener('change', fill);
+      send.textContent = 'Envoyer'; fill();
       b.append(h('form', { style: { display: 'grid', gap: '14px' }, onsubmit: async (e) => {
         e.preventDefault();
-        try { await act('au_lyrics_v12', 'submit', { track: pick.value, body: text.value.trim() }); toast('Merci : ta proposition sera vérifiée.'); s.close(); loadMine(); }
-        catch (err) { msg.textContent = err.message; msg.style.color = 'var(--danger)'; }
-      } }, h('label.field', h('span', { text: 'Morceau' }), pick), h('label.field', h('span', { text: 'Paroles' }), text),
-        h('p.note', { text: 'Écris ce qui est chanté, tel que c’est dit (argot, verlan, répétitions en entier).' }),
-        h('div.row-actions', h('button.btn.btn-main', { type: 'submit', text: 'Envoyer pour vérification' })), msg));
-    });
+        const body = expandRepeats(text.value).text.trim();
+        if (!track) return;
+        if (!body) { text.focus(); return; }
+        if (body === current.trim()) { msg.textContent = 'Rien n’a changé par rapport aux paroles actuelles.'; return; }
+        send.disabled = true; msg.textContent = '';
+        try {
+          const r = await sendLyrics(track, body);
+          clearTimeout(saver); sent = true; store.del(slot());
+          s.close(); loadMine();
+          toast(thanks('Merci : ta proposition sera vérifiée.', r.direct) + (r.sync === 'ancienne' ? ' Le nombre de phrases a changé : la synchronisation est à refaire.' : ''));
+        } catch (err) { msg.textContent = err.message; send.disabled = false; }
+      } }, h('label.field', h('span', { text: 'Morceau' }), pick), h('label.field', h('span', { text: 'Paroles' }), text), state,
+        h('p.note', { text: 'Écris ce qui est chanté, tel que c’est dit (argot, verlan). Si tu colles « [Refrain] x4 », les répétitions s’écrivent toutes seules.' }),
+        h('div.row-actions', send), msg));
+    }, { onClose: () => { keep(); paintDrafts(); } });
   }
 
   function noteForm(key) {
     sheet('Expliquer un passage', async (b, s) => {
       const pick = trackPicker(key);
       const quote = h('select.input', { 'aria-label': 'Ligne à expliquer' });
-      const text = h('textarea.input', { maxlength: '2000', spellcheck: 'true' });
+      const text = h('textarea.input', { maxlength: '1500', spellcheck: 'true', placeholder: '10 caractères minimum' });
       const pseudo = h('input.input', { maxlength: '24', value: account()?.name || '', spellcheck: 'false' });
       const msg = h('p.note', { role: 'status' });
       let words = [];
@@ -73,15 +144,20 @@ export default function contribuer(body, query) {
         const d = await getLyrics(pick.value).catch(() => null);
         const lines = d?.lines || [];
         words = [];
-        quote.replaceChildren(...lines.map((l, i) => { const start = words.length; words.push(...l.split(/\s+/).filter(Boolean)); return h('option', { value: start + ':' + (words.length - 1) + ':' + i, text: l }); }));
+        quote.replaceChildren(...lines.map((l, i) => { const start = words.length; words.push(...l.split(/\s+/).filter(Boolean)); return h('option', { value: start + ':' + Math.min(words.length - 1, start + 46) + ':' + i, text: l }); }));
         if (!lines.length) quote.append(h('option', { value: '', text: 'Paroles indisponibles pour ce morceau' }));
       };
       pick.addEventListener('change', fill); fill();
       b.append(h('form', { style: { display: 'grid', gap: '14px' }, onsubmit: async (e) => {
         e.preventDefault();
         const [start, end] = quote.value.split(':').map(Number);
+        const said = text.value.trim(), nick = pseudo.value.trim();
+        const stop = (t, el) => { msg.textContent = t; msg.style.color = 'var(--danger)'; el.focus(); };
+        if (!quote.value) { stop('Choisis un morceau qui a des paroles.', pick); return; }
+        if (said.length < 10) { stop('Écris une explication d’au moins 10 caractères.', text); return; }
+        if (nick.length < 2) { stop('Ton pseudo doit avoir au moins 2 caractères.', pseudo); return; }
         try {
-          await rpc('au_add_annotation', { p_token: visitorToken(), p_song_key: pick.value, p_start_word: start, p_end_word: end, p_quote: quote.selectedOptions[0]?.textContent || '', p_author_name: pseudo.value.trim(), p_body: text.value.trim() });
+          await rpc('au_add_annotation', { p_token: visitorToken(), p_song_key: noteKey(pick.value), p_start_word: start, p_end_word: end, p_quote: (quote.selectedOptions[0]?.textContent || '').slice(0, 240), p_author_name: nick, p_body: said });
           toast('Explication publiée.'); s.close();
         } catch (err) { msg.textContent = err.message; msg.style.color = 'var(--danger)'; }
       } }, h('label.field', h('span', { text: 'Morceau' }), pick), h('label.field', h('span', { text: 'Passage' }), quote),
@@ -100,9 +176,16 @@ export default function contribuer(body, query) {
         const f = file.files[0];
         if (!f) { msg.textContent = 'Choisis un fichier JSON ou LRC.'; return; }
         try {
+          // 27.0 : un fichier lisible devient tout de suite une vraie synchronisation (aperçu réel dans le Studio, publication directe pour le créateur).
+          const ready = await asSync(f, pick.value).catch((err) => { if (/\.lrc$/i.test(f.name)) throw err; return null; });
+          if (ready) {
+            const src = await act('au_sync', 'source', { track: pick.value });
+            const direct = await sendSync({ track: pick.value, hash: src.hash, studio_data: ready });
+            toast(thanks('Merci : ta synchronisation sera vérifiée.', direct)); s.close(); loadMine(); return;
+          }
           const bytes = new Uint8Array(await f.arrayBuffer());
           const size = 196608, count = Math.ceil(bytes.length / size);
-          const mode = /\.lrc$/i.test(f.name) ? 'lrc' : 'highlight';
+          const mode = 'highlight';
           const started = await act('au_sync_files_api', 'start', { track: pick.value, file_name: f.name, byte_size: bytes.length, chunk_count: count, requested_mode: mode });
           for (let part = 0; part < count; part++) {
             const chunk = bytes.subarray(part * size, Math.min(bytes.length, (part + 1) * size));
@@ -112,7 +195,7 @@ export default function contribuer(body, query) {
           }
           const text = new TextDecoder().decode(bytes);
           let analysis = {};
-          try { analysis = mode === 'lrc' ? { format: 'lrc', timestamp_count: (text.match(/\[\d+:\d+(?:[.:]\d+)?\]/g) || []).length } : { format: 'json', readable: true, declared_track: JSON.parse(text)?.track ?? null }; } catch { analysis = { format: mode === 'lrc' ? 'lrc' : 'json', readable: false }; }
+          try { analysis = { format: 'json', readable: true, declared_track: JSON.parse(text)?.track ?? null }; } catch { analysis = { format: 'json', readable: false }; }
           await act('au_sync_files_api', 'finish', { id: started.id, analysis });
           toast('Fichier reçu : il sera vérifié.'); s.close(); loadMine();
         } catch (err) { msg.textContent = err.message; msg.style.color = 'var(--danger)'; }
@@ -120,5 +203,17 @@ export default function contribuer(body, query) {
         h('div.row-actions', h('button.btn.btn-main', { type: 'submit', text: 'Envoyer' })), msg));
     });
   }
+  /** LRC, ou JSON déjà au format de l'Atelier → synchronisation prête à envoyer ; null si le format n'est pas reconnu. */
+  async function asSync(f, key) {
+    const raw = await f.text();
+    if (/\.lrc$/i.test(f.name)) { const { fromLrc } = await import('../../core/lrc.js?v=202612241310'); return fromLrc(raw, await lengthOf(key)); }
+    const d = JSON.parse(raw), n = d?.lines?.length;
+    const ok = ['highlight', 'blocks'].includes(d.sync_mode) && n && [d.times, d.line_ends, d.line_tracks].every((x) => Array.isArray(x) && x.length === n) && Array.isArray(d.tracks) && d.tracks.length;
+    return ok ? { sync_mode: d.sync_mode, duration: d.duration, lines: d.lines, times: d.times, line_ends: d.line_ends, tracks: d.tracks, line_tracks: d.line_tracks, version: '2.0', ...(d.sync_mode === 'highlight' ? { curves: d.curves } : {}) } : null;
+  }
+  function lengthOf(key) {
+    return new Promise((done) => { const a = new Audio(); a.preload = 'metadata'; const end = (v) => { clearTimeout(t); a.src = ''; done(v); }; const t = setTimeout(() => end(0), 6000); a.onloadedmetadata = () => end(Number.isFinite(a.duration) ? a.duration : 0); a.onerror = () => end(0); a.src = cat.track(key)?.src || ''; });
+  }
   void icon;
+  return () => document.removeEventListener('visibilitychange', watch);
 }

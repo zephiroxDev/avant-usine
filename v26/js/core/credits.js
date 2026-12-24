@@ -2,8 +2,7 @@
 // (« Artistes des couplets »), chaque nom prend la couleur de ses lignes partout où il est crédité.
 // Les couleurs viennent de la synchronisation publiée du morceau (tracks marquées « artist »).
 import { h } from './dom.js?v=202612241310';
-import { act } from './api.js?v=202612241310';
-import { artistsOf } from './lyrics.js?v=202612241310';
+import { getLyrics } from './lyrics.js?v=202612241310';
 import { on } from './bus.js?v=202612241310';
 
 const cache = new Map(); // clé du morceau → Promise<[{ name, color }]>
@@ -15,7 +14,7 @@ export const fold = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, 
 export function artistColors(key) {
   if (!key || String(key).startsWith('local:')) return Promise.resolve([]);
   if (!cache.has(key)) {
-    const p = act('au_sync', 'published', { track: key }).then((d) => artistsOf(d)).catch(() => []);
+    const p = getLyrics(key).then((d) => d?.artists || []).catch(() => []);
     cache.set(key, p);
   }
   return cache.get(key);
