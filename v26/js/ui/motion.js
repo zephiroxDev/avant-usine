@@ -60,8 +60,75 @@ function rail(box) {
   }
   const from = parseFloat(box.style.getPropertyValue('--rl'));
   if (from !== l) box.dataset.way = l > from ? 'next' : 'prev';
+  box.classList.toggle('slide-all', box.scrollWidth <= box.clientWidth + 1);
+  if (slide?.moving && slide.box === box) return; // le doigt tient l'onglet : il ne repart pas tout seul
   put(l, r); last.set(id, { at: [l, r] });
 }
+/* ---------- Glisser sur une rangée d'onglets : l'onglet suit le doigt ou la souris, on lâche sur la rubrique voulue ---------- */
+let slide = null, swallowed = 0;
+function slideStart(e) {
+  if (slide || e.button || !e.isPrimary) return;
+  const box = e.target.closest?.('.rail'), item = box && [...box.children].find((k) => k.contains(e.target));
+  if (!item) return;
+  const on = box.querySelector(ON);
+  // Rangée plus large que l'écran, au doigt : elle défile normalement, sauf si on part de l'onglet choisi.
+  if (e.pointerType !== 'mouse' && item !== on && !box.classList.contains('slide-all')) return;
+  slide = { box, on, id: e.pointerId, x: e.clientX, y: e.clientY, at: on, moving: false, edge: 0 };
+}
+function slideMove(e) {
+  const s = slide;
+  if (!s || e.pointerId !== s.id) return;
+  if (!s.moving) {
+    const dx = Math.abs(e.clientX - s.x), dy = Math.abs(e.clientY - s.y);
+    if (dy > 12 && dy > dx) { slide = null; return; }
+    if (dx < 8) return;
+    s.moving = true; s.box.classList.add('sliding');
+    try { s.box.setPointerCapture(s.id); } catch { /* pointeur déjà levé */ }
+  }
+  s.x = e.clientX;
+  slidePaint();
+  if (!s.edge) s.edge = requestAnimationFrame(slideEdge);
+}
+function slidePaint() {
+  const { box, x } = slide, b = box.getBoundingClientRect(), pos = x - b.left - box.clientLeft + box.scrollLeft;
+  const items = [...box.children].filter((k) => k.offsetWidth && k.matches('a,button') && !k.disabled);
+  const far = (k) => Math.max(k.offsetLeft - pos, pos - k.offsetLeft - k.offsetWidth, 0);
+  const at = items.reduce((m, k) => (far(k) < far(m) ? k : m), items[0]);
+  if (!at) return;
+  // Largeur mélangée entre les deux onglets voisins : l'onglet grandit ou rétrécit en route.
+  const mid = (k) => k.offsetLeft + k.offsetWidth / 2, i = items.indexOf(at), other = items[i + (pos > mid(at) ? 1 : -1)];
+  const k = other ? Math.min(1, Math.abs(pos - mid(at)) / Math.max(1, Math.abs(mid(other) - mid(at)))) : 0;
+  const w = at.offsetWidth + ((other?.offsetWidth ?? at.offsetWidth) - at.offsetWidth) * k;
+  const first = items[0], end = items[items.length - 1];
+  const c = Math.max(first.offsetLeft + w / 2, Math.min(end.offsetLeft + end.offsetWidth - w / 2, pos));
+  box.style.setProperty('--rl', (c - w / 2).toFixed(1) + 'px'); box.style.setProperty('--rr', (box.clientWidth - c - w / 2).toFixed(1) + 'px');
+  if (at !== slide.at || !at.classList.contains('slide-at')) { for (const n of items) n.classList.toggle('slide-at', n === at); slide.at = at; }
+}
+/** Près d'un bord, une rangée trop longue défile toute seule pour atteindre la suite. */
+function slideEdge() {
+  const s = slide;
+  if (!s?.moving) return;
+  const r = s.box.getBoundingClientRect(), zone = 44, before = s.box.scrollLeft;
+  const pull = s.x > r.right - zone ? s.x - r.right + zone : s.x < r.left + zone ? s.x - r.left - zone : 0;
+  if (pull) { s.box.scrollLeft += Math.max(-9, Math.min(9, pull / 5)); if (s.box.scrollLeft !== before) slidePaint(); }
+  s.edge = requestAnimationFrame(slideEdge);
+}
+function slideEnd(e) {
+  const s = slide;
+  if (!s || e.pointerId !== s.id) return;
+  slide = null;
+  if (!s.moving) return;
+  cancelAnimationFrame(s.edge);
+  s.box.classList.remove('sliding');
+  for (const n of s.box.children) n.classList.remove('slide-at');
+  void s.box.offsetWidth;
+  if (e.type === 'pointerup') {
+    swallowed = performance.now();
+    if (s.at && s.at !== s.on) { swallowed = 0; s.at.click(); swallowed = performance.now(); }
+  }
+  plan();
+}
+
 const rails = () => document.querySelectorAll(RAILS).forEach(rail);
 let due = 0;
 const plan = () => { if (!due) due = requestAnimationFrame(() => { due = 0; rails(); }); };
@@ -161,6 +228,11 @@ export function popMenu(anchor, items) {
 export function startMotion() {
   document.addEventListener('pointermove', (e) => { if (e.pointerType === 'touch' || !mouse.matches || calm()) return; magnet(e); tilt(e); }, { passive: true });
   document.addEventListener('pointerleave', release);
+  document.addEventListener('pointerdown', slideStart); document.addEventListener('pointermove', slideMove, { passive: true });
+  document.addEventListener('pointerup', slideEnd); document.addEventListener('pointercancel', slideEnd);
+  // Le « clic » envoyé par le navigateur quand on lâche ne doit pas ouvrir autre chose ; un lien ne part pas en glisser-déposer.
+  document.addEventListener('click', (e) => { if (swallowed && performance.now() - swallowed < 80 && e.target.closest?.('.rail')) { e.preventDefault(); e.stopPropagation(); } swallowed = 0; }, true);
+  document.addEventListener('dragstart', (e) => { if (e.target.closest?.('.rail')) e.preventDefault(); });
   new MutationObserver((list) => {
     let look = false;
     for (const m of list) {

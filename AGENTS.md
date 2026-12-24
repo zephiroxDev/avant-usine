@@ -48,8 +48,7 @@ Instruction utilisateur actualisée : les Patch Notes sont indépendantes. Publi
 - Publier séparément les distributions dès qu’elles sont prêtes, avec leurs versions et leurs historiques propres.
 - À chaque patch, vérifier et actualiser « Infos, fonctionnalités & astuces ». Les ajouts doivent aller dans « Lire le reste », sauf participation explicite à la phrase cachée ; conserver la zone initiale de l’indice et le fonctionnement existant de l’Easter egg.
 - Les Patch Notes publiques et les affiches promotionnelles présentent uniquement les fonctionnalités destinées au public, jamais les outils Créateur privés.
-- À chaque patch, créer une seule affiche regroupant toutes les notes publiques et les plateformes/versions concernées. Varier sa composition tout en conservant l’identité Avant l’usine. Ajouter son original au catalogue Gestion promo et vérifier sa présence avant publication. Ne pas afficher les nouvelles affiches dans la conversation : prévenir de leur disponibilité dans Gestion promo.
-- Les affiches de patch animées doivent montrer immédiatement une animation de lumière franche et perceptible dans l’image ; un léger halo de bordure est insuffisant. Ajouter aussi aux textes un léger mouvement et une variation douce de couleur, en conservant leur netteté et leur lisibilité.
+- Plus d'affiche ni de vidéo promo (choix d'Iloan, 24 décembre 2026) : n'en créer aucune, ne rien ajouter au catalogue promo. `check-promo.cjs` n'en demande plus. Les anciennes sont supprimées (elles restent dans l'historique git).
 
 ## Plateformes actives — 21 octobre 2026
 
@@ -214,3 +213,10 @@ Dynamic Island toujours non validée physiquement : bêta31 encore figée ; essa
 - Effet verre : `data-glass` sur <html>, préférence `glass` (auto/on/off), automatique sur Apple (`isApple`). Jamais de filter ni backdrop-filter sur les lignes de paroles.
 - Notes, versions et chaînes : `python3 work/refonte-26/livraison-27.0/preparer.py` (relançable, remplace les scripts PowerShell). Windows 0.17.0, Android 0.10.0 (versionCode 36), workflows v27-0, branche release/v27-0. Affiche promo-27v00 dans work/experience-integration seulement (pas de TikTok sans accord).
 - Les corrections « Mon année » du 24 décembre sont incluses : les applis doivent sortir avant le 1er janvier 2027. La signature Android demande la clé, qui n'est que sur le PC d'Iloan.
+
+## « Ajout spécial » (24 décembre 2026) — albums officiels (préparé, à publier avec l'accord d'Iloan)
+- Dans les Patch Notes : titre « Ajout spécial », jamais de numéro de patch.
+- Section Albums officiels : `v26/js/data/albums.js` (38 disques, 886 titres ; Deezer + MusicBrainz ; aucune adresse audio), `core/albums.js`, `ui/album.js`, `pages/albums.js`, `pages/album.js`, recherche, Accueil. L'écoute reste fermée : ne relier aucun son d'album officiel sans accord écrit du label ou de l'équipe de JuL (la mention « non commercial » d'une page Archive.org n'en est pas un).
+- Studio › Pochettes des albums (`pages/studio/covers.js`) : image et version animée envoyées sans compression (50 Mo par fichier, 1 Go en tout avec l'offre Supabase gratuite) ou lien direct Archive.org. Serveur : `work/refonte-26/ajout-special/migration-pochettes-albums.sql`, à installer avec l'accord d'Iloan.
+- Corrections discrètes, hors notes publiques (demande d'Iloan) : chœurs longs qui ne débordent plus (`roomFor`/`openBacks` dans `ui/shell.js`), onglets et barre du bas qui se glissent au doigt ou à la souris (`slideStart` et suivantes dans `ui/motion.js`).
+- Stockage Supabase vidé à la demande d'Iloan : anciennes versions de test iOS, morceaux de l'APK 0.3.3, vidéos promo (702 Mo → 0). Fonction `menage-stockage` désactivée, supprimable depuis le tableau de bord.

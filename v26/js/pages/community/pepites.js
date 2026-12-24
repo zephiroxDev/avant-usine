@@ -8,7 +8,7 @@ import * as player from '../../core/player.js?v=202612241600';
 export default function pepites(body) {
   let data = [];
   let mode = 'favorite';
-  const tabs = h('div.row-actions', { role: 'tablist', style: { marginBottom: '8px' } });
+  const tabs = h('div.tablist', { role: 'tablist', 'aria-label': 'Classement' });
   const list = h('div.tracks');
   body.append(h('p.note', { style: { marginBottom: '16px' }, text: 'Vote pour tes morceaux préférés et ceux qui méritent plus d’attention. Tu peux changer d’avis à tout moment.' }), tabs, list);
   paintTabs();

@@ -1,6 +1,8 @@
 import { h } from '../core/dom.js?v=202612241600';
 import * as cat from '../core/catalog.js?v=202612241600';
 
+import { shelfTabs } from '../ui/album.js?v=202612241600';
+
 export default function volumes(page) {
   const ready = cat.available();
   const soon = cat.upcoming();
@@ -8,6 +10,7 @@ export default function volumes(page) {
     h('header.wrap.page-head',
       h('h1.title', { text: 'Les volumes' }),
       h('p.lede', { text: `${ready.length} volumes disponibles, ${cat.countText(cat.trackCount())}. D’autres arrivent.` })),
+    shelfTabs('volumes'),
     h('section.wrap.section', { 'aria-labelledby': 'dispo' },
       h('div.section-head', h('h2#dispo', { text: 'Disponibles' })),
       h('div.grid-vol', ready.map((v) => h('a.vol', { href: '#/volume/' + v.number },

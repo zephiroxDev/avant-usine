@@ -18,6 +18,8 @@ if (localOnly) restrictTo(['/ma-musique/sur-cet-appareil', '/communaute/blind-te
 route('/', () => import('./pages/home.js?v=202612241600'), 'accueil');
 route('/volumes', () => import('./pages/volumes.js?v=202612241600'), 'volumes');
 route('/volume/:n', () => import('./pages/volume.js?v=202612241600'), 'volumes');
+route('/albums', () => import('./pages/albums.js?v=202612241600'), 'volumes');
+route('/album/:slug', () => import('./pages/album.js?v=202612241600'), 'volumes');
 route('/morceau/:key', () => import('./pages/track.js?v=202612241600'), 'volumes');
 route('/recherche', () => import('./pages/search.js?v=202612241600'), 'recherche');
 route('/ma-musique', () => import('./pages/music.js?v=202612241600'), 'musique');

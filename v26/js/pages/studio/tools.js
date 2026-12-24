@@ -7,7 +7,6 @@ import { forgetLyrics, dress, isSung } from '../../core/lyrics.js?v=202612241600
 import { forgetCredits } from '../../core/credits.js?v=202612241600';
 import { openPreview, withText, diffLines } from '../../core/preview.js?v=202612241600';
 import { autoRepeat } from '../../core/paste.js?v=202612241600';
-import { PLATFORM_NAMES } from '../../core/platform.js?v=202612241600';
 
 const when = (iso) => { try { return new Date(iso).toLocaleString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }); } catch { return ''; } };
 const title = (key) => cat.track(key)?.title || key || 'Morceau';
@@ -269,22 +268,6 @@ export async function campagnes(box) {
   }
 }
 
-export async function promo(box) {
-  const manifest = await fetch('../promo-manifest.json', { cache: 'no-cache' }).then((r) => r.json()).catch(() => null);
-  let status = [];
-  try { const c = await client(); const { data } = await c.from('au_promo_status').select('*'); status = data || []; } catch { /* statut indisponible */ }
-  const items = Array.isArray(manifest) ? manifest : manifest?.images || manifest?.items || [];
-  box.replaceChildren(...(items.length ? items.map((it) => {
-    const img = it.image || it.png || it.src || '';
-    const st = status.find((s) => s.image === img);
-    const platforms = Array.isArray(it.platforms) ? it.platforms.map((p) => PLATFORM_NAMES[p] || p).join(', ') : '';
-    return row((it.patch ? 'Version ' + it.patch : img) + (st?.published ? ' · publiée' : ''), [it.title, platforms].filter(Boolean).join(' · '),
-      img ? h('a.btn.btn-line.btn-sm', { href: '../' + img.replace(/^\.\//, ''), target: '_blank', rel: 'noopener', text: 'Voir l’affiche' }) : null,
-      (it.video || it.mp4) ? h('a.btn.btn-line.btn-sm', { href: '../' + String(it.video || it.mp4).replace(/^\.\//, ''), target: '_blank', rel: 'noopener', text: 'Voir la vidéo' }) : null,
-      btn(st?.published ? 'Marquer non publiée' : 'Marquer publiée', async () => { await rpc('au_promo_mark_18v08', { p_image: img, p_action: 'published', p_published: !st?.published }); promo(box); }));
-  }) : [empty('Aucune affiche dans le catalogue promo.')]));
-}
-
 export async function tests(box) {
   const c = await client();
   const { data: s } = await c.auth.getSession();
@@ -326,3 +309,4 @@ export async function visites(box) {
 export { infos, preparation } from './prep-tools.js?v=202612241600';
 export { chiffres, synchronisations } from './sync-tools.js?v=202612241600';
 export { couplets } from './couplets.js?v=202612241600';
+export { pochettes } from './covers.js?v=202612241600';

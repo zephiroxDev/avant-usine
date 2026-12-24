@@ -644,9 +644,9 @@ html.wr-lock,html.wr-lock body{overflow:hidden}
 /* ===== 27.0 ===== */
 /* Lecteur : chœurs qui flottent sous leur phrase, seulement le temps d'être chantés. */
 .player .ly{position:relative}
-.player .ly .ly-back{position:absolute;left:0;right:0;top:calc(100% - .55em);margin:0;opacity:0;visibility:hidden;transition:opacity .7s ease,visibility 0s .7s;pointer-events:none}
+.player .ly .ly-back{position:absolute;left:0;right:0;top:calc(100% - .55em);margin:0;opacity:0;visibility:hidden;transition:opacity .28s ease,visibility 0s .28s;pointer-events:none}
 .player .ly.v-right .ly-back{left:auto;right:0}
-.player .ly.back-on .ly-back{opacity:.92;visibility:visible;transition:opacity .7s ease}
+.player .ly.back-on .ly-back{opacity:.92;visibility:visible;transition:opacity .45s ease}
 .player .ly.only-back{min-height:2em}
 .player .ly.only-back .ly-back{top:.5em}
 @media (min-width:900px){.player[data-view=lyrics] .ly .ly-back{left:.32em;top:calc(100% - .5em)}.player[data-view=lyrics] .ly.v-right .ly-back{left:auto;right:.32em}.player[data-view=lyrics] .ly.only-back .ly-back{top:.36em}}
@@ -802,3 +802,35 @@ h1.eyebrow{font-family:var(--body);font-size:clamp(15px,1.6vw,18px);line-height:
   :root[data-glass=on] .mini{width:calc(100% - 20px);bottom:calc(var(--tabs) + var(--safe-b)*.6 + 6px);border-radius:24px}
 }
 @media (prefers-reduced-transparency:reduce){:root[data-glass=on] :is(.top,.mini,.tabs,.pop,.sheet-card,.pv-bar,.searchbox){background:var(--bg-raise);backdrop-filter:none;-webkit-backdrop-filter:none}}
+
+/* ===== Ajout spécial ===== */
+/* Rangées d'onglets : on pose le doigt (ou la souris) et on glisse jusqu'à la rubrique voulue. */
+.slide-all,.slide-all>*,.rail>:is([aria-selected=true],[aria-current=page],[aria-pressed=true]){touch-action:pan-y}
+.tabs.slide-all,.tabs.slide-all>*{touch-action:none}
+.rail>*{-webkit-user-drag:none;-webkit-touch-callout:none}
+.rail.sliding{cursor:grabbing;user-select:none;-webkit-user-select:none}
+.rail.sliding>*{cursor:grabbing}
+.rail.sliding::before{transition:none}
+.tablist.rail.sliding .chip{color:var(--muted);transition:color .12s}
+.tablist.rail.sliding .chip.slide-at{color:var(--bg);background:transparent;border-color:transparent}
+.nav.rail.sliding a{color:var(--muted)}
+.nav.rail.sliding a.slide-at,.tabs.rail.sliding a.slide-at{color:var(--ink)}
+.tabs.rail.sliding a:not(.slide-at){color:var(--faint)}
+.tabs.rail.sliding a:not(.slide-at) svg{color:inherit}
+.tabs.rail.sliding a.slide-at svg{color:var(--accent)}
+/* Albums officiels */
+.locked-note{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:var(--accent)}
+.locked-note svg{width:18px;height:18px;flex:none}
+.cover-none{display:grid;place-items:center;color:var(--faint)}
+.cover-none svg{width:34%;height:34%}
+.album-cover{max-width:300px;width:100%}
+.album-cover video{display:block}
+.disc-title{font-size:22px;margin:30px 0 6px}
+.section>.disc-title:first-child,.wrap>.disc-title:first-child{margin-top:0}
+.album-foot{display:grid;gap:16px;padding-top:26px;padding-bottom:26px}
+.shelf-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;margin-bottom:20px}
+.shelf-bar .tablist{border:0;margin:0;padding:2px 0}
+.trk-album{grid-template-columns:44px minmax(0,1fr) auto}
+.trk.spot{animation:spot-title 3.2s var(--ease)}
+.cover-link{display:grid;gap:10px;justify-items:start}
+@media (min-width:640px){.cover-link{grid-template-columns:minmax(0,1fr) auto;align-items:center}}

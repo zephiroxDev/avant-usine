@@ -45,6 +45,28 @@ export async function rpc(name, args) {
   return data;
 }
 
+/** Envoi d'un fichier tel quel vers l'espace de stockage, avec l'avancement (0 à 1). Renvoie son adresse publique. */
+export async function upload(bucket, path, file, report = () => {}) {
+  const token = (await (await client()).auth.getSession()).data.session?.access_token;
+  if (!token) throw new Error('Reconnecte-toi puis réessaie.');
+  return new Promise((ok, no) => {
+    const x = new XMLHttpRequest();
+    x.open('POST', CONFIG.url + '/storage/v1/object/' + bucket + '/' + path);
+    x.setRequestHeader('Authorization', 'Bearer ' + token); x.setRequestHeader('apikey', CONFIG.key);
+    x.setRequestHeader('Content-Type', file.type); x.setRequestHeader('Cache-Control', 'max-age=31536000');
+    x.upload.onprogress = (e) => { if (e.lengthComputable) report(e.loaded / e.total); };
+    x.onload = () => {
+      if (x.status < 300) { ok(CONFIG.url + '/storage/v1/object/public/' + bucket + '/' + path); return; }
+      no(new Error(x.status === 413 || /exceeded|too large/i.test(x.responseText) ? 'Ce fichier est trop lourd pour le serveur.' : 'L’envoi a été refusé. Réessaie dans un instant.'));
+    };
+    x.onerror = () => no(new Error('L’envoi a été coupé. Vérifie ta connexion internet puis réessaie.'));
+    x.send(file);
+  });
+}
+export async function removeFile(bucket, url) {
+  try { const c = await client(); await c.storage.from(bucket).remove([url.split('/' + bucket + '/')[1]]); } catch { /* fichier déjà retiré */ }
+}
+
 /** Fonctions à action : rpc('au_sync', 'published', {track}) */
 export function act(name, action, p = {}) {
   return rpc(name, { p_action: action, p });

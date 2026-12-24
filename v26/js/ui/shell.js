@@ -361,25 +361,39 @@ export function buildShell(app) {
       setOver(!!ended && follow, (a.duration || 0) - t);
     }
 
-    /** 27.0 : chœurs invisibles à l'avance ; ils apparaissent 1 s avant d'être chantés, puis s'effacent.
-     *  Ils flottent sous leur phrase sans réserver de place : si besoin, les phrases du dessous s'écartent en douceur. */
+    /** Chœurs invisibles à l'avance : ils apparaissent juste avant d'être chantés, puis s'effacent.
+     *  Quelle que soit leur longueur, ils ne passent jamais sur une autre phrase : celles du dessous s'écartent d'abord,
+     *  les chœurs n'apparaissent qu'une fois la place libre, et la place n'est rendue qu'après leur effacement. */
+    let backWidth = 0;
     function paintBacks(t, duration) {
       let moved = false;
+      const width = lyricsList.clientWidth, resized = width !== backWidth;
+      backWidth = width;
       for (const x of backs) {
         const span = lyricData.synced ? (x.span ||= backSpan(lyricData, x.i)) : backSpan(lyricData, x.i, duration);
-        const show = !!span && t >= span[0] - 1 && t < span[1] + 0.2;
-        if (show === x.on) continue;
-        x.on = show;
-        x.b.classList.toggle('back-on', show);
-        const next = x.b.nextElementSibling;
-        let extra = 0;
-        if (show && next && !x.b.classList.contains('only-back')) {
-          const pad = parseFloat(getComputedStyle(x.b).paddingTop) || 0;
-          extra = Math.max(0, Math.round(x.el.offsetTop + x.el.offsetHeight + 6 - (next.offsetTop - x.b.offsetTop + pad)));
-        }
-        if (extra !== x.extra) { x.extra = extra; moved = true; }
+        const on = !!span && t >= span[0] - 1.3 && t < span[1] + 0.2;
+        if (on && (!x.on || resized)) { const extra = roomFor(x); if (extra !== x.extra) { x.extra = extra; moved = true; } }
+        if (on === x.on) continue;
+        x.on = on;
+        if (!on) { x.b.classList.remove('back-on'); setTimeout(() => { if (!x.on && x.extra) { x.extra = 0; hurry(); startDrift(); } }, 320); }
       }
-      if (moved) startDrift();
+      if (moved) { hurry(); startDrift(); }
+      openBacks();
+    }
+    /** Hauteur qui manque sous une phrase pour que ses chœurs tiennent en entier. */
+    function roomFor(x) {
+      const next = x.b.nextElementSibling;
+      if (!next) return 0;
+      const pad = parseFloat(getComputedStyle(next).paddingTop) || 0;
+      return Math.max(0, Math.ceil(x.b.offsetTop + x.el.offsetTop + x.el.offsetHeight + 8 - next.offsetTop - pad));
+    }
+    const hurry = () => { for (const k of lyricsList.children) k._w = 8; };
+    function openBacks() {
+      for (const x of backs) {
+        if (!x.on || x.b.classList.contains('back-on')) continue;
+        const next = x.b.nextElementSibling;
+        if (!x.extra || !next || (next._y || 0) - (x.b._y || 0) >= x.extra - 3) x.b.classList.add('back-on');
+      }
     }
     const pushOf = (k) => { let y = 0; for (const x of backs) if (x.extra && k._n > x.b._n) y += x.extra; return y; };
 
@@ -442,6 +456,7 @@ export function buildShell(app) {
           else { k._y = goal + x; k.style.willChange = 'transform'; alive = true; }
           place(k);
         }
+        openBacks();
         driftRaf = alive ? requestAnimationFrame(step) : 0;
       };
       driftRaf = requestAnimationFrame(step);
