@@ -205,3 +205,11 @@ Dynamic Island toujours non validée physiquement : bêta31 encore figée ; essa
 - Fin de la vidéo → `#/ma-musique/mon-annee?annee=<année>` ; en janvier-février le bouton propose l'année finie ; pas de vidéo automatique sous 60 s d'écoute ni après une fermeture ; reprise après passage en arrière-plan et musique relancée à la fin (ces deux points non testés).
 - Serveur vérifié en lecture seule : cron `au_summary_tick_17v01` chaque minute, calcul annuel 1,2 s au pire (limite 8 s).
 - À faire : reporter ces corrections dans les applis Windows et Android (copie embarquée du site). `au_summary_access_17v01` action `request` plante (texte + entier, il faut `||`) : inutilisée par la v26, correction SQL avec l'accord d'Iloan.
+
+## Livraison 27.0 (préparée le 24 décembre 2026) — « Comme du verre. » — PAS ENCORE PUBLIÉE
+- Cahier d'Iloan : `work/refonte-26/PATCH-27.0-cahier.md` (39 points, [~] = à confirmer sur un vrai appareil). Le design du lecteur est validé par Iloan : ne pas le changer.
+- Serveur à installer AVANT le site, avec l'accord d'Iloan : `work/refonte-26/serveur-27.0/migration-27.0.sql` (au_lyrics_27, au_couplets_27, au_sync_archive_27, au_counts_27, avatars JPEG, liens Genius retirés). Test local : `test-local.sql`.
+- Nouveaux modules : `v26/js/ui/motion.js` (toutes les animations, `holdButton`, `popMenu`, `progressButton`, `pourHeart`, onglet glissant dessiné par `.rail::before` avec --rl/--rr), `core/preview.js` (aperçu réel dans le vrai lecteur, `previewLyrics` + événement `lyrics`), `core/creator.js` (envoi direct du créateur), `core/paste.js` ([Refrain] x4), `pages/studio/sync-tools.js` (archive des synchronisations, chiffres du site).
+- Effet verre : `data-glass` sur <html>, préférence `glass` (auto/on/off), automatique sur Apple (`isApple`). Jamais de filter ni backdrop-filter sur les lignes de paroles.
+- Notes, versions et chaînes : `python3 work/refonte-26/livraison-27.0/preparer.py` (relançable, remplace les scripts PowerShell). Windows 0.17.0, Android 0.10.0 (versionCode 36), workflows v27-0, branche release/v27-0. Affiche promo-27v00 dans work/experience-integration seulement (pas de TikTok sans accord).
+- Les corrections « Mon année » du 24 décembre sont incluses : les applis doivent sortir avant le 1er janvier 2027. La signature Android demande la clé, qui n'est que sur le PC d'Iloan.

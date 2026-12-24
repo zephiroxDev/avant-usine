@@ -1,8 +1,8 @@
-import { h, icon, clock } from '../core/dom.js?v=202612241310';
-import { on } from '../core/bus.js?v=202612241310';
-import * as cat from '../core/catalog.js?v=202612241310';
-import * as player from '../core/player.js?v=202612241310';
-import { go } from '../router.js?v=202612241310';
+import { h, icon, clock } from '../core/dom.js?v=202612241600';
+import { on } from '../core/bus.js?v=202612241600';
+import * as cat from '../core/catalog.js?v=202612241600';
+import * as player from '../core/player.js?v=202612241600';
+import { go } from '../router.js?v=202612241600';
 
 export default function home(page) {
   const vols = cat.available();

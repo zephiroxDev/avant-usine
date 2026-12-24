@@ -1,9 +1,9 @@
 // 27.0 : statistiques de « Mon année » en langage simple. L'ancienne page déroulait environ 200 mesures
 // (« concentration ou variété des écoutes »…) dans un tableau qui débordait de l'écran. Ici : des rubriques courtes,
 // des barres, et seulement ce qui existe vraiment dans la période.
-import { h } from '../core/dom.js?v=202612241310';
-import { track } from '../core/catalog.js?v=202612241310';
-import { PLATFORM_NAMES } from '../core/platform.js?v=202612241310';
+import { h } from '../core/dom.js?v=202612241600';
+import { track } from '../core/catalog.js?v=202612241600';
+import { PLATFORM_NAMES } from '../core/platform.js?v=202612241600';
 
 const nf = (n, d = 0) => Number(n).toLocaleString('fr-FR', { maximumFractionDigits: d });
 const many = (n, one, more) => nf(n) + ' ' + (Number(n) > 1 ? more : one);

@@ -1,7 +1,7 @@
 // Pages « À propos » : guide, nouveautés, applications, soutenir, confidentialité.
-import { h, icon } from '../core/dom.js?v=202612241310';
-import { go } from '../router.js?v=202612241310';
-import { toast, sheet } from '../ui/overlay.js?v=202612241310';
+import { h, icon } from '../core/dom.js?v=202612241600';
+import { go } from '../router.js?v=202612241600';
+import { toast, sheet } from '../ui/overlay.js?v=202612241600';
 
 const PAGES = {
   guide: ['Guide', guide],
@@ -40,6 +40,12 @@ const GUIDE = [
   ['Équipe', 'Les modérateurs vérifient les contributions avant leur publication. Chaque action importante est tracée.', ['Une proposition peut être vérifiée par un ', 'modérateur.', '']],
 ];
 const REST = [
+  ['Qui chante quoi ?', 'Une voix change en cours de route ? Sur la page du morceau, choisis la voix puis touche la phrase où elle commence. Ça marche aussi pour une voix inconnue, pour un morceau pas encore synchronisé et pour tes musiques importées.'],
+  ['Brouillons', 'Tout ce que tu commences (paroles, synchronisations) est gardé sur cet appareil. Retrouve-le dans Communauté › Contribuer, en haut de la page.'],
+  ['Refrains répétés', 'Quand tu colles des paroles avec « [Refrain] x4 », le passage est répété tout seul et un message te le signale.'],
+  ['Personne ne chante', 'Dans l’Atelier, maintiens le gros bouton jaune pendant une pause : les paroles restent affichées, en gris, jusqu’à ce que tu relâches.'],
+  ['Effet verre', 'Activé tout seul sur iPhone, iPad et Mac. Tu peux l’activer ou le couper ailleurs dans Mon compte › Réglages.'],
+  ['Maintenir pour supprimer', 'Les suppressions définitives demandent de rester appuyé jusqu’au bout : si tu relâches avant, rien n’est supprimé.'],
   ['Sur cet appareil', 'Dans Ma musique › Sur cet appareil, importe tes propres musiques (paroles, Atelier, pochettes classiques ou animées, Blind Test), ou prépare un volume complet à emporter avec ses paroles synchronisées.'],
   ['Sur iPhone', 'Ouvre le site dans Safari, touche « ⋯ » à côté de la barre d’adresse puis Partager (sur un iOS plus ancien, le bouton Partager est en bas de l’écran), et choisis « Sur l’écran d’accueil ». Laisse activée l’option app web : Avant l’usine s’ouvre ensuite en plein écran, comme une application.'],
   ['Télécharger un morceau', 'Sur la page d’un morceau, Partager › Télécharger ce morceau : le son avec son titre et sa pochette, et si tu veux ses paroles (.txt) et sa synchronisation (.lrc). Réservé aux membres connectés.'],
@@ -51,7 +57,7 @@ const REST = [
   ['Paroles sur l’écran de verrouillage', 'Dans l’appli Android, la ligne des paroles en cours s’affiche dans la notification de lecture et sur l’écran de verrouillage, avec les boutons Précédent, Lecture/Pause et Suivant. Si rien n’apparaît, autorise les notifications de l’appli dans les réglages du téléphone.'],
   ['Mon année en vidéo', 'Dans Ma musique › Mon année, le bouton « Mon année en vidéo » raconte ton année en une minute : temps d’écoute, morceau n°1, top 5, habitudes, trophées. Touche à droite pour avancer, à gauche pour revenir, et garde le doigt posé pour mettre en pause. Elle se lance aussi toute seule quand ton résumé annuel sort.'],
   ['Dupliquer un passage', 'Dans l’Atelier, le menu ⋯ › « Dupliquer un passage » copie un refrain : sélectionne les lettres, mots ou phrases voulus, puis choisis où les insérer. Le passage copié se synchronise ensuite comme les autres.'],
-  ['Pauses en musique', 'Pendant un long passage sans paroles (10 secondes ou plus), des petites formes se rangent pour afficher les secondes avant la reprise du chant.'],
+  ['Pauses en musique', 'Pendant un long passage sans paroles (10 secondes ou plus), une vague de traits ondule, se remplit de gauche à droite, puis se calme juste avant la reprise du chant.'],
   ['Volumes à venir', 'Les volumes pas encore sortis s’ouvrent aussi : tu y vois où en est leur préparation et, si elle est prévue, leur date de sortie en bas de la page.'],
   ['Mon année', 'Ton temps d’écoute, tes morceaux préférés, tes résumés et tes trophées, mois par mois ou sur l’année.'],
   ['Blind Test', 'Trois niveaux : 10 secondes, 5 secondes ou une seule note. « Je ne sais pas » compte comme une erreur ; un extrait illisible peut être passé sans compter.'],
