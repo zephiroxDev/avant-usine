@@ -247,7 +247,9 @@ details.tile[open]>summary{margin-bottom:14px}
 /* Ligne en cours : lettres grises, remplies de blanc progressivement (dégradé doux, voir fillLine dans shell.js). */
 .ly.cur{color:var(--ly-off)}
 .ly .lt.full{color:var(--ly-on)}
-.ly .lt.mid{color:transparent;background-image:linear-gradient(90deg,color-mix(in srgb,var(--ly-on) var(--a),var(--ly-off)),color-mix(in srgb,var(--ly-on) var(--b),var(--ly-off)));-webkit-background-clip:text;background-clip:text}
+/* Lettre en train de s'allumer : une couleur pleine entre gris et blanc. Ne jamais la rendre transparente (background-clip:text) :
+   en passant à « allumée » elle disparaissait un instant et laissait un trou noir dans le mot. */
+.ly .lt.mid{color:color-mix(in srgb,var(--on,var(--ly-on)) var(--a),var(--off,var(--ly-off)))}
 .ly-main,.ly-back{display:block}
 /* Phrases à venir floues selon la distance (text-shadow, pas de filter : bug WebKit). */
 .ly{transition:color .25s,text-shadow .6s var(--ease)}
@@ -436,21 +438,14 @@ button.at-ln:hover .ok,button.at-ln:focus-visible .ok{text-decoration:underline}
 .player .ly.v-right{text-align:right}
 .player .ly.v-right>span{margin-left:auto}
 .player .ly .lt.full{color:var(--on)}
-.player .ly .lt.mid{background-image:linear-gradient(90deg,color-mix(in srgb,var(--on) var(--a),var(--off)),color-mix(in srgb,var(--on) var(--b),var(--off)))}
-.player .ly .lt{transition:color .9s ease,text-shadow .9s ease}
-.player .ly.cur .lt{transition:color .12s linear,text-shadow .5s ease}
+.player .ly .lt{transition:color .9s ease}
+.player .ly.cur .lt{transition:color .12s linear}
 .player .ly .lt.mid{transition:none}
 .player .ly .wd{display:inline-block;transition:transform .9s cubic-bezier(.25,.8,.25,1)}
 .player .ly.cur .wd.on{transform:translateY(-2px)}
-.player .ly.cur .wd.on .lt.full{text-shadow:0 0 .55em color-mix(in srgb,var(--on) 16%,transparent)}
-/* 26.5 : sur téléphone, la lueur de chaque lettre se peignait par-dessus la lettre d'avant (taches sur chaque lettre) :
-   pas de lueur par lettre sur les écrans tactiles. */
-@media (pointer:coarse){.player .ly .lt,.player .ly.cur .wd.on .lt.full{text-shadow:none}}
-/* 26.5.1 : il restait des taches sur Android. Les vues web Android dessinent mal le texte découpé
-   (background-clip:text, un fond par lettre) et les mots soulevés (calque à part) : sur écran tactile, la lettre en cours
-   prend une couleur unie entre gris et blanc, et les mots ne bougent plus. */
+/* Pas de lueur par lettre : elle se peignait par-dessus la lettre d'avant. Sur écran tactile, les mots ne se soulèvent pas
+   non plus (calque à part mal dessiné par les vues web Android). */
 @media (pointer:coarse){
-  .player .ly .lt.mid,.ly .lt.mid{background:none;-webkit-background-clip:border-box;background-clip:border-box;color:color-mix(in srgb,var(--on,var(--ly-on)) var(--a),var(--off,var(--ly-off)))}
   .player .ly .wd,.player .ly.cur .wd.on{transform:none;transition:none}
 }
 .player .ly.blocks .lt,.player .ly.blocks.cur .lt{transition:color .7s ease}

@@ -1,9 +1,9 @@
-import { h, clock } from '../core/dom.js?v=202612241852';
-import { on } from '../core/bus.js?v=202612241852';
-import * as albums from '../core/albums.js?v=202612241852';
-import { heroCover, deezerPlayer } from '../ui/album.js?v=202612241852';
-import { can } from '../core/account.js?v=202612241852';
-import { go } from '../router.js?v=202612241852';
+import { h, clock } from '../core/dom.js?v=202612241856';
+import { on } from '../core/bus.js?v=202612241856';
+import * as albums from '../core/albums.js?v=202612241856';
+import { heroCover, deezerPlayer } from '../ui/album.js?v=202612241856';
+import { can } from '../core/account.js?v=202612241856';
+import { go } from '../router.js?v=202612241856';
 
 export default function albumPage(page, { slug }, query) {
   const a = albums.album(slug);

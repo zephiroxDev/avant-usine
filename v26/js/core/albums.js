@@ -1,8 +1,8 @@
 // « Ajout spécial » : albums officiels. Aucun son n'est hébergé ni relié ici : l'écoute passe par le lecteur officiel Deezer (ui/album.js).
-import { ALBUMS } from '../data/albums.js?v=202612241852';
-import { rpc } from './api.js?v=202612241852';
-import { emit } from './bus.js?v=202612241852';
-import { fold } from './catalog.js?v=202612241852';
+import { ALBUMS } from '../data/albums.js?v=202612241856';
+import { rpc } from './api.js?v=202612241856';
+import { emit } from './bus.js?v=202612241856';
+import { fold } from './catalog.js?v=202612241856';
 
 export const all = () => ALBUMS;
 export const album = (slug) => ALBUMS.find((a) => a.slug === slug) || null;
