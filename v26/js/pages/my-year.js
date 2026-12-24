@@ -1,9 +1,9 @@
 // « Mon année » : statistiques (moteur et libellés de l'ancien site réutilisés), résumés et trophées.
 // Chaque rubrique n'est construite qu'à son ouverture : l'ancienne page fabriquait 12 000 éléments d'un coup.
-import { h } from '../core/dom.js?v=202612050100';
-import { rpc } from '../core/api.js?v=202612050100';
-import { account } from '../core/account.js?v=202612050100';
-import * as cat from '../core/catalog.js?v=202612050100';
+import { h } from '../core/dom.js?v=202612241310';
+import { rpc } from '../core/api.js?v=202612241310';
+import { account } from '../core/account.js?v=202612241310';
+import * as cat from '../core/catalog.js?v=202612241310';
 
 let enginePromise = null;
 function loadEngine() {
@@ -78,7 +78,7 @@ export default function myYear(body, query) {
     // En janvier et février, la nouvelle année est presque vide : le bouton propose l'année qui vient de finir.
     const film = year === now.getFullYear() && now.getMonth() < 2 && year > 2026 ? year - 1 : year;
     const cur = film === now.getFullYear() && now.getMonth() < 11;
-    launch.replaceChildren(h('button.wr-launch', { type: 'button', onclick: async () => { const m = await import('../ui/wrapped.js?v=202612050100'); m.playWrapped(film); } },
+    launch.replaceChildren(h('button.wr-launch', { type: 'button', onclick: async () => { const m = await import('../ui/wrapped.js?v=202612241310'); m.playWrapped(film); } },
       h('span.wr-play', { 'aria-hidden': 'true', text: '▶' }),
       h('span', h('b', { text: 'Mon année ' + film + ' en vidéo' }), h('small', { text: cur ? 'Tes chiffres jusqu’ici, en une minute.' : 'Revis ton année en une minute, avec ton morceau n°1.' })),
       h('span', { 'aria-hidden': 'true', text: '›' })));
@@ -148,7 +148,7 @@ export default function myYear(body, query) {
   }
 
   async function openSummary(s) {
-    const { sheet } = await import('../ui/overlay.js?v=202612050100');
+    const { sheet } = await import('../ui/overlay.js?v=202612241310');
     sheet(s.kind === 'annual' ? 'Résumé ' + s.year : 'Mon résumé', async (b) => {
       b.append(h('div.loading', h('div.spin', { role: 'status', 'aria-label': 'Chargement' })));
       try {
@@ -184,7 +184,7 @@ export default function myYear(body, query) {
     ].filter((x) => x[1]);
     const top = byTime.slice(0, 5);
     return [
-      s.kind === 'annual' ? h('button.wr-launch', { type: 'button', onclick: async () => { const m = await import('../ui/wrapped.js?v=202612050100'); (await import('../ui/overlay.js?v=202612050100')).closeSheet(); m.playWrapped(Number(s.year)); } },
+      s.kind === 'annual' ? h('button.wr-launch', { type: 'button', onclick: async () => { const m = await import('../ui/wrapped.js?v=202612241310'); (await import('../ui/overlay.js?v=202612241310')).closeSheet(); m.playWrapped(Number(s.year)); } },
         h('span.wr-play', { 'aria-hidden': 'true', text: '▶' }), h('span', h('b', { text: 'Revoir en vidéo' }), h('small', { text: 'Ton année ' + s.year + ' en une minute.' })), h('span', { 'aria-hidden': 'true', text: '›' })) : null,
       h('dl.dl', rows.flatMap(([k, x]) => [h('dt', { text: k }), h('dd', { text: x })])),
       top.length ? h('div', { style: { display: 'grid', gap: '8px' } }, h('h3', { text: 'Ton top ' + top.length }), h('ol', { style: { display: 'grid', gap: '6px', paddingLeft: '22px', listStyle: 'decimal' } }, top.map((x) => h('li', { text: label(x.key) + ' · ' + duration(x.value) })))) : null,
@@ -207,8 +207,8 @@ export default function myYear(body, query) {
         save.disabled = true;
         try {
           await rpc('au_trophy_collection_17v01', { p: { action: 'exhibit', selected: [...chosen] } });
-          (await import('../ui/overlay.js?v=202612050100')).toast('Exposition enregistrée : ces trophées apparaissent sur ton profil.');
-        } catch (e) { (await import('../ui/overlay.js?v=202612050100')).toast(e.message); save.disabled = false; }
+          (await import('../ui/overlay.js?v=202612241310')).toast('Exposition enregistrée : ces trophées apparaissent sur ton profil.');
+        } catch (e) { (await import('../ui/overlay.js?v=202612241310')).toast(e.message); save.disabled = false; }
       } });
       parts.push(h('p.note', { text: 'Coche les trophées à exposer sur ton profil.' }),
         h('div.tiles', list.map((t) => {

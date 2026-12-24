@@ -1,32 +1,32 @@
 // Démarrage d'Avant l'usine 26.
-import { h } from './core/dom.js?v=202612050100';
-import { loadCatalog } from './core/catalog.js?v=202612050100';
-import { initAccount } from './core/account.js?v=202612050100';
-import * as player from './core/player.js?v=202612050100';
-import './core/stats.js?v=202612050100';
-import './core/prefs.js?v=202612050100';
-import { route, start, restrictTo } from './router.js?v=202612050100';
-import { buildShell } from './ui/shell.js?v=202612050100';
-import { localOnly } from './core/platform.js?v=202612050100';
-import * as local from './core/local.js?v=202612050100';
+import { h } from './core/dom.js?v=202612241310';
+import { loadCatalog } from './core/catalog.js?v=202612241310';
+import { initAccount } from './core/account.js?v=202612241310';
+import * as player from './core/player.js?v=202612241310';
+import './core/stats.js?v=202612241310';
+import './core/prefs.js?v=202612241310';
+import { route, start, restrictTo } from './router.js?v=202612241310';
+import { buildShell } from './ui/shell.js?v=202612241310';
+import { localOnly } from './core/platform.js?v=202612241310';
+import * as local from './core/local.js?v=202612241310';
 
 // Applis iPhone/iPad et Android : uniquement les musiques importées, leur Blind Test, l'Atelier (dans la page) et les réglages.
 if (localOnly) restrictTo(['/ma-musique/sur-cet-appareil', '/communaute/blind-test', '/compte/reglages', '/a-propos/confidentialite'], '/ma-musique/sur-cet-appareil');
 
-route('/', () => import('./pages/home.js?v=202612050100'), 'accueil');
-route('/volumes', () => import('./pages/volumes.js?v=202612050100'), 'volumes');
-route('/volume/:n', () => import('./pages/volume.js?v=202612050100'), 'volumes');
-route('/morceau/:key', () => import('./pages/track.js?v=202612050100'), 'volumes');
-route('/recherche', () => import('./pages/search.js?v=202612050100'), 'recherche');
-route('/ma-musique', () => import('./pages/music.js?v=202612050100'), 'musique');
-route('/ma-musique/:section', () => import('./pages/music.js?v=202612050100'), 'musique');
-route('/playlist/:id', () => import('./pages/playlist.js?v=202612050100'), 'musique');
-route('/communaute', () => import('./pages/community.js?v=202612050100'), 'communaute');
-route('/communaute/:section', () => import('./pages/community.js?v=202612050100'), 'communaute');
-route('/compte', () => import('./pages/account.js?v=202612050100'), 'compte');
-route('/compte/:section', () => import('./pages/account.js?v=202612050100'), 'compte');
-route('/a-propos/:section', () => import('./pages/about.js?v=202612050100'), 'apropos');
-route('/introuvable', () => import('./pages/notfound.js?v=202612050100'), 'notfound');
+route('/', () => import('./pages/home.js?v=202612241310'), 'accueil');
+route('/volumes', () => import('./pages/volumes.js?v=202612241310'), 'volumes');
+route('/volume/:n', () => import('./pages/volume.js?v=202612241310'), 'volumes');
+route('/morceau/:key', () => import('./pages/track.js?v=202612241310'), 'volumes');
+route('/recherche', () => import('./pages/search.js?v=202612241310'), 'recherche');
+route('/ma-musique', () => import('./pages/music.js?v=202612241310'), 'musique');
+route('/ma-musique/:section', () => import('./pages/music.js?v=202612241310'), 'musique');
+route('/playlist/:id', () => import('./pages/playlist.js?v=202612241310'), 'musique');
+route('/communaute', () => import('./pages/community.js?v=202612241310'), 'communaute');
+route('/communaute/:section', () => import('./pages/community.js?v=202612241310'), 'communaute');
+route('/compte', () => import('./pages/account.js?v=202612241310'), 'compte');
+route('/compte/:section', () => import('./pages/account.js?v=202612241310'), 'compte');
+route('/a-propos/:section', () => import('./pages/about.js?v=202612241310'), 'apropos');
+route('/introuvable', () => import('./pages/notfound.js?v=202612241310'), 'notfound');
 
 async function boot() {
   const app = document.getElementById('app');
@@ -43,22 +43,22 @@ async function boot() {
   const shareId = new URLSearchParams(location.search).get('share');
   if (shareId) {
     history.replaceState(null, '', location.pathname + (location.hash || '#/'));
-    import('./core/api.js?v=202612050100').then(({ act }) => act('au_track_share_17v06', 'resolve', { id: shareId })).then((s) => {
+    import('./core/api.js?v=202612241310').then(({ act }) => act('au_track_share_17v06', 'resolve', { id: shareId })).then((s) => {
       if (!s?.track_key) return;
       location.hash = '#/morceau/' + s.track_key;
-      if (s.author?.nickname) import('./ui/overlay.js?v=202612050100').then(({ toast }) => toast('Morceau partagé par ' + s.author.nickname + '.'));
-    }).catch(() => import('./ui/overlay.js?v=202612050100').then(({ toast }) => toast('Ce lien de partage n’est plus valide.')));
+      if (s.author?.nickname) import('./ui/overlay.js?v=202612241310').then(({ toast }) => toast('Morceau partagé par ' + s.author.nickname + '.'));
+    }).catch(() => import('./ui/overlay.js?v=202612241310').then(({ toast }) => toast('Ce lien de partage n’est plus valide.')));
   }
   start(shell.outlet);
   app.removeAttribute('aria-busy');
   initAccount();
   // 26.5.2 : à la sortie du résumé annuel, la vidéo « Mon année » se lance une fois toute seule (puis bouton sur Mon année).
-  if (!localOnly) import('./core/bus.js?v=202612050100').then(({ on }) => {
+  if (!localOnly) import('./core/bus.js?v=202612241310').then(({ on }) => {
     const off = on('account', () => {
-      import('./core/account.js?v=202612050100').then(({ account }) => {
+      import('./core/account.js?v=202612241310').then(({ account }) => {
         if (!account()) return;
         off();
-        setTimeout(() => import('./ui/wrapped.js?v=202612050100').then((m) => m.autoWrapped()).catch(() => {}), 2500);
+        setTimeout(() => import('./ui/wrapped.js?v=202612241310').then((m) => m.autoWrapped()).catch(() => {}), 2500);
       });
     });
   });
@@ -67,7 +67,7 @@ async function boot() {
   // Ferme d'abord une fenêtre ou le lecteur, puis revient à la page précédente ; renvoie false pour quitter l'appli.
   if (document.documentElement.dataset.auApp === 'android') {
     // 26.5 : paroles sur l'écran de verrouillage et boutons dans la notification (service natif AuMedia).
-    import('./core/android-media.js?v=202612050100').then((m) => m.startAndroidMedia()).catch(() => {});
+    import('./core/android-media.js?v=202612241310').then((m) => m.startAndroidMedia()).catch(() => {});
     window.AU_ANDROID_BACK = () => {
       const open = document.querySelector('.sheet.open');
       if (open) { open.querySelector('.icon-btn')?.click(); return true; }
@@ -78,7 +78,7 @@ async function boot() {
   }
 
   // Fermeture générale décidée dans le Studio : bandeau avec le message du créateur.
-  import('./core/api.js?v=202612050100').then(({ act }) => act('au_maintenance_19', 'read')).then((r) => {
+  import('./core/api.js?v=202612241310').then(({ act }) => act('au_maintenance_19', 'read')).then((r) => {
     const all = r?.settings?.all;
     if (all?.closed) app.prepend(h('div', { role: 'status', style: { background: 'var(--accent)', color: 'var(--accent-ink)', padding: '12px var(--gutter)', fontWeight: '600', textAlign: 'center' }, text: all.message }));
   }).catch(() => {});

@@ -199,3 +199,9 @@ Dynamic Island toujours non validée physiquement : bêta31 encore figée ; essa
 - Notes de l'appli Android : `work/android-app/scripts/prepare-site.cjs` copiait histories-17v01.js depuis work/github-sync-import (figé à 20.0.4) → copie celui de work/experience-integration.
 - Piège : les heredocs Bash + Python écrasent les `\r`/`\n` dans les chaînes JS (studio.js a été cassé une fois) : vérifier avec un import dans le navigateur.
 - Site 202612050100 (dafb89d), vérifié en ligne. Windows 0.16.2 (v0.16.2, validation 47440725188, promotion `.github/v26-5-2-release.json` run 47441787281, 195 fichiers). Android 0.9.2 (android-v0.9.2, compilation 47440729623, signé c56f1a5c…, versionCode 35, 35 morceaux, publication 47442865630 ; notes de toutes les plateformes vérifiées dans l'APK). Branche release/v26-5-2, compilations lancées par l'API. Affiche promo-26v52 dans work/experience-integration seulement (pas de TikTok).
+
+## Site republié (24 décembre 2026) — « Mon année » prête pour le 1er janvier (version 202612241310, site seulement)
+- Bornes d'année et de mois à l'heure de Paris (`AU_SUMMARY_RULES.annualPeriod` / `parisMidnight`) dans `v26/js/ui/wrapped.js` et `v26/js/pages/my-year.js` : avec l'heure de l'appareil, le serveur refusait 2026 à l'est de Paris (« Période invalide »).
+- Fin de la vidéo → `#/ma-musique/mon-annee?annee=<année>` ; en janvier-février le bouton propose l'année finie ; pas de vidéo automatique sous 60 s d'écoute ni après une fermeture ; reprise après passage en arrière-plan et musique relancée à la fin (ces deux points non testés).
+- Serveur vérifié en lecture seule : cron `au_summary_tick_17v01` chaque minute, calcul annuel 1,2 s au pire (limite 8 s).
+- À faire : reporter ces corrections dans les applis Windows et Android (copie embarquée du site). `au_summary_access_17v01` action `request` plante (texte + entier, il faut `||`) : inutilisée par la v26, correction SQL avec l'accord d'Iloan.
