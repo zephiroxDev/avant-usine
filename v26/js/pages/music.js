@@ -16,7 +16,7 @@ const SECTIONS = [
   ['sur-cet-appareil', 'Sur cet appareil'],
 ];
 
-export default function music(page, { section = 'favoris' }) {
+export default function music(page, { section = 'favoris' }, query) {
   if (!SECTIONS.some(([id]) => id === section)) { go('/ma-musique', { replace: true }); return; }
   const me = account();
   const body = h('section.wrap');
@@ -31,7 +31,7 @@ export default function music(page, { section = 'favoris' }) {
   const paint = () => {
     if (section === 'favoris') return paintFavorites();
     if (section === 'playlists') return paintPlaylists();
-    if (section === 'mon-annee') return import('./my-year.js?v=202612050100').then((m) => m.default(body));
+    if (section === 'mon-annee') return import('./my-year.js?v=202612050100').then((m) => { const off = m.default(body, query); offs.push(off); });
     if (section === 'sur-cet-appareil') {
       // Musiques importées, puis (hors applis téléphone) « Emporter un volume ».
       const mine = h('div');

@@ -52,7 +52,10 @@ const plural = (n, one, many) => (Math.round(n) > 1 ? many : one);
 
 /** Données de l'année → liste d'écrans. */
 async function collect(year) {
-  const [engine, facts] = await Promise.all([loadEngine(), rpc('au_stats_view_17v01', { p: { start: new Date(year, 0, 1).toISOString(), end: new Date(year + 1, 0, 1).toISOString(), kind: 'annual' } })]);
+  const engine = await loadEngine();
+  // Bornes de l'année à l'heure de Paris, comme le serveur : avec l'heure de l'appareil, il refusait l'année 2026 à l'est de Paris (La Réunion, Mayotte…).
+  const { start, end } = window.AU_SUMMARY_RULES.annualPeriod(year);
+  const facts = await rpc('au_stats_view_17v01', { p: { start, end, kind: 'annual' } });
   const r = engine.calculate(facts, facts.previous || null);
   const trophies = (facts.trophies || []).filter((t) => Number(t.year) === year && (t.earned || Number(t.progress) >= 1));
   return { r, v: r.values || {}, trophies };
@@ -118,7 +121,7 @@ function slidesOf({ r, v, trophies }, year, name) {
     h('p.wr-kicker.wr-a1', { text: 'Au Blind Test' }),
     h('p.wr-big.wr-a2', { text: pct((Number(v['k-6']) || 0) * 100) }),
     h('p.wr-lead.wr-a3', { text: 'de bonnes réponses en ' + nf(v['k-1']) + ' ' + plural(v['k-1'], 'partie', 'parties') }),
-    h('p.wr-small.wr-a4', { text: [v['k-11'] ? 'Meilleur score : ' + nf(v['k-11']) : '', v['k-13'] ? 'série de ' + nf(v['k-13']) + ' sans faute' : ''].filter(Boolean).join(' · ') + '.' })] });
+    h('p.wr-small.wr-a4', { text: [v['k-11'] ? 'Meilleur score : ' + nf(v['k-11']) : '', v['k-13'] ? 'série de ' + nf(v['k-13']) + ' sans faute' : ''].filter(Boolean).join(' · ') || 'Bien joué !' })] });
   if (Number(v['i-1']) > 0) S.push({ id: 'contrib', dur: 5600, build: () => [
     h('p.wr-kicker.wr-a1', { text: 'Pour la communauté' }),
     h('p.wr-big.wr-a2', { dataset: { count: String(v['i-1']) }, text: '0' }),
@@ -160,6 +163,13 @@ export async function playWrapped(year, opts = {}) {
   if (open) return;
   const me = account();
   if (!me) return;
+  // Lancement automatique : chiffres préparés avant d'ouvrir quoi que ce soit. Sans écoute dans l'année, ou en cas de panne, rien ne s'affiche.
+  let ready = null;
+  if (opts.auto) {
+    ready = await collect(year);
+    if (!(Number(ready.v['a-1'] || ready.r.total || 0) >= 60)) return;
+    if (open || document.querySelector('.sheet.open')) return;
+  }
   const style = STYLES.some((s) => s.id === opts.style) ? opts.style : styleFor(me.id, year);
   const root = h('div.wr', { role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Mon année ' + year + ' en vidéo', dataset: { style } });
   const frame = h('div.wr-frame');
@@ -184,9 +194,14 @@ export async function playWrapped(year, opts = {}) {
   let muted = false, fadeT = 0;
 
   let data;
-  try { data = slidesOf(await collect(year), year, me.name); }
+  try { data = slidesOf(ready || await collect(year), year, me.name); }
   catch (e) { stage.replaceChildren(h('div.wr-slide.on', h('p.wr-lead', { text: e.message || 'Impossible de préparer ta vidéo pour le moment.' }), h('button.wr-btn.wr-main', { type: 'button', text: 'Fermer', onclick: () => end(false) }))); close.onclick = () => end(false); return; }
   const { slides, recap } = data;
+  if (!recap.minutes) {
+    stage.replaceChildren(h('div.wr-slide.on', h('p.wr-lead', { text: 'Pas encore assez d’écoute en ' + year + ' pour faire ta vidéo.' }), h('button.wr-btn.wr-main', { type: 'button', text: 'Fermer', onclick: () => end(false) })));
+    close.onclick = () => end(false);
+    return;
+  }
   const topTrack = recap.top?.key ? cat.track(recap.top.key) : null;
   if (topTrack?.src) music.src = topTrack.src;
 
@@ -273,7 +288,11 @@ export async function playWrapped(year, opts = {}) {
     else if (started && e.key === ' ') { e.preventDefault(); pause(!paused); }
   };
   document.addEventListener('keydown', onKey, true);
-  const onHide = () => { if (document.hidden) { pause(true); music.pause(); } else if (started) { music.play().catch(() => {}); } };
+  let hidPause = false; // mise en pause par le passage à une autre appli : on reprend au retour
+  const onHide = () => {
+    if (document.hidden) { if (started && !paused) { hidPause = true; pause(true); } music.pause(); }
+    else if (started) { if (hidPause) { hidPause = false; pause(false); } if (music.src) music.play().catch(() => {}); }
+  };
   document.addEventListener('visibilitychange', onHide);
   close.onclick = () => end(false);
   sound.onclick = () => { muted = !muted; music.volume = muted ? 0 : 0.55; sound.classList.toggle('off', muted); sound.setAttribute('aria-label', muted ? 'Remettre le son' : 'Couper le son'); };
@@ -281,6 +300,8 @@ export async function playWrapped(year, opts = {}) {
   function end(toPage) {
     if (!open) return;
     open = null;
+    // Vidéo automatique fermée sans être lancée : elle ne revient pas à chaque visite (le bouton de Mon année reste).
+    if (opts.auto) { try { localStorage.setItem(seenKey(me.id, year), '1'); } catch { /* stockage indisponible */ } }
     cancelAnimationFrame(raf); clearTimeout(holdT);
     document.removeEventListener('keydown', onKey, true);
     document.removeEventListener('visibilitychange', onHide);
@@ -289,9 +310,10 @@ export async function playWrapped(year, opts = {}) {
     root.classList.remove('open');
     document.documentElement.classList.remove('wr-lock');
     setTimeout(() => root.remove(), 380);
+    if (wasPlaying) setTimeout(() => player.el.play().catch(() => {}), 700); // la musique coupée par la vidéo reprend
     if (toPage) {
       if (location.hash.startsWith('#/ma-musique/mon-annee')) window.dispatchEvent(new CustomEvent('au26-wrapped-done', { detail: { year } }));
-      else location.hash = '#/ma-musique/mon-annee';
+      else location.hash = '#/ma-musique/mon-annee?annee=' + year; // l'année de la vidéo, pas la nouvelle qui repart à zéro
     }
   }
 }
@@ -382,6 +404,6 @@ export async function autoWrapped() {
     if (!annual || wasSeen(me.id, annual.year)) return;
     // Le résumé de l'année Y sort le 1er janvier : on ne relance plus une vieille année au bout de 2 mois.
     if (Date.now() - new Date(annual.year + 1, 0, 1).getTime() > 60 * 86400000) return;
-    playWrapped(Number(annual.year), { auto: true });
+    await playWrapped(Number(annual.year), { auto: true });
   } catch { /* pas de résumé : rien à montrer */ }
 }

@@ -44,13 +44,14 @@ function show(v, id) {
   return String(v);
 }
 
-export default function myYear(body) {
+export default function myYear(body, query) {
   if (!account()) {
     body.replaceChildren(h('p.empty', h('a', { href: '#/compte', style: { color: 'var(--accent)', fontWeight: '600' }, text: 'Connecte-toi' }), ' pour suivre ton temps d’écoute, tes morceaux préférés, tes résumés et tes trophées.'));
     return;
   }
   const now = new Date();
-  let year = now.getFullYear();
+  const asked = Number(query?.get('annee'));
+  let year = asked >= 2026 && asked <= now.getFullYear() ? asked : now.getFullYear();
   let month = -1; // -1 = année complète
   const picker = h('div.row-actions');
   const launch = h('div');
@@ -66,14 +67,20 @@ export default function myYear(body) {
   paintLaunch();
   loadStats();
   // Fin de la vidéo alors qu'on est déjà sur cette page : on remonte en haut.
-  const onDone = () => body.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+  const onDone = (e) => {
+    const y = Number(e.detail?.year);
+    if (y && y !== year) { year = y; month = -1; paintPicker(); paintLaunch(); loadStats(); }
+    body.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+  };
   window.addEventListener('au26-wrapped-done', onDone);
 
   function paintLaunch() {
-    const cur = year === now.getFullYear() && now.getMonth() < 11;
-    launch.replaceChildren(h('button.wr-launch', { type: 'button', onclick: async () => { const m = await import('../ui/wrapped.js?v=202612050100'); m.playWrapped(year); } },
+    // En janvier et février, la nouvelle année est presque vide : le bouton propose l'année qui vient de finir.
+    const film = year === now.getFullYear() && now.getMonth() < 2 && year > 2026 ? year - 1 : year;
+    const cur = film === now.getFullYear() && now.getMonth() < 11;
+    launch.replaceChildren(h('button.wr-launch', { type: 'button', onclick: async () => { const m = await import('../ui/wrapped.js?v=202612050100'); m.playWrapped(film); } },
       h('span.wr-play', { 'aria-hidden': 'true', text: '▶' }),
-      h('span', h('b', { text: 'Mon année ' + year + ' en vidéo' }), h('small', { text: cur ? 'Tes chiffres jusqu’ici, en une minute.' : 'Revis ton année en une minute, avec ton morceau n°1.' })),
+      h('span', h('b', { text: 'Mon année ' + film + ' en vidéo' }), h('small', { text: cur ? 'Tes chiffres jusqu’ici, en une minute.' : 'Revis ton année en une minute, avec ton morceau n°1.' })),
       h('span', { 'aria-hidden': 'true', text: '›' })));
   }
   loadSummaries();
@@ -91,10 +98,12 @@ export default function myYear(body) {
   async function loadStats() {
     stats.replaceChildren(h('div.loading', { style: { minHeight: '160px' } }, h('div.spin', { role: 'status', 'aria-label': 'Calcul de tes statistiques' })));
     // Bornes en heure de Paris, comme le serveur.
-    const start = month < 0 ? new Date(year, 0, 1) : new Date(year, month, 1);
-    const end = month < 0 ? new Date(year + 1, 0, 1) : new Date(year, month + 1, 1);
     try {
-      const [{ engine, metrics }, facts] = await Promise.all([loadEngine(), rpc('au_stats_view_17v01', { p: { start: start.toISOString(), end: end.toISOString(), kind: month < 0 ? 'annual' : 'programmed' } })]);
+      const { engine, metrics } = await loadEngine();
+      const midnight = window.AU_SUMMARY_RULES.parisMidnight;
+      const start = month < 0 ? midnight(year) : midnight(year, month + 1);
+      const end = month < 0 || month === 11 ? midnight(year + 1) : midnight(year, month + 2);
+      const facts = await rpc('au_stats_view_17v01', { p: { start, end, kind: month < 0 ? 'annual' : 'programmed' } });
       const result = engine.calculate(facts, facts.previous || null);
       if (month < 0) { lastFacts = facts; loadTrophies(); }
       paintStats(result, metrics, facts);
