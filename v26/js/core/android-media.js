@@ -5,6 +5,7 @@ import { on } from './bus.js?v=202612241310';
 import * as player from './player.js?v=202612241310';
 import { getLyrics } from './lyrics.js?v=202612241310';
 import { fr } from './dom.js?v=202612241310';
+import { systemCover } from './artwork.js?v=202612241310';
 
 export function startAndroidMedia() {
   const plugin = window.Capacitor?.Plugins?.AuMedia || window.Capacitor?.registerPlugin?.('AuMedia');
@@ -12,7 +13,6 @@ export function startAndroidMedia() {
   const a = player.el;
   let key = null;
   const quiet = (p) => p?.catch?.(() => {});
-  const abs = (u) => { try { return u ? new URL(u, location.href).href : ''; } catch { return ''; } };
 
   const sendState = () => quiet(plugin.state({
     playing: player.isPlaying(),
@@ -23,12 +23,14 @@ export function startAndroidMedia() {
 
   async function sendTrack(t) {
     key = t.key;
-    const cover = abs(t.volume?.cover || t.cover || '');
+    // La pochette d'une musique importée est préparée d'abord (track() remet les paroles à zéro : un seul envoi).
+    const art = await Promise.race([systemCover(t).catch(() => null), new Promise((ok) => setTimeout(ok, 2500, null))]);
+    if (key !== t.key) return;
     quiet(plugin.track({
       title: fr(t.title),
       artist: fr(t.feat ? t.artist + ' · feat. ' + t.feat : t.artist),
       album: t.volume?.title || '',
-      artwork: /^https?:/.test(cover) ? cover : '',
+      artwork: art?.src || '',
     }));
     sendState();
     let data = null;
@@ -47,7 +49,8 @@ export function startAndroidMedia() {
     sendState();
   }
 
-  on('player', (e) => {
+  // 26.6 : l'événement porte ses informations dans « detail » : sans lui, l'écran verrouillé restait bloqué sur le premier morceau.
+  on('player', ({ detail: e }) => {
     if (e.type === 'track' && e.track) sendTrack(e.track);
     else if (e.type === 'state') sendState();
   });

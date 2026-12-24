@@ -33,7 +33,7 @@ public class AuMediaPlugin extends Plugin {
     final String album = call.getString("album", "");
     final String artwork = call.getString("artwork", "");
     AuMediaCenter.MAIN.post(() -> { AuMediaCenter.init(getContext()); AuMediaCenter.setTrack(title, artist, album); });
-    if (artwork != null && artwork.startsWith("http")) {
+    if (artwork != null && (artwork.startsWith("http") || artwork.startsWith("data:image/"))) {
       new Thread(() -> {
         Bitmap b = loadArt(artwork);
         if (b != null) AuMediaCenter.MAIN.post(() -> AuMediaCenter.setArt(b, title));
@@ -86,6 +86,12 @@ public class AuMediaPlugin extends Plugin {
   /** Pochette : fichiers de l'appli (https://localhost/…) ou adresse internet, réduite à 256 px. */
   private Bitmap loadArt(String url) {
     try {
+      // 26.6 : musique importée, pochette envoyée en texte (data:image/jpeg;base64,…)
+      if (url.startsWith("data:")) {
+        byte[] raw = android.util.Base64.decode(url.substring(url.indexOf(',') + 1), android.util.Base64.DEFAULT);
+        Bitmap d = BitmapFactory.decodeByteArray(raw, 0, raw.length);
+        return d == null ? null : Bitmap.createScaledBitmap(d, 256, 256, true);
+      }
       URL u = new URL(url);
       InputStream in;
       if ("localhost".equals(u.getHost())) {

@@ -1,6 +1,7 @@
 // Moteur de lecture unique : un seul élément audio pour tout le site.
-import { emit, store } from './bus.js?v=202612241310';
+import { emit, on, store } from './bus.js?v=202612241310';
 import { track as findTrack } from './catalog.js?v=202612241310';
+import { systemCover } from './artwork.js?v=202612241310';
 
 const audio = new Audio();
 audio.preload = 'metadata';
@@ -130,15 +131,22 @@ export function restore() {
   return { track: findTrack(key), time: Number(r.time) || 0 };
 }
 
+/** Titre et pochette dans les commandes du système (écran verrouillé, Windows…). */
 function mediaSession(t) {
   if (!('mediaSession' in navigator)) return;
-  navigator.mediaSession.metadata = new MediaMetadata({
-    title: t.title + (t.feat ? ' (feat. ' + t.feat + ')' : ''),
-    artist: t.artist,
-    album: t.volume.title,
-    artwork: [{ src: new URL(t.volume.cover, location.href).href, sizes: '512x512', type: 'image/webp' }],
-  });
+  const show = (artwork) => {
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title: t.title + (t.feat ? ' (feat. ' + t.feat + ')' : ''),
+      artist: t.artist || '',
+      album: t.volume.title,
+      artwork,
+    });
+  };
+  // 26.6 : pour une musique importée, la pochette est d'abord convertie en image lisible par le système.
+  if (t.local) show([]);
+  systemCover(t).then((c) => { if (current()?.key === t.key) show([c]); }).catch(() => {});
 }
+on('local', () => { const t = current(); if (t?.local) mediaSession(t); }); // pochette ou titre modifiés
 if ('mediaSession' in navigator) {
   const ms = navigator.mediaSession;
   ms.setActionHandler('play', () => { wanted = true; audio.play(); });

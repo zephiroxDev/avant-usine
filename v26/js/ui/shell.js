@@ -2,7 +2,7 @@
 import { h, icon, clock } from '../core/dom.js?v=202612241310';
 import { on } from '../core/bus.js?v=202612241310';
 import * as player from '../core/player.js?v=202612241310';
-import { getLyrics, locate, lineLetters, gapsOf } from '../core/lyrics.js?v=202612241310';
+import { getLyrics, locate, lineLetters, gapsOf, backSpan } from '../core/lyrics.js?v=202612241310';
 import { makeGap } from './gap-count.js?v=202612241310';
 import { credits } from '../core/credits.js?v=202612241310';
 import { go } from '../router.js?v=202612241310';
@@ -109,6 +109,9 @@ export function buildShell(app) {
     let focusEl = null;   // élément suivi par le défilement (phrase en cours ou silence en cours)
     let activeKey = '';
     let refollow = 0;     // reprise du suivi automatique après un défilement à la main
+    let backs = [];       // 26.6 : phrases avec chœurs : { b, el, n, span, on, extra }
+    let hushed = false;   // 26.6 : pause marquée dans l'Atelier en cours (paroles grises)
+    let over = false;     // 26.6 : paroles terminées (elles s'effacent, il reste le fond)
 
     const close = h('button.icon-btn', { type: 'button', 'aria-label': 'Fermer le lecteur', onclick: () => api.close() }, icon('down'));
     const viewBtns = [['cover', 'Pochette'], ['lyrics', 'Paroles'], ['queue', 'File']].map(([id, label]) =>
@@ -122,7 +125,11 @@ export function buildShell(app) {
     const coverView = h('div.p-cover', coverImg, coverVid, h('div.p-id', idTitle, idSub, h('p', songLink)));
     const lyricsList = h('div.p-lyrics', { role: 'list' });
     const lyricsNote = h('p.ly-note');
-    const lyricsView = h('div', { style: { display: 'grid', gridTemplateRows: 'minmax(0,1fr) auto', minHeight: '0' } }, lyricsList, lyricsNote);
+    const lyricsView = h('div', { style: { display: 'grid', gridTemplateRows: 'minmax(0,1fr) auto', minHeight: '0', position: 'relative' } }, lyricsList, lyricsNote);
+    // 26.6 : paroles terminées, il ne reste que l'instru → passer directement au morceau suivant.
+    const nextTitle = h('strong');
+    const nextBtn = h('button.p-nextup', { type: 'button', tabindex: '-1', onclick: () => { if (over) player.next(); } }, h('span', h('small', { text: 'Morceau suivant' }), nextTitle), icon('next'));
+    lyricsView.append(nextBtn);
     const queueView = h('div.p-queue');
     const body = h('div.player-body', coverView, lyricsView, queueView);
 
@@ -175,7 +182,7 @@ export function buildShell(app) {
     const wake = (e) => {
       if (el.classList.contains('idle')) {
         el.classList.remove('idle'); recenterSoon();
-        if (e.type === 'pointerdown') { swallow = true; setTimeout(() => { swallow = false; }, 700); }
+        if (e.type === 'pointerdown' && !nextBtn.contains(e.target)) { swallow = true; setTimeout(() => { swallow = false; }, 700); }
       }
       armIdle();
     };
@@ -215,7 +222,7 @@ export function buildShell(app) {
         idSub.textContent = [t.artist, t.volume.title].filter(Boolean).join(' · ');
         songLink.href = '#/ma-musique/sur-cet-appareil';
         songLink.textContent = 'Voir mes musiques importées';
-        actions.replaceChildren(h('button.btn.btn-line.btn-sm', { type: 'button', onclick: () => { api.close(false); import('../pages/community/studio.js?v=202612241310').then((m) => m.openStudio(t.key)); } }, icon('lyrics'), h('span', { text: 'Synchroniser dans l’Atelier' })));
+        actions.replaceChildren(toVolume(t), h('button.btn.btn-line.btn-sm', { type: 'button', onclick: () => { api.close(false); import('../pages/community/studio.js?v=202612241310').then((m) => m.openStudio(t.key)); } }, icon('lyrics'), h('span', { text: 'Synchroniser dans l’Atelier' })));
         if (view === 'lyrics') loadLyrics();
         if (view === 'queue') paintQueue();
         return;
@@ -226,9 +233,16 @@ export function buildShell(app) {
       actions.replaceChildren(
         favButton(t),
         h('button.icon-btn', { type: 'button', 'aria-label': 'Ajouter à une playlist', onclick: () => addToPlaylist(t) }, icon('plus')),
-        h('button.icon-btn', { type: 'button', 'aria-label': 'Partager', onclick: () => go('/morceau/' + t.key + '?partager=1') }, icon('share')));
+        h('button.icon-btn', { type: 'button', 'aria-label': 'Partager', onclick: () => go('/morceau/' + t.key + '?partager=1') }, icon('share')),
+        toVolume(t));
       if (view === 'lyrics') loadLyrics();
       if (view === 'queue') paintQueue();
+    }
+
+    /** 26.6 : aller au volume du morceau en cours, où son titre est mis en surbrillance. */
+    function toVolume(t) {
+      const label = t.local ? 'Voir l’album dans mes musiques' : 'Aller au volume de ce morceau';
+      return h('button.icon-btn', { type: 'button', 'aria-label': label, title: label, onclick: () => go((t.local ? '/ma-musique/sur-cet-appareil' : '/volume/' + t.volume.number) + '?morceau=' + encodeURIComponent(t.key)) }, icon('disc'));
     }
 
     function paintState() {
@@ -245,7 +259,7 @@ export function buildShell(app) {
     async function loadLyrics() {
       const t = player.current();
       if (!t || t.key === lyricKey) return;
-      lyricKey = t.key; lyricData = null; active = -1; lineEls = []; gaps = []; focusEl = null; activeKey = '';
+      lyricKey = t.key; lyricData = null; active = -1; lineEls = []; gaps = []; focusEl = null; activeKey = ''; backs = []; stopDrift(); setOver(false); setHush(false);
       lyricsList.replaceChildren(h('div.loading', h('div.spin', { role: 'status', 'aria-label': 'Chargement des paroles' })));
       lyricsNote.textContent = '';
       const data = await getLyrics(t.key).catch(() => null);
@@ -285,6 +299,7 @@ export function buildShell(app) {
           { type: 'button', role: 'listitem', 'aria-label': (v && voices.some((x) => x && x !== v) ? v.name + ' : ' : '') + text, onclick: () => { if (data.synced) { player.seek(data.times[i]); follow = true; clearTimeout(refollow); } } },
           row(letters.main, 'ly-main'), row(letters.back, 'ly-back'));
         if (v?.color) b.style.setProperty('--vc', v.color);
+        if (letters.back.length) { b.classList.add('has-back'); if (!letters.main.length) b.classList.add('only-back'); backs.push({ b, el: b.lastElementChild, i, span: null, on: false, extra: 0 }); }
         b._spans = spans; b._words = words; b._len = letters.length; b._p = -1;
         return b;
       });
@@ -300,6 +315,7 @@ export function buildShell(app) {
       if (gaps[0]?.after === -1) kids.push(gaps[0].ui.el);
       lineEls.forEach((b, i) => { kids.push(b); const g = gaps.find((x) => x.after === i); if (g) kids.push(g.ui.el); });
       lyricsList.replaceChildren(...kids);
+      kids.forEach((k, n) => { k._n = n; k._y = 0; k._v = 0; });
       lyricsNote.textContent = data.synced ? '' : 'Défilement estimé : ce morceau n’est pas encore synchronisé.';
       paintLyrics(true);
     }
@@ -310,7 +326,7 @@ export function buildShell(app) {
       if (!lyricData) return;
       const a = player.el;
       const t = a.currentTime;
-      const { index, progress, done } = locate(lyricData, t, a.duration);
+      const { index, progress, done, over: ended } = locate(lyricData, t, a.duration);
       const gap = gaps.find((g) => t >= g.from && t < g.to) || null;
       const key = index + (done ? 'd' : '') + (gap ? 'g' : '');
       if (key !== activeKey || force) {
@@ -329,37 +345,105 @@ export function buildShell(app) {
         }
       }
       if (index >= 0 && !done) fillLine(lineEls[index], Math.max(0, Math.min(1, progress)));
-      for (const g of gaps) g.ui.draw(g === gap ? g.to - t : null);
+      for (const g of gaps) g.ui.draw(g === gap ? g.to - t : null, g.to - g.from);
+      paintBacks(t, a.duration);
+      setHush(!!lyricData.pauses?.some(([from, to]) => t >= from && t < to));
+      setOver(!!ended && follow, (a.duration || 0) - t);
     }
 
-    /** Défilement façon vidéo de référence : la liste se cale d'un coup, puis chaque ligne glisse jusqu'à sa place
-     *  avec un petit décalage (les lignes du dessous arrivent un peu après) — technique FLIP, défilement natif conservé. */
+    /** 26.6 : chœurs invisibles à l'avance ; ils apparaissent 1 s avant d'être chantés, puis s'effacent.
+     *  Ils flottent sous leur phrase sans réserver de place : si besoin, les phrases du dessous s'écartent en douceur. */
+    function paintBacks(t, duration) {
+      let moved = false;
+      for (const x of backs) {
+        const span = lyricData.synced ? (x.span ||= backSpan(lyricData, x.i)) : backSpan(lyricData, x.i, duration);
+        const show = !!span && t >= span[0] - 1 && t < span[1] + 0.2;
+        if (show === x.on) continue;
+        x.on = show;
+        x.b.classList.toggle('back-on', show);
+        const next = x.b.nextElementSibling;
+        let extra = 0;
+        if (show && next && !x.b.classList.contains('only-back')) {
+          const pad = parseFloat(getComputedStyle(x.b).paddingTop) || 0;
+          extra = Math.max(0, Math.round(x.el.offsetTop + x.el.offsetHeight + 6 - (next.offsetTop - x.b.offsetTop + pad)));
+        }
+        if (extra !== x.extra) { x.extra = extra; moved = true; }
+      }
+      if (moved) startDrift();
+    }
+    const pushOf = (k) => { let y = 0; for (const x of backs) if (x.extra && k._n > x.b._n) y += x.extra; return y; };
+
+    function setHush(on) { if (on !== hushed) { hushed = on; lyricsList.classList.toggle('hush', on); } }
+    /** Fin des paroles : elles s'effacent toutes, il ne reste que le fond et le bouton « Morceau suivant ». */
+    function setOver(on, left = 0) {
+      const next = on && left > 2 && player.state().repeat !== 'one' ? player.upcoming()[1]?.t : null;
+      const offer = !!next;
+      if (nextBtn.classList.contains('on') !== offer) {
+        nextBtn.classList.toggle('on', offer); nextBtn.tabIndex = offer ? 0 : -1;
+        if (offer) nextTitle.textContent = next.title;
+      }
+      if (on !== over) { over = on; lyricsList.classList.toggle('over', on); }
+    }
+
+    /** 26.6 : défilement en douceur. La liste se cale d'un coup, puis chaque ligne rejoint sa place comme sur un ressort sans
+     *  rebond (les lignes du dessous un peu plus tard). Si la phrase suivante arrive avant la fin du mouvement, il continue
+     *  depuis sa position et sa vitesse réelles : avant, il repartait de zéro et la liste sautait. */
     const calm = matchMedia('(prefers-reduced-motion: reduce)');
+    let driftRaf = 0, driftLast = 0;
     function glide(target, instant) {
       const top = Math.max(0, target.offsetTop - lyricsList.clientHeight * 0.36);
       const before = lyricsList.scrollTop;
       lyricsList.scrollTop = top;
       const delta = lyricsList.scrollTop - before;
-      if (instant || calm.matches || !delta || Math.abs(delta) > lyricsList.clientHeight) return;
-      const kids = [...lyricsList.children];
-      const at = kids.indexOf(target);
-      const view = kids.filter((k, n) => n >= at - 4 && n <= at + 9);
-      for (const k of view) { k.style.transition = 'none'; k.style.transform = 'translateY(' + delta + 'px)'; }
-      void lyricsList.offsetHeight;
-      for (const k of view) {
-        const n = kids.indexOf(k) - at;
-        k.style.transition = 'transform 1.1s cubic-bezier(.3,.7,.2,1) ' + Math.max(0, n + 1) * 70 + 'ms';
-        k.style.transform = '';
+      const at = target._n || 0;
+      if (instant || calm.matches || document.documentElement.dataset.motion === 'off' || Math.abs(delta) > lyricsList.clientHeight) { settle(); return; }
+      if (!delta) return;
+      for (const k of lyricsList.children) {
+        const n = (k._n || 0) - at;
+        if ((n >= -4 && n <= 10) || k._y) {
+          k._y = (k._y ?? 0) + delta;
+          k._w = Math.max(3.9, 6 - Math.max(0, n + 1) * 0.35);
+          place(k); // dans la même image que le calage de la liste, même si un mouvement est déjà en cours
+        }
       }
+      startDrift();
+    }
+    function place(k) { k.style.transform = Math.abs(k._y) < 0.05 ? '' : 'translate3d(0,' + k._y.toFixed(2) + 'px,0)'; }
+    function settle() { stopDrift(); for (const k of lyricsList.children) { k._y = pushOf(k); k._v = 0; k.style.willChange = ''; place(k); } }
+    function stopDrift() { cancelAnimationFrame(driftRaf); driftRaf = 0; }
+    function startDrift() {
+      if (calm.matches) { settle(); return; }
+      if (driftRaf) return;
+      driftLast = 0;
+      const step = (now) => {
+        const dt = Math.min(0.05, driftLast ? (now - driftLast) / 1000 : 1 / 60);
+        driftLast = now;
+        let alive = false;
+        for (const k of lyricsList.children) {
+          const goal = pushOf(k);
+          let x = (k._y || 0) - goal;
+          if (!x && !k._v) continue;
+          const w = k._w || 5;
+          // Ressort critique : solution exacte, donc aucun à-coup même si une image est sautée.
+          const c = (k._v || 0) + w * x, e = Math.exp(-w * dt);
+          x = (x + c * dt) * e;
+          k._v = ((k._v || 0) - w * c * dt) * e;
+          if (Math.abs(x) < 0.15 && Math.abs(k._v) < 1) { k._y = goal; k._v = 0; k.style.willChange = ''; }
+          else { k._y = goal + x; k.style.willChange = 'transform'; alive = true; }
+          place(k);
+        }
+        driftRaf = alive ? requestAnimationFrame(step) : 0;
+      };
+      driftRaf = requestAnimationFrame(step);
     }
 
     /** 26.3 : plus de flou sur les phrases à venir (la vidéo de référence garde tout net). */
     function paintBlur() { for (const b of lineEls) b.classList.remove('blur'); }
 
-    /** Remplissage progressif : un dégradé large d'1 lettre avance au rythme du chant.
+    /** Remplissage progressif : un dégradé étalé sur plusieurs lettres (26.6, avant : une seule) avance au rythme du chant.
      *  p = avancement de la ligne (0 → 1). À p = 1, toutes les lettres sont entièrement allumées.
      *  Phrase par phrase (blocks) : p vaut 1 dès le début, toute la phrase s'allume d'un coup (fondu CSS). */
-    const SOFT = 1;
+    const SOFT = 6;
     function fillLine(b, p) {
       if (b._p === p) return;
       b._p = p;
@@ -370,8 +454,8 @@ export function buildShell(app) {
         void b.offsetWidth;
       }
       const head = p * (b._len + SOFT);
-      for (const w of b._words) w.classList.toggle('on', p > 0 && head > w._at + 0.5);
-      const level = (x) => Math.max(0, Math.min(1, (head - x) / SOFT));
+      for (const w of b._words) w.classList.toggle('on', p > 0 && head > w._at + SOFT * 0.4);
+      const level = (x) => { const k = Math.max(0, Math.min(1, (head - x) / SOFT)); return Math.round(k * k * (3 - 2 * k) * 100) / 100; };
       for (const s of b._spans) {
         const a = level(s._at), z = level(s._at + 1);
         const key = a === z ? (a === 1 ? 2 : a === 0 ? 0 : a) : a + z * 7;

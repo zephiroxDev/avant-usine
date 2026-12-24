@@ -42,8 +42,17 @@ function pack(src) {
     curves: keep.map((x) => (blocks ? null : src.curves?.[x.i] || null)),
     voices: keep.map((x) => (artists.length ? artists.find((a) => a.id === String(src.line_tracks?.[x.i] ?? '')) || artists[0] : null)),
     artists,
+    pauses: pausesOf(src, keep.map((x) => Number(src.times?.[x.i]) || 0)),
     duration: Number(src.duration) || null,
   };
+}
+
+/** 26.6 : pauses marquées dans l'Atelier (bouton « Pause ») : [[début, fin]…], rangées dans la première piste.
+ *  Une pause qui s'arrête juste avant la phrase suivante est prolongée jusqu'à elle (sinon la phrase finie se rallumerait un instant). */
+export function pausesOf(src, times = []) {
+  const raw = (Array.isArray(src?.tracks) ? src.tracks : []).find((t) => Array.isArray(t?.pauses))?.pauses || [];
+  return raw.map((p) => [Number(p?.[0]), Number(p?.[1])]).filter(([a, b]) => Number.isFinite(a) && Number.isFinite(b) && b > a)
+    .map(([a, b]) => { const next = times.find((x) => x > a); return [a, next != null && next >= b && next - b < 1.2 ? next : b]; });
 }
 
 /** Artistes attribués par le créateur (pistes marquées « artist »), dans l'ordre : le premier (JuL) à gauche
@@ -206,6 +215,34 @@ export function gapsOf(data) {
   return out;
 }
 
+/** Temps où la lettre n° x de la ligne est chantée. */
+function timeOfLetter(curve, x, start, end, length) {
+  if (Array.isArray(curve) && curve.length > 1) {
+    for (let k = 1; k < curve.length; k++) {
+      const [x0, t0] = curve[k - 1], [x1, t1] = curve[k];
+      if (x <= x1) return x1 > x0 ? t0 + (t1 - t0) * Math.max(0, (x - x0) / (x1 - x0)) : t0;
+    }
+    return curve[curve.length - 1][1];
+  }
+  return start + (end - start) * Math.min(1, x / Math.max(1, length));
+}
+/** 26.6 : moment où les chœurs (entre parenthèses) d'une phrase sont chantés : [début, fin] en secondes, ou null. */
+export function backSpan(data, i, duration) {
+  const { chars, backs } = splitBacks(data.lines[i]);
+  if (!backs.length) return null;
+  const from = backs[0][0], to = backs[backs.length - 1][1];
+  if (!data.synced) {
+    const per = (Number(duration) || 0) / data.lines.length;
+    return per ? [per * (i + from / chars.length), per * (i + to / chars.length)] : null;
+  }
+  const c = data.curves[i];
+  const start = data.times[i];
+  const curveEnd = Array.isArray(c) && c.length ? c[c.length - 1][1] : 0;
+  const end = Math.max(data.ends[i] || 0, curveEnd) || Math.min(data.times[i + 1] ?? Infinity, start + 4);
+  if (data.blocks) return [start, end]; // phrase par phrase : toute la phrase s'allume d'un coup, chœurs compris
+  return [timeOfLetter(c, from, start, end, chars.length), timeOfLetter(c, to, start, end, chars.length)];
+}
+
 /** Ligne active + avancement, pour un temps donné. */
 export function locate(data, t, duration) {
   if (!data?.lines?.length) return { index: -1, progress: 0 };
@@ -215,12 +252,15 @@ export function locate(data, t, duration) {
     if (i < 0) return { index: -1, progress: 0 };
     if (data.blocks) { // 26.3 : phrase par phrase, toute la phrase s'allume d'un coup (pas de surlignage calculé)
       const end = data.ends[i] || data.times[i + 1] || (data.times[i] + 4);
-      return { index: i, progress: 1, done: t > end + 0.25 && (data.times[i + 1] ?? Infinity) > t + 0.6 };
+      {
+        const done = t > end + 0.25 && (data.times[i + 1] ?? Infinity) > t + 0.6;
+        return { index: i, progress: 1, done, over: done && i === data.times.length - 1 };
+      }
     }
     const c = data.curves[i];
     const curveEnd = Array.isArray(c) && c.length ? c[c.length - 1][1] : 0;
     const end = Math.max(data.ends[i] || 0, curveEnd) || data.times[i + 1] || (data.times[i] + 4);
-    if (t > end + 0.25 && (data.times[i + 1] ?? Infinity) > t + 0.6) return { index: i, progress: 1, done: true };
+    if (t > end + 0.25 && (data.times[i + 1] ?? Infinity) > t + 0.6) return { index: i, progress: 1, done: true, over: i === data.times.length - 1 };
     return { index: i, progress: curveProgress(data.curves[i], t, data.times[i], end, Array.from(data.lines[i]).length) };
   }
   // Défilement estimé : répartition régulière sur la durée du morceau.

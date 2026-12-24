@@ -425,7 +425,7 @@ button.at-ln:hover .ok,button.at-ln:focus-visible .ok{text-decoration:underline}
 .player .player-top,.player .p-foot{position:relative;z-index:3}
 .player[data-view=lyrics] .player-body{z-index:1}
 
-.player .ly{--on:#fff;--off:rgb(255 255 255/.4);--dim:rgb(255 255 255/.3);font-family:"Figtree",ui-rounded,"SF Pro Rounded",var(--body);font-weight:700;letter-spacing:-.012em;font-size:clamp(26px,7.8vw,34px);line-height:1.18;padding:.5em 0;color:var(--dim);border-radius:12px;transition:color .9s ease,opacity .9s ease}
+.player .ly{--on:#f1ebf4;--off:rgb(255 255 255/.4);--dim:rgb(255 255 255/.3);font-family:"Figtree",ui-rounded,"SF Pro Rounded",var(--body);font-weight:700;letter-spacing:-.012em;font-size:clamp(26px,7.8vw,34px);line-height:1.18;padding:.5em 0;color:var(--dim);border-radius:12px;transition:color .9s ease,opacity .9s ease}
 .player .ly.v-color{--on:var(--vc);--off:color-mix(in srgb,var(--vc) 50%,transparent);--dim:color-mix(in srgb,var(--vc) 36%,transparent)}
 .player .ly.past{color:var(--dim)}
 .player .ly.cur{color:var(--off)}
@@ -439,7 +439,7 @@ button.at-ln:hover .ok,button.at-ln:focus-visible .ok{text-decoration:underline}
 .player .ly .lt.mid{transition:none}
 .player .ly .wd{display:inline-block;transition:transform .9s cubic-bezier(.25,.8,.25,1)}
 .player .ly.cur .wd.on{transform:translateY(-2px)}
-.player .ly.cur .wd.on .lt.full{text-shadow:0 0 .3em color-mix(in srgb,var(--on) 42%,transparent)}
+.player .ly.cur .wd.on .lt.full{text-shadow:0 0 .55em color-mix(in srgb,var(--on) 16%,transparent)}
 /* 26.5 : sur téléphone, la lueur de chaque lettre se peignait par-dessus la lettre d'avant (taches sur chaque lettre) :
    pas de lueur par lettre sur les écrans tactiles. */
 @media (pointer:coarse){.player .ly .lt,.player .ly.cur .wd.on .lt.full{text-shadow:none}}
@@ -450,7 +450,7 @@ button.at-ln:hover .ok,button.at-ln:focus-visible .ok{text-decoration:underline}
   .player .ly .lt.mid,.ly .lt.mid{background:none;-webkit-background-clip:border-box;background-clip:border-box;color:color-mix(in srgb,var(--on,var(--ly-on)) var(--a),var(--off,var(--ly-off)))}
   .player .ly .wd,.player .ly.cur .wd.on{transform:none;transition:none}
 }
-.player .ly.blocks .lt{transition:color .35s}
+.player .ly.blocks .lt,.player .ly.blocks.cur .lt{transition:color .7s ease}
 .player .ly-back{font-family:inherit;font-weight:700;font-size:.62em}
 @media (hover:hover){.player .ly:hover{background:rgb(255 255 255/.05)}}
 .player .ly:focus-visible{outline:2px solid rgb(255 255 255/.6);outline-offset:2px}
@@ -636,3 +636,26 @@ html.wr-lock,html.wr-lock body{overflow:hidden}
   .wr-actions{gap:6px}
   .wr-stripes{bottom:-10%}
 }
+
+/* ===== 26.6 ===== */
+/* Lecteur : chœurs qui flottent sous leur phrase, seulement le temps d'être chantés. */
+.player .ly{position:relative}
+.player .ly .ly-back{position:absolute;left:0;right:0;top:calc(100% - .55em);margin:0;opacity:0;visibility:hidden;transition:opacity .7s ease,visibility 0s .7s;pointer-events:none}
+.player .ly.v-right .ly-back{left:auto;right:0}
+.player .ly.back-on .ly-back{opacity:.92;visibility:visible;transition:opacity .7s ease}
+.player .ly.only-back{min-height:2em}
+.player .ly.only-back .ly-back{top:.5em}
+@media (min-width:900px){.player[data-view=lyrics] .ly .ly-back{left:.32em;top:calc(100% - .5em)}.player[data-view=lyrics] .ly.v-right .ly-back{left:auto;right:.32em}.player[data-view=lyrics] .ly.only-back .ly-back{top:.36em}}
+/* Pause marquée dans l'Atelier : les paroles restent, en gris. */
+.p-lyrics .ly{transition:color .9s ease,opacity .9s ease}
+.player .p-lyrics.hush .ly .lt,.player .p-lyrics.hush .ly .lt.mid{color:rgb(255 255 255/.3)!important;background:none!important;text-shadow:none!important;transition:color .5s ease}
+.player .p-lyrics.hush .ly .wd{transform:none!important}
+/* Fin des paroles : tout s'efface, il reste le fond aux couleurs de la pochette. */
+.player .p-lyrics.over .ly,.player .p-lyrics.over .ly-gap{opacity:0;transition:opacity 1.6s ease;pointer-events:none}
+.p-nextup{position:absolute;left:50%;top:50%;z-index:4;display:flex;align-items:center;gap:16px;max-width:min(88%,420px);padding:14px 20px 14px 24px;border-radius:999px;border:1px solid rgb(255 255 255/.22);background:rgb(255 255 255/.12);color:#fff;text-align:left;opacity:0;visibility:hidden;transform:translate(-50%,calc(-50% + 14px));transition:opacity .8s ease,transform .8s var(--ease),visibility 0s .8s,background .2s}
+.p-nextup.on{opacity:1;visibility:visible;transform:translate(-50%,-50%);transition:opacity .8s ease 1s,transform .8s var(--ease) 1s,background .2s}
+.p-nextup:hover{background:rgb(255 255 255/.2)}
+.p-nextup span{display:grid;gap:2px;min-width:0}
+.p-nextup small{font-size:13px;color:rgb(255 255 255/.72)}
+.p-nextup strong{font:700 18px/1.25 "Figtree",var(--body);overflow-wrap:anywhere}
+.p-nextup svg{width:24px;height:24px;flex:none}
