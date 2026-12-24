@@ -5,6 +5,7 @@ import * as lib from '../core/library.js?v=202612241310';
 import * as player from '../core/player.js?v=202612241310';
 import { trackRow, markCurrent } from '../ui/track.js?v=202612241310';
 import { sheet, toast } from '../ui/overlay.js?v=202612241310';
+import { popMenu } from '../ui/motion.js?v=202612241310';
 import { go } from '../router.js?v=202612241310';
 
 export default function playlistPage(page, { id }) {
@@ -26,8 +27,7 @@ export default function playlistPage(page, { id }) {
       h('div.row-actions',
         h('button.btn.btn-main', { type: 'button', disabled: !keys.length, onclick: () => { player.setShuffle(false); player.playList(keys, keys[0]); window.AU26.openPlayer(); } }, icon('play'), h('span', { text: 'Écouter' })),
         h('a.btn.btn-line', { href: '#/recherche?playlist=' + p.id }, icon('plus'), h('span', { text: 'Ajouter des morceaux' })),
-        h('button.btn.btn-line', { type: 'button', onclick: rename }, icon('edit'), h('span', { text: 'Renommer' })),
-        h('button.btn.btn-danger', { type: 'button', onclick: remove }, icon('trash'), h('span', { text: 'Supprimer' }))));
+        h('button.btn.btn-line', { type: 'button', 'aria-label': 'Options de la playlist', 'aria-haspopup': 'menu', onclick: (e) => popMenu(e.currentTarget, [['Renommer', rename], ['Dupliquer', duplicate], ['Partager', share], ['Supprimer', remove, 'danger']]) }, icon('more'), h('span', { text: 'Options' }))));
     if (!keys.length) { list.replaceChildren(h('p.empty', { text: 'Cette playlist est vide. Ajoute des morceaux pour commencer.' })); return; }
     list.replaceChildren(h('div.tracks', keys.map((k, i) => trackRow(cat.track(k), {
       cover: true, showVolume: true, context: keys,
@@ -47,6 +47,22 @@ export default function playlistPage(page, { id }) {
         h('label.field', h('span', { text: 'Nom' }), input),
         h('div.row-actions', h('button.btn.btn-main', { type: 'submit', text: 'Enregistrer' }))));
     });
+  }
+
+  function duplicate() {
+    const p = lib.playlist(id);
+    const copy = lib.createPlaylist(p.name.slice(0, 72) + ' (copie)');
+    if (!copy) { toast('Tu as déjà ' + lib.MAX_PLAYLISTS + ' playlists : supprimes-en une pour en créer une nouvelle.'); return; }
+    p.keys.forEach((k) => lib.addToPlaylist(copy.id, k));
+    toast('Playlist dupliquée.'); go('/playlist/' + copy.id);
+  }
+
+  /** La liste des titres, en texte : une playlist reste dans ton compte, elle n'a pas d'adresse publique. */
+  async function share() {
+    const p = lib.playlist(id);
+    const text = p.name + '\n' + p.keys.map((k) => cat.track(k)).filter(Boolean).map((t, i) => (i + 1) + '. ' + t.title + (t.local ? '' : ' (' + t.volume.label + ')')).join('\n');
+    try { if (navigator.share) await navigator.share({ title: p.name, text }); else { await navigator.clipboard.writeText(text); toast('Liste des titres copiée.'); } }
+    catch (e) { if (e?.name !== 'AbortError') toast('Le partage n’a pas marché.'); }
   }
 
   function remove() {

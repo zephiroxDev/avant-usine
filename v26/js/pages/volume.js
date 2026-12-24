@@ -18,7 +18,7 @@ export default function volume(page, { n }, query) {
   const motion = v.motion ? h('video.cover', { src: v.motion, poster: v.cover, muted: true, loop: true, playsinline: true, autoplay: !matchMedia('(prefers-reduced-motion: reduce)').matches, 'aria-hidden': 'true', width: '300', height: '300' }) : h('img.cover', { src: v.cover, alt: '', width: '300', height: '300' });
   if (motion.tagName === 'VIDEO') { motion.muted = true; motion.addEventListener('error', () => motion.replaceWith(h('img.cover', { src: v.cover, alt: '', width: '300', height: '300' }))); }
 
-  const list = h('div.tracks', v.tracks.map((t) => trackRow(t, { context: keys })));
+  const list = h('div.tracks', v.tracks.map((t) => trackRow(t, { context: keys, fromVolume: true })));
   const zipSlot = h('span', { style: { display: 'contents' } });
   page.append(
     h('header.wrap.vol-head', motion,

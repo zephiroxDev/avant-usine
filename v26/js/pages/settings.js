@@ -36,7 +36,7 @@ function seg(options, value, onPick, label) {
   return wrap;
 }
 function toggle(text, checked, onChange) {
-  const input = h('input', { type: 'checkbox', checked, onchange: () => onChange(input.checked), style: { width: '20px', height: '20px', accentColor: 'var(--accent)', flex: 'none' } });
+  const input = h('input.sw', { type: 'checkbox', role: 'switch', checked, onchange: () => onChange(input.checked) });
   return h('label', { style: { display: 'flex', gap: '12px', alignItems: 'center', minHeight: '44px' } }, input, h('span', { text }));
 }
 
@@ -140,7 +140,8 @@ function reglages(body) {
         h('div.row-actions', sleepChips),
         sleepNote)),
     group('Affichage',
-      h('div.field', h('span', { text: 'Animations' }), seg([['on', 'Activées'], ['off', 'Réduites']], prefs.get('motion'), (v) => prefs.set('motion', v), 'Animations'))),
+      h('div.field', h('span', { text: 'Animations' }), seg([['on', 'Activées'], ['off', 'Réduites']], prefs.get('motion'), (v) => prefs.set('motion', v), 'Animations')),
+      h('div.field', h('span', { text: 'Effet verre' }), seg([['auto', 'Automatique'], ['on', 'Activé'], ['off', 'Désactivé']], prefs.get('glass'), (v) => prefs.set('glass', v), 'Effet verre'), h('p.note', { text: 'Automatique : activé sur iPhone, iPad et Mac.' }))),
     group('Notifications', notif),
     // Appli Android (26.1, tout le site) : android.js range ici son bouton « Forcer une mise à jour ».
     document.documentElement.dataset.auApp === 'android' ? group('Application', h('p.note', { text: 'L’application vérifie toute seule les nouvelles versions.' }), updateHostBox()) : '');

@@ -14,6 +14,8 @@ const ua = navigator.userAgent;
 export const isIOS = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
 export const isAndroid = /Android/.test(ua);
 export const isPhone = isIOS || isAndroid;
+/** 27.0 : appareil Apple (effet verre). null = appareil impossible à reconnaître, on demande alors à la personne. */
+export const isApple = isIOS || /Macintosh|Mac OS X/.test(ua) ? true : /Windows|Android|Linux|X11|CrOS|TV|PlayStation|Tizen/i.test(ua) ? false : null;
 /** 27.0 : télévision (appli télé ou navigateur d'une télé). */
 export const isTV = /\bTV\b|SMART-?TV|Tizen|Web0S|webOS|HbbTV|BRAVIA|GoogleTV|CrKey|\bAFT[A-Z]/i.test(ua) && !/iPhone|iPad/.test(ua);
 /** Noms des plateformes, identiques partout (résumé, nouveautés, Studio). */

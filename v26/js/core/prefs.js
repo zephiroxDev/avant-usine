@@ -1,9 +1,11 @@
 // Préférences locales (animations) + minuteur de sommeil.
 import { store, emit } from './bus.js?v=202612241310';
 import * as player from './player.js?v=202612241310';
+import { isApple } from './platform.js?v=202612241310';
 
 const KEY = 'au26-prefs';
-const defaults = { motion: 'on' }; // Mode clair supprimé (demande d'Iloan, 16 nov. 2026) : le site est toujours sombre.
+const defaults = { motion: 'on', glass: 'auto' }; // glass : effet verre, tout seul sur les appareils Apple.
+// Mode clair supprimé (demande d'Iloan, 16 nov. 2026) : le site est toujours sombre.
 let prefs = { ...defaults, ...(store.get(KEY) || {}) };
 
 export const get = (k) => prefs[k];
@@ -13,6 +15,7 @@ export function apply() {
   const root = document.documentElement;
   root.dataset.theme = 'dark';
   root.dataset.motion = prefs.motion === 'off' ? 'off' : 'on';
+  root.dataset.glass = prefs.glass === 'on' || (prefs.glass === 'auto' && isApple) ? 'on' : 'off';
   document.querySelector('meta[name=theme-color]')?.setAttribute('content', '#0f0d0c');
 }
 

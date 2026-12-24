@@ -1,5 +1,6 @@
 // Ligne de morceau réutilisée partout + actions communes (favori, playlist).
 import { h, icon } from '../core/dom.js?v=202612241310';
+import { popMenu, pourHeart } from './motion.js?v=202612241310';
 import * as player from '../core/player.js?v=202612241310';
 import * as lib from '../core/library.js?v=202612241310';
 import { sheet, toast } from './overlay.js?v=202612241310';
@@ -12,9 +13,10 @@ export function favButton(t, cls = '.icon-btn') {
     const on = lib.isFavorite(t.key);
     b.setAttribute('aria-pressed', String(on));
     b.setAttribute('aria-label', on ? 'Retirer des favoris' : 'Ajouter aux favoris');
-    b.replaceChildren(icon(on ? 'heartFill' : 'heart'));
+    if (!pouring) b.replaceChildren(icon(on ? 'heartFill' : 'heart'));
   };
-  b.addEventListener('click', (e) => { e.stopPropagation(); const on = lib.toggleFavorite(t.key); paint(); toast(on ? 'Ajouté aux favoris.' : 'Retiré des favoris.'); });
+  let pouring = false;
+  b.addEventListener('click', (e) => { e.stopPropagation(); pouring = true; const on = lib.toggleFavorite(t.key); paint(); pourHeart(b, on, () => { pouring = false; paint(); }); toast(on ? 'Ajouté aux favoris.' : 'Retiré des favoris.'); });
   paint();
   return b;
 }
@@ -54,7 +56,11 @@ export function trackRow(t, opts = {}) {
   const lead = opts.cover
     ? h('img.trk-cover', { src: t.volume.cover, alt: '', loading: 'lazy', width: '44', height: '44' })
     : h('span.trk-n', { text: String(t.number) });
-  const more = h('button.icon-btn', { type: 'button', 'aria-label': 'Voir la page du morceau', onclick: () => go('/morceau/' + t.key) }, icon('more'));
+  const more = h('button.icon-btn', { type: 'button', 'aria-label': 'Options de ' + t.title, 'aria-haspopup': 'menu', onclick: (e) => popMenu(e.currentTarget, [
+    ['Voir la page du morceau', () => go('/morceau/' + t.key)],
+    ['Ajouter à une playlist', () => addToPlaylist(t)],
+    ['Partager ou télécharger', () => go('/morceau/' + t.key + '?partager=1')],
+    opts.fromVolume ? null : ['Aller au volume', () => go('/volume/' + t.volume.number + '?morceau=' + t.key)]]) }, icon('more'));
   const tools = h('span.trk-tools', opts.tools || [favButton(t), more]);
   const row = h('div.trk' + (opts.cover ? '.with-cover' : ''), { dataset: { key: t.key } }, lead, main, tools);
   row.classList.toggle('is-current', isCurrent());

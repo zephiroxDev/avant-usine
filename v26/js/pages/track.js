@@ -9,6 +9,7 @@ import { account } from '../core/account.js?v=202612241310';
 import { on } from '../core/bus.js?v=202612241310';
 import { favButton, addToPlaylist } from '../ui/track.js?v=202612241310';
 import { toast, sheet } from '../ui/overlay.js?v=202612241310';
+import { progressButton } from '../ui/motion.js?v=202612241310';
 import { go } from '../router.js?v=202612241310';
 
 import { visitorToken } from '../core/visitor.js?v=202612241310';
@@ -238,11 +239,12 @@ export default function trackPage(page, { key }, query) {
       const line = h('p.note', { role: 'status', 'aria-live': 'polite' });
       let controller = null;
       const go_ = h('button.btn.btn-main', { type: 'button', onclick: async () => {
-        controller = new AbortController(); go_.disabled = true;
+        controller = new AbortController();
         try {
-          await dl.downloadTrack(t, { txt: !!optTxt?.input.checked, lrc: !!optLrc?.input.checked, data, signal: controller.signal, onstage: (x) => { line.textContent = x; } });
-          s.close(); toast('Téléchargement lancé.');
-        } catch (e) { line.textContent = controller.signal.aborted ? 'Téléchargement annulé.' : 'Le téléchargement a échoué : ' + (e.message || 'erreur inconnue') + '.'; go_.disabled = false; }
+          let steps = 0;
+          await progressButton(go_, (report) => dl.downloadTrack(t, { txt: !!optTxt?.input.checked, lrc: !!optLrc?.input.checked, data, signal: controller.signal, onstage: (x) => { line.textContent = x; report(1 - 0.72 ** ++steps); } }));
+          line.textContent = 'Le fichier est dans tes téléchargements.';
+        } catch (e) { line.textContent = controller.signal.aborted ? 'Téléchargement annulé.' : 'Le téléchargement a échoué : ' + (e.message || 'erreur inconnue') + '.'; }
       } }, icon('download'), h('span', { text: 'Télécharger' }));
       b.replaceChildren(h('div', { style: { display: 'grid', gap: '12px' } },
         h('p', { text: 'Le son est téléchargé avec son titre, son numéro et sa pochette intégrés.' + (txt || lrc ? ' Tu peux y ajouter les paroles : les fichiers seront alors réunis dans un ZIP.' : '') }),

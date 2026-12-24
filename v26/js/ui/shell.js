@@ -31,11 +31,21 @@ export function buildShell(app) {
     if (taps === 7) { taps = 0; import('./apply.js?v=202612241310').then((m) => m.openApplication()); return; }
     tapTimer = setTimeout(() => { taps = 0; go('/compte'); }, 600);
   });
+  /** 27.0 : la loupe se déplie en champ ; Entrée cherche, Échap ou un clic ailleurs la replie. */
+  const searchBox = () => {
+    const input = h('input', { type: 'search', placeholder: 'Rechercher un morceau', 'aria-label': 'Rechercher un morceau', autocomplete: 'off', spellcheck: 'false', enterkeyhint: 'search', tabindex: '-1' });
+    const fold = (open) => { box.classList.toggle('open', open); input.tabIndex = open ? 0 : -1; if (open) input.focus(); else input.value = ''; };
+    const box = h('form.searchbox', { role: 'search', onsubmit: (e) => { e.preventDefault(); const q = input.value.trim(); if (!box.classList.contains('open')) { fold(true); return; } fold(false); input.blur(); go('/recherche' + (q ? '?q=' + encodeURIComponent(q) : '')); } },
+      h('button', { type: 'submit', 'aria-label': 'Rechercher' }, icon('search')), input);
+    input.addEventListener('keydown', (e) => { if (e.key === 'Escape') { fold(false); box.querySelector('button').focus(); } });
+    box.addEventListener('focusout', (e) => { if (!box.contains(e.relatedTarget) && !input.value.trim()) fold(false); });
+    return box;
+  };
   const top = h('header.top', h('div.wrap',
     h('a.brand', { href: '#/', 'aria-label': 'Avant l’usine, accueil' }, 'Avant l’', h('b', 'usine')),
     h('nav.nav', { 'aria-label': 'Navigation principale' }, navLinks),
     h('div.top-end',
-      h('a.searchbox', { href: '#/recherche', 'aria-label': 'Rechercher' }, icon('search'), h('span', { text: 'Rechercher un morceau' })),
+      searchBox(),
       avatar)));
   const tabs = h('nav.tabs', { 'aria-label': 'Onglets' }, TABS.map(([id, label, href, ic]) => h('a', { href: '#' + href, dataset: { tab: id } }, icon(ic), h('span', { text: label }))));
   const outlet = h('div.outlet');

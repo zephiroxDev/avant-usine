@@ -4,11 +4,13 @@ import { loadCatalog } from './core/catalog.js?v=202612241310';
 import { initAccount } from './core/account.js?v=202612241310';
 import * as player from './core/player.js?v=202612241310';
 import './core/stats.js?v=202612241310';
-import './core/prefs.js?v=202612241310';
 import { route, start, restrictTo } from './router.js?v=202612241310';
 import { buildShell } from './ui/shell.js?v=202612241310';
 import { localOnly } from './core/platform.js?v=202612241310';
 import * as local from './core/local.js?v=202612241310';
+import { isApple } from './core/platform.js?v=202612241310';
+import * as prefs from './core/prefs.js?v=202612241310';
+import { startMotion } from './ui/motion.js?v=202612241310';
 
 // Applis iPhone/iPad et Android : uniquement les musiques importées, leur Blind Test, l'Atelier (dans la page) et les réglages.
 if (localOnly) restrictTo(['/ma-musique/sur-cet-appareil', '/communaute/blind-test', '/compte/reglages', '/a-propos/confidentialite'], '/ma-musique/sur-cet-appareil');
@@ -50,6 +52,13 @@ async function boot() {
     }).catch(() => import('./ui/overlay.js?v=202612241310').then(({ toast }) => toast('Ce lien de partage n’est plus valide.')));
   }
   start(shell.outlet);
+  startMotion();
+  // 27.0 : appareil impossible à reconnaître : on demande une seule fois pour l'effet verre.
+  if (isApple === null && prefs.get('glass') === 'auto') import('./ui/overlay.js?v=202612241310').then(({ sheet }) => sheet('Ton appareil', (b, s) => {
+    const pick = (v) => () => { prefs.set('glass', v); s.close(); };
+    b.append(h('p', { text: 'Es-tu sur un appareil Apple (iPhone, iPad ou Mac) ? Le site s’habille alors en verre.' }), h('div.row-actions',
+      h('button.btn.btn-main', { type: 'button', text: 'Oui, Apple', onclick: pick('on') }), h('button.btn.btn-line', { type: 'button', text: 'Non, une autre marque', onclick: pick('off') })));
+  }));
   app.removeAttribute('aria-busy');
   initAccount();
   // 26.5.2 : à la sortie du résumé annuel, la vidéo « Mon année » se lance une fois toute seule (puis bouton sur Mon année).

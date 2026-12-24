@@ -1,6 +1,7 @@
 // Fenêtres (feuilles) et messages courts. Une seule feuille ouverte à la fois, fermée par Échap, le fond ou ✕.
 import { h, icon } from '../core/dom.js?v=202612241310';
 import { on } from '../core/bus.js?v=202612241310';
+import { holdButton } from './motion.js?v=202612241310';
 
 let toastEl = null;
 let toastTimer = 0;
@@ -60,8 +61,9 @@ export function confirm(title, message, { ok = 'Confirmer', danger = false } = {
   return new Promise((resolve) => {
     let answered = false;
     sheet(title, (body, s) => {
+      const yes = () => { answered = true; resolve(true); s.close(); };
       body.append(h('p', { text: message }), h('div.row-actions',
-        h('button.btn' + (danger ? '.btn-danger' : '.btn-main'), { type: 'button', text: ok, onclick: () => { answered = true; resolve(true); s.close(); } }),
+        danger ? holdButton(ok, yes) : h('button.btn.btn-main', { type: 'button', text: ok, onclick: yes }),
         h('button.btn.btn-line', { type: 'button', text: 'Annuler', onclick: () => s.close() })));
     }, { onClose: () => { if (!answered) resolve(false); } });
   });
