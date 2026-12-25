@@ -1,6 +1,6 @@
 // Pochettes et cartes des albums officiels.
-import { h, icon } from '../core/dom.js?v=202612250211';
-import * as albums from '../core/albums.js?v=202612250211';
+import { h, icon } from '../core/dom.js?v=202612252339';
+import * as albums from '../core/albums.js?v=202612252339';
 
 /** Pochette fixe : celle du créateur, sinon l'originale, sinon un disque dessiné. */
 export function still(a, { big = false, lazy = true, alt = '' } = {}) {
@@ -27,4 +27,4 @@ export function heroCover(a) {
 }
 
 export const albumCard = (a) => h('a.vol', { href: '#/album/' + a.slug }, still(a),
-  h('div', h('h3', { text: a.title }), h('p', { text: albums.year(a) + ' · ' + albums.count(a) + ' titres' })));
+  h('div', h('h3', { text: a.title }), a.soon ? h('p', h('span.badge', { text: 'Bientôt' }), a.date ? ' ' + albums.dateText(a) : '') : h('p', { text: [albums.year(a), albums.countText(a)].filter(Boolean).join(' · ') })));

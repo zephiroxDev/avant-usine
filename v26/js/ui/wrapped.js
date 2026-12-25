@@ -2,11 +2,11 @@
 // (moteur statistics-engine-17v01 de l'ancien site, comme la page Mon année). Quatre styles, tirés au hasard pour
 // chaque membre et chaque année (toujours le même pour un même membre et une même année). Fond sonore : le morceau
 // n°1 du membre. Se termine sur la page Mon année.
-import { h, fr } from '../core/dom.js?v=202612250211';
-import { rpc } from '../core/api.js?v=202612250211';
-import { account } from '../core/account.js?v=202612250211';
-import * as cat from '../core/catalog.js?v=202612250211';
-import * as player from '../core/player.js?v=202612250211';
+import { h, fr } from '../core/dom.js?v=202612252339';
+import { rpc } from '../core/api.js?v=202612252339';
+import { account } from '../core/account.js?v=202612252339';
+import * as cat from '../core/catalog.js?v=202612252339';
+import * as player from '../core/player.js?v=202612252339';
 
 export const STYLES = [
   { id: 'vinyle', name: 'Vinyle' },

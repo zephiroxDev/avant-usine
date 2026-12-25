@@ -1,15 +1,19 @@
-import { h, icon, clock } from '../core/dom.js?v=202612250211';
-import { on } from '../core/bus.js?v=202612250211';
-import * as albums from '../core/albums.js?v=202612250211';
-import { heroCover } from '../ui/album.js?v=202612250211';
-import * as extracts from '../core/extracts.js?v=202612250211';
-import { toast } from '../ui/overlay.js?v=202612250211';
-import { can } from '../core/account.js?v=202612250211';
-import { go } from '../router.js?v=202612250211';
+import { h, icon, clock } from '../core/dom.js?v=202612252339';
+import { on } from '../core/bus.js?v=202612252339';
+import * as albums from '../core/albums.js?v=202612252339';
+import { heroCover } from '../ui/album.js?v=202612252339';
+import * as extracts from '../core/extracts.js?v=202612252339';
+import { toast } from '../ui/overlay.js?v=202612252339';
+import { can } from '../core/account.js?v=202612252339';
+import { go } from '../router.js?v=202612252339';
 
-export default function albumPage(page, { slug }, query) {
-  const a = albums.album(slug);
-  if (!a) { go('/albums', { replace: true }); return; }
+export default async function albumPage(page, { slug }, query) {
+  if (!albums.album(slug)) await albums.loadExtra(); // album ajouté depuis le Studio, ouvert par un lien direct
+  if (!albums.album(slug)) { go('/albums', { replace: true }); return undefined; }
+  return show(page, albums.album(slug), query);
+}
+
+function show(page, a, query) {
   const list = albums.all(), at = list.indexOf(a);
   // Un titre touché = son extrait Deezer, en arrière-plan. Touché de nouveau = arrêt. Puis les titres s'enchaînent tant qu'on reste sur la page.
   let here = true;
@@ -18,9 +22,9 @@ export default function albumPage(page, { slug }, query) {
   const tap = async (i) => { const now = extracts.playing(); if (now?.slug === a.slug && now.i === i) { extracts.stop(); return; } if (!(await extracts.play(a, i, next))) toast('Pas d’extrait pour ce titre. Réessaie ou choisis-en un autre.'); };
   const all = h('button.btn.btn-main', { type: 'button', onclick: () => { if (extracts.playing()?.slug === a.slug) extracts.stop(); else tap(0); } });
   const listen = a.deezer ? h('div.dz', h('div.row-actions', all, h('a.btn.btn-line', { href: 'https://www.deezer.com/album/' + a.deezer, target: '_blank', rel: 'noopener noreferrer', text: 'Ouvrir dans Deezer' })),
-    h('p.note', { text: 'Extraits fournis par Deezer. Touche un titre pour l’écouter.' })) : h('p.locked-note', icon('lock'), h('span', { text: albums.NO_SOUND }));
+    h('p.note', { text: 'Extraits fournis par Deezer. Touche un titre pour l’écouter.' })) : a.soon ? h('p.locked-note', icon('lock'), h('span', { text: a.date ? 'Sortie le ' + albums.dateText(a) + '.' : 'Bientôt.' })) : h('p.locked-note', icon('lock'), h('span', { text: albums.NO_SOUND }));
   const cover = h('div.album-cover', heroCover(a));
-  const total = a.tracks.reduce((s, t) => s + t[1], 0), hours = Math.floor(total / 3600), mins = Math.round((total % 3600) / 60);
+  const total = a.tracks.every((t) => t[1]) ? a.tracks.reduce((s, t) => s + t[1], 0) : 0, hours = Math.floor(total / 3600), mins = Math.round((total % 3600) / 60);
   const row = (t, n, i) => h('div.trk', { dataset: { i } }, h('span.trk-n', { text: String(n).padStart(2, '0') }),
     h(extracts.has(a, i) ? 'button.trk-main' : 'div.trk-main', extracts.has(a, i) ? { type: 'button', 'aria-pressed': 'false', 'aria-label': 'Extrait de ' + t[0], onclick: () => tap(i) } : {}, h('span.trk-title', { text: t[0] }), t[2] ? h('span.trk-sub', { text: albums.guests(a, t) }) : null),
     t[1] ? h('span.trk-time', { text: clock(t[1]) }) : null);
@@ -32,13 +36,13 @@ export default function albumPage(page, { slug }, query) {
       h('div.vol-meta',
         h('a.eyebrow', { href: '#/albums', text: '‹ Albums officiels' }),
         h('h1.title', { text: a.title }),
-        h('p.facts', h('span', { text: albums.artist(a) }), h('span', { text: albums.KIND[a.type] }), a.date ? h('span', { text: albums.dateText(a) }) : null),
-        h('p.facts', h('span', { text: a.tracks.length + ' titres' }), total ? h('span', { text: (hours ? hours + ' h ' : '') + (hours ? String(mins).padStart(2, '0') : mins) + (hours ? '' : ' min') }) : null),
+        h('p.facts', h('span', { text: albums.artist(a) }), h('span', { text: albums.KIND[a.type] }), a.soon ? h('span.badge', { text: 'Bientôt' }) : a.date ? h('span', { text: albums.dateText(a) }) : null),
+        !a.tracks.length ? null : h('p.facts', h('span', { text: albums.countText(a) }), total ? h('span', { text: (hours ? hours + ' h ' : '') + (hours ? String(mins).padStart(2, '0') : mins) + (hours ? '' : ' min') }) : null),
         listen,
-        can('creator') ? h('div.row-actions', h('a.btn.btn-line.btn-sm', { href: '#/compte/studio?outil=pochettes&album=' + a.slug, text: 'Modifier pochette et CD' })) : null)),
+        can('creator') ? h('div.row-actions', h('a.btn.btn-line.btn-sm', { href: a.prep ? '#/compte/studio?outil=preparation&officiel=' + a.slug : '#/compte/studio?outil=pochettes&album=' + a.slug, text: a.prep ? 'Modifier cet album' : 'Modifier pochette et CD' })) : null)),
     body,
     h('footer.wrap.album-foot', h('div.row-actions', near(list[at + 1], '‹ '), at > 0 ? h('a.btn.btn-line.btn-sm', { href: '#/album/' + list[at - 1].slug }, h('span', { text: list[at - 1].title + ' ›' })) : null),
-      h('p.note', { text: a.type === 'old' ? 'Titres et ordre : relevés sur le site Ovnizik.' : 'Titres, durées et dates : Deezer et MusicBrainz.' })));
+      h('p.note', { text: a.prep ? '' : a.type === 'old' ? 'Titres et ordre : relevés sur le site Ovnizik.' : 'Titres, durées et dates : Deezer et MusicBrainz.' })));
   const spot = query?.get('titre');
   if (spot) { const r = body.querySelector('[data-i="' + (Number(spot) || 0) + '"]'); if (r) { r.classList.add('spot'); requestAnimationFrame(() => r.scrollIntoView({ block: 'center' })); setTimeout(() => r.classList.remove('spot'), 3400); } }
   const art = () => { const c = albums.customOf(a); return c.still + '|' + c.motion; };

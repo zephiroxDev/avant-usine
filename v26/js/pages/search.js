@@ -1,11 +1,11 @@
-import { h, icon, clock } from '../core/dom.js?v=202612250211';
-import { on } from '../core/bus.js?v=202612250211';
-import * as cat from '../core/catalog.js?v=202612250211';
-import { trackRow, markCurrent, addToPlaylist, favButton } from '../ui/track.js?v=202612250211';
-import { setQuery } from '../router.js?v=202612250211';
-import * as lib from '../core/library.js?v=202612250211';
-import * as albums from '../core/albums.js?v=202612250211';
-import { still } from '../ui/album.js?v=202612250211';
+import { h, icon, clock } from '../core/dom.js?v=202612252339';
+import { on } from '../core/bus.js?v=202612252339';
+import * as cat from '../core/catalog.js?v=202612252339';
+import { trackRow, markCurrent, addToPlaylist, favButton } from '../ui/track.js?v=202612252339';
+import { setQuery } from '../router.js?v=202612252339';
+import * as lib from '../core/library.js?v=202612252339';
+import * as albums from '../core/albums.js?v=202612252339';
+import { still } from '../ui/album.js?v=202612252339';
 
 export default function search(page, _params, query) {
   // ?playlist=<id> : mode « ajouter à cette playlist » (ajout direct, sans redemander).
@@ -33,6 +33,8 @@ export default function search(page, _params, query) {
   if (!input.value) setTimeout(() => input.focus({ preventScroll: true }), 50);
   return on('player', () => markCurrent(results));
 
+  albums.loadExtra().then(() => { if (input.value.trim() && page.isConnected) run(); });
+
   function run() {
     const q = input.value.trim();
     clear.hidden = !q;
@@ -55,5 +57,5 @@ export default function search(page, _params, query) {
 }
 
 const discRow = ({ a, i, t }) => h('a.trk.trk-album', { href: '#/album/' + a.slug + (i < 0 ? '' : '?titre=' + i) }, Object.assign(still(a), { className: 'trk-cover' }),
-  h('span.trk-main', h('span.trk-title', { text: t ? t[0] : a.title }), h('span.trk-sub', { text: t ? a.title + ' · ' + albums.year(a) + (t[2] ? ' · ' + albums.guests(a, t) : '') : albums.KIND[a.type] + ' · ' + albums.year(a) + ' · ' + albums.count(a) + ' titres' })),
+  h('span.trk-main', h('span.trk-title', { text: t ? t[0] : a.title }), h('span.trk-sub', { text: t ? a.title + ' · ' + albums.year(a) + (t[2] ? ' · ' + albums.guests(a, t) : '') : [albums.KIND[a.type], albums.year(a), albums.countText(a)].filter(Boolean).join(' · ') })),
   h('span.trk-time', { text: t ? clock(t[1]) : '' }));
