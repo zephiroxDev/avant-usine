@@ -1,4 +1,5 @@
 // Studio : pochettes et découpage en CD des albums officiels. Les fichiers partent tels quels, sans aucune compression.
+// Liens d’extraits collés par titre (Archive.org) : enregistrés sur cet appareil, lus en priorité avant Deezer.
 import { h } from '../../core/dom.js?v=202612252339';
 import { act, upload, removeFile } from '../../core/api.js?v=202612252339';
 import * as albums from '../../core/albums.js?v=202612252339';
@@ -10,6 +11,10 @@ export const BUCKET = 'au-album-covers', MAX = 50 * 1024 * 1024;
 export const TYPES = { still: { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/avif': 'avif', 'image/gif': 'gif' }, motion: { 'video/mp4': 'mp4', 'video/webm': 'webm', 'image/gif': 'gif', 'image/webp': 'webp', 'image/avif': 'avif' } };
 export const mb = (n) => (n / 1048576).toLocaleString('fr-FR', { maximumFractionDigits: 1 }) + ' Mo';
 
+const SOURCES_KEY = 'au26-audio-sources';
+function loadSources() { try { return JSON.parse(localStorage.getItem(SOURCES_KEY) || '{}') || {}; } catch { return {}; } }
+function saveSources(map) { localStorage.setItem(SOURCES_KEY, JSON.stringify(map)); }
+
 export async function pochettes(box) {
   const ready = await albums.loadCovers(true);
   if (!ready) { box.replaceChildren(h('p.empty', { text: 'Le serveur n’a pas encore reçu cette nouveauté, ou ne répond pas. Réessaie plus tard.' })); return; }
@@ -17,10 +22,12 @@ export async function pochettes(box) {
   if (albums.album(wanted) && !albums.album(wanted).prep) one(albums.album(wanted)); else grid();
 
   function grid() {
-    box.replaceChildren(h('p.note', { text: 'Choisis un album. Tu peux changer sa pochette et répartir ses titres en CD 1, CD 2…' }),
+    box.replaceChildren(h('p.note', { text: 'Choisis un album. Tu peux changer sa pochette, coller les liens d’extraits et répartir ses titres en CD 1, CD 2…' }),
       h('div.grid-vol', albums.all().filter((a) => !a.prep).map((a) => {
         const c = albums.customOf(a);
-        return h('button.vol', { type: 'button', onclick: () => { one(a); window.scrollTo(0, 0); } }, still(a), h('div', h('h3', { text: a.title }), h('p', { text: c.motion ? 'Ta version animée' : c.still ? 'Ta pochette' : 'Originale' })));
+        const map = loadSources();
+        const n = Object.keys(map).filter((k) => k.startsWith(a.slug + ':') && map[k]).length;
+        return h('button.vol', { type: 'button', onclick: () => { one(a); window.scrollTo(0, 0); } }, still(a), h('div', h('h3', { text: a.title }), h('p', { text: (c.motion ? 'Ta version animée' : c.still ? 'Ta pochette' : 'Originale') + (n ? ' · ' + n + ' extrait' + (n > 1 ? 's' : '') : '') })));
       })));
   }
 
@@ -37,7 +44,69 @@ export async function pochettes(box) {
         if (!(await confirm('Remettre la pochette originale ?', 'Ta pochette et sa version animée seront retirées de « ' + a.title + ' ».', { ok: 'Remettre l’originale', danger: true }))) return;
         try { await save(a, { still: '', motion: '' }); } catch (e) { toast(e.message); }
       } }) : '',
+      extractLinks(a),
       discs(a));
+  }
+
+  /** Liens d’extraits (Archive.org ou autre) collés titre par titre. */
+  function extractLinks(a) {
+    const tile = h('div.tile', { style: { gap: '12px' } });
+    const rows = albums.rowsOf(a);
+    const map = loadSources();
+    const inputs = [];
+    const status = h('p.note', { role: 'status' });
+    const paintStatus = () => {
+      const n = rows.filter((_, i) => map[a.slug + ':' + i]).length;
+      status.textContent = n ? n + ' lien(s) enregistré(s) pour cet album (sur cet appareil).' : 'Aucun lien pour cet album.';
+    };
+    paintStatus();
+
+    const list = h('div', { style: { display: 'grid', gap: '10px' } }, ...rows.map((t, i) => {
+      const key = a.slug + ':' + i;
+      const input = h('input.input', {
+        type: 'url',
+        spellcheck: 'false',
+        placeholder: 'https://archive.org/download/…/extrait.mp3',
+        value: map[key] || '',
+        'aria-label': 'Lien extrait de ' + t[0]
+      });
+      inputs.push({ key, input });
+      return h('div', { style: { display: 'grid', gap: '6px' } },
+        h('span', { style: { fontWeight: '600' }, text: String(i + 1).padStart(2, '0') + ' · ' + t[0] }),
+        input);
+    }));
+
+    tile.append(
+      h('h3', { text: 'Liens d’extraits' }),
+      h('p', { text: 'Colle le lien direct de chaque extrait (Archive.org ou autre). Ils sont utilisés en priorité à la place des extraits Deezer quand on touche un titre sur la page de l’album.' }),
+      list,
+      status,
+      h('div.row-actions',
+        h('button.btn.btn-main.btn-sm', { type: 'button', text: 'Enregistrer les liens', onclick: () => {
+          const next = loadSources();
+          for (const { key, input } of inputs) {
+            const v = input.value.trim();
+            if (v) next[key] = v; else delete next[key];
+          }
+          saveSources(next);
+          Object.assign(map, next);
+          for (const k of Object.keys(map)) if (!(k in next) && k.startsWith(a.slug + ':')) delete map[k];
+          for (const { key } of inputs) {
+            if (next[key]) map[key] = next[key]; else delete map[key];
+          }
+          paintStatus();
+          toast('Liens d’extraits enregistrés.');
+        } }),
+        h('button.btn.btn-line.btn-sm', { type: 'button', text: 'Effacer cet album', onclick: async () => {
+          if (!(await confirm('Effacer les liens', 'Supprimer tous les liens d’extraits de « ' + a.title + ' » ?', { ok: 'Effacer' }))) return;
+          const next = loadSources();
+          for (const { key, input } of inputs) { delete next[key]; input.value = ''; }
+          saveSources(next);
+          for (const { key } of inputs) delete map[key];
+          paintStatus();
+          toast('Liens effacés pour cet album.');
+        } })));
+    return tile;
   }
 
   function part(a, kind, title, text) {
