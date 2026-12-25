@@ -85,6 +85,9 @@ async function profil(body) {
     h('div.row-actions', save)));
 }
 
+/** Image choisie → image compressée sous la taille maximale. 27.0 : les iPhone ne savent pas fabriquer de WebP
+ *  (l'image revenait en PNG, d'où « trop lourde » pour n'importe quelle photo) : on passe alors en JPEG,
+ *  et si ça ne suffit pas on réduit les dimensions au lieu de refuser. */
 async function pick(file, max, limit) {
   if (!file) return '';
   try {
@@ -96,11 +99,11 @@ async function pick(file, max, limit) {
       g.fillStyle = '#14110f';
       for (const type of ['image/webp', 'image/jpeg']) {
         g.clearRect(0, 0, c.width, c.height);
-        if (type === 'image/jpeg') g.fillRect(0, 0, c.width, c.height);
+        if (type === 'image/jpeg') g.fillRect(0, 0, c.width, c.height); // pas de transparence en JPEG
         g.drawImage(bmp, 0, 0, c.width, c.height);
         for (const q of [0.86, 0.75, 0.62, 0.5]) {
           const d = c.toDataURL(type, q);
-          if (!d.startsWith('data:' + type)) break;
+          if (!d.startsWith('data:' + type)) break; // format non géré par ce navigateur
           if (d.length <= limit) return d;
         }
       }
@@ -109,6 +112,7 @@ async function pick(file, max, limit) {
   } catch { toast('Cette image ne peut pas être lue.'); }
   return '';
 }
+/** createImageBitmap refuse certaines photos (HEIC, orientation…) : la balise image prend le relais. */
 async function openImage(file) {
   try { return await createImageBitmap(file); }
   catch {
@@ -118,6 +122,7 @@ async function openImage(file) {
   }
 }
 
+/* ---------- Réglages ---------- */
 function reglages(body) {
   const sleepNote = h('p.note', { role: 'status' });
   const sleepChips = [[15, '15 min'], [30, '30 min'], [60, '1 h'], ['track', 'Fin du morceau'], [0, 'Désactiver']].map(([v, t]) => { const b = h('button.chip', { type: 'button', text: t, 'aria-pressed': 'false', onclick: () => { prefs.setSleep(v); toast(v ? 'Minuteur activé.' : 'Minuteur désactivé.'); } }); b._v = v; return b; });
@@ -138,6 +143,7 @@ function reglages(body) {
       h('div.field', h('span', { text: 'Animations' }), seg([['on', 'Activées'], ['off', 'Réduites']], prefs.get('motion'), (v) => prefs.set('motion', v), 'Animations')),
       h('div.field', h('span', { text: 'Effet verre' }), seg([['auto', 'Automatique'], ['on', 'Activé'], ['off', 'Désactivé']], prefs.get('glass'), (v) => prefs.set('glass', v), 'Effet verre'), h('p.note', { text: 'Automatique : activé sur iPhone, iPad et Mac.' }))),
     group('Notifications', notif),
+    // Appli Android (26.1, tout le site) : android.js range ici son bouton « Forcer une mise à jour ».
     document.documentElement.dataset.auApp === 'android' ? group('Application', h('p.note', { text: 'L’application vérifie toute seule les nouvelles versions.' }), updateHostBox()) : '');
   paintNotifications(notif);
   return off;
@@ -150,7 +156,7 @@ async function paintNotifications(box) {
   let s = {};
   try { s = (await act('au_release22', 'settings'))?.settings || {}; } catch (e) { box.replaceChildren(h('p.note', { text: e.message })); return; }
   const state = { email: !!s.email, push: !!s.push, frequency: s.frequency || 'weekly', topics: new Set(Array.isArray(s.topics) ? s.topics : ['patches']), quietStart: Number.isInteger(s.quietStart) ? s.quietStart : 23, quietEnd: Number.isInteger(s.quietEnd) ? s.quietEnd : 9 };
-  const hours = (v, onChange, label) => h('select.input', { 'aria-label': label, style: { width: 'auto', minHeight: '44px' }, onchange: (e) => onChange(Number(e.target.value)) }, Array.from({ length: 24 }, (_, i) => h('option', { value: String(i), selected: i === v, text: i + ' h' })));
+  const hours = (v, onChange, label) => h('select.input', { 'aria-label': label, style: { width: 'auto', minHeight: '44px' }, onchange: (e) => onChange(Number(e.target.value)) }, Array.from({ length: 24 }, (_, i) => h('option', { value: String(i), selected: i === v, text: i + ' h' })));
   const saveBtn = h('button.btn.btn-main', { type: 'button', text: 'Enregistrer mes choix', onclick: async () => {
     saveBtn.disabled = true;
     try {
@@ -170,12 +176,13 @@ async function paintNotifications(box) {
     h('div.row-actions', saveBtn));
 }
 
+/* ---------- Sauvegarde ---------- */
 function sauvegarde(body) {
   const status = h('p.note', { role: 'status' });
   body.append(
     group('Exporter',
       h('p', { text: 'Télécharge un fichier avec tes favoris et tes playlists. Garde-le précieusement : il permet de tout retrouver sur un autre appareil, même sans compte.' }),
-      h('div.row-actions', h('button.btn.btn-main', { type: 'button', onclick: exportBackup }, icon('download'), h('span', { text: 'Télécharger ma sauvegarde' }))),
+      h('div.row-actions', h('button.btn.btn-main', { type: 'button', onclick: exportBackup }, icon('download'), h('span', { text: 'Télécharger ma sauvegarde' })))),
     group('Restaurer',
       h('p', { text: 'Choisis un fichier de sauvegarde Avant l’usine. Tu pourras ajouter son contenu à ta bibliothèque actuelle ou la remplacer.' }),
       h('label.btn.btn-line', { style: { cursor: 'pointer', justifySelf: 'start' } }, 'Choisir un fichier', h('input.sr', { type: 'file', accept: '.json,application/json', onchange: (e) => importBackup(e.target.files[0]) })),
@@ -218,6 +225,7 @@ function sauvegarde(body) {
   }
 }
 
+/* ---------- Données et suppression ---------- */
 function confidentialite(body) {
   const reason = h('select.input', h('option', { value: 'unused', text: 'Je n’utilise plus le site' }), h('option', { value: 'privacy', text: 'Pour protéger mes données' }), h('option', { value: 'community', text: 'À cause de la communauté' }), h('option', { value: 'technical', text: 'Problème technique' }), h('option', { value: 'other', text: 'Autre raison' }));
   const details = h('textarea.input', { maxlength: '2000', placeholder: 'Facultatif : dis-nous ce qui t’a manqué.' });
