@@ -1,5 +1,5 @@
-import { h, icon } from '../../core/dom.js?v=202612252339';
-import { listPosts, postCard, composer, deletePost } from './posts.js?v=202612252339';
+import { h, icon } from '../../core/dom.js?v=202612260050';
+import { listPosts, postCard, composer, deletePost } from './posts.js?v=202612260050';
 
 export default function archives(body) {
   const list = h('div', { style: { display: 'grid', gap: '14px' } });

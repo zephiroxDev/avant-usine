@@ -836,3 +836,6 @@ h1.eyebrow{font-family:var(--body);font-size:clamp(15px,1.6vw,18px);line-height:
 @media (max-width:350px){.tabs a{font-size:8.5px;letter-spacing:-.035em}}
 .dz{display:grid;gap:10px;justify-items:start;width:100%;min-width:0}
 .dz .note{margin:0}
+.dz-player{width:100%;display:grid;gap:8px}
+.dz-player[hidden]{display:none}
+.dz-player iframe{width:100%;height:420px;border:0;border-radius:12px;background:var(--panel,#1c1916)}

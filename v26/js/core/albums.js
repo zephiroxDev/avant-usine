@@ -1,8 +1,8 @@
 // « Ajout spécial » : albums officiels. Aucun son n'est hébergé ni relié ici : seuls les extraits officiels Deezer se lancent (core/extracts.js).
-import { ALBUMS } from '../data/albums.js?v=202612252339';
-import { rpc } from './api.js?v=202612252339';
-import { emit } from './bus.js?v=202612252339';
-import { fold } from './catalog.js?v=202612252339';
+import { ALBUMS } from '../data/albums.js?v=202612260050';
+import { rpc } from './api.js?v=202612260050';
+import { emit } from './bus.js?v=202612260050';
+import { fold } from './catalog.js?v=202612260050';
 
 let list = ALBUMS;
 export const all = () => list;

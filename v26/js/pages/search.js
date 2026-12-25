@@ -1,11 +1,11 @@
-import { h, icon, clock } from '../core/dom.js?v=202612252339';
-import { on } from '../core/bus.js?v=202612252339';
-import * as cat from '../core/catalog.js?v=202612252339';
-import { trackRow, markCurrent, addToPlaylist, favButton } from '../ui/track.js?v=202612252339';
-import { setQuery } from '../router.js?v=202612252339';
-import * as lib from '../core/library.js?v=202612252339';
-import * as albums from '../core/albums.js?v=202612252339';
-import { still } from '../ui/album.js?v=202612252339';
+import { h, icon, clock } from '../core/dom.js?v=202612260050';
+import { on } from '../core/bus.js?v=202612260050';
+import * as cat from '../core/catalog.js?v=202612260050';
+import { trackRow, markCurrent, addToPlaylist, favButton } from '../ui/track.js?v=202612260050';
+import { setQuery } from '../router.js?v=202612260050';
+import * as lib from '../core/library.js?v=202612260050';
+import * as albums from '../core/albums.js?v=202612260050';
+import { still } from '../ui/album.js?v=202612260050';
 
 export default function search(page, _params, query) {
   // ?playlist=<id> : mode « ajouter à cette playlist » (ajout direct, sans redemander).

@@ -1,14 +1,14 @@
 // Mes musiques importées : import, écoute, paroles (surlignage estimé ou synchronisé dans l'Atelier),
 // pochettes classiques ou animées, Blind Test. Tout reste sur l'appareil.
-import { h, icon, clock } from '../core/dom.js?v=202612252339';
-import { on } from '../core/bus.js?v=202612252339';
-import * as local from '../core/local.js?v=202612252339';
-import * as player from '../core/player.js?v=202612252339';
-import { autoRepeat } from '../core/paste.js?v=202612252339';
-import { forgetLyrics } from '../core/lyrics.js?v=202612252339';
-import { app, inApp, localOnly, standalone, isIOS, isPhone } from '../core/platform.js?v=202612252339';
-import { sheet, toast, confirm } from '../ui/overlay.js?v=202612252339';
-import { markCurrent, spotlight } from '../ui/track.js?v=202612252339';
+import { h, icon, clock } from '../core/dom.js?v=202612260050';
+import { on } from '../core/bus.js?v=202612260050';
+import * as local from '../core/local.js?v=202612260050';
+import * as player from '../core/player.js?v=202612260050';
+import { autoRepeat } from '../core/paste.js?v=202612260050';
+import { forgetLyrics } from '../core/lyrics.js?v=202612260050';
+import { app, inApp, localOnly, standalone, isIOS, isPhone } from '../core/platform.js?v=202612260050';
+import { sheet, toast, confirm } from '../ui/overlay.js?v=202612260050';
+import { markCurrent, spotlight } from '../ui/track.js?v=202612260050';
 
 const pick = (accept, multiple = false) => new Promise((resolve) => {
   const input = h('input', { type: 'file', accept, multiple, style: { display: 'none' } });
@@ -120,8 +120,8 @@ export default function imported(body, query) {
         act('Écouter', 'play', () => player.playList(t.volume.tracks.map((x) => x.key), t.key)),
         act('Modifier les infos', 'edit', () => editInfo(t)),
         act('Paroles', 'lyrics', () => editLyrics(t)),
-        act('Synchroniser dans l’Atelier', 'lyrics', () => import('./community/studio.js?v=202612252339').then((m) => m.openStudio(t.key))),
-        act('Qui chante quoi ?', 'lyrics', () => import('./studio/couplets.js?v=202612252339').then((m) => m.openCouplets(t.key))),
+        act('Synchroniser dans l’Atelier', 'lyrics', () => import('./community/studio.js?v=202612260050').then((m) => m.openStudio(t.key))),
+        act('Qui chante quoi ?', 'lyrics', () => import('./studio/couplets.js?v=202612260050').then((m) => m.openCouplets(t.key))),
         act('Importer un fichier LRC', 'lyrics', () => importLrc(t)),
         act('Pochette (classique ou animée)', 'cover', () => coverSheet({ t })),
         local.albumOf(t.id) ? act('Séparer de l’album', 'close', () => detach(t)) : act('Ranger dans un album', 'disc', () => chooseAlbum(t)),
@@ -136,7 +136,7 @@ export default function imported(body, query) {
     if (file.size > 2e6) { toast('Ce fichier est trop gros pour être un fichier LRC.'); return; }
     let data;
     try {
-      const { fromLrc } = await import('../core/lrc.js?v=202612252339');
+      const { fromLrc } = await import('../core/lrc.js?v=202612260050');
       data = fromLrc(await file.text(), local.record(t.id)?.duration || t.duration || 0);
     } catch (e) { toast(e.message); return; }
     const r = local.record(t.id);

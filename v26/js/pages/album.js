@@ -1,11 +1,12 @@
-import { h, icon, clock } from '../core/dom.js?v=202612252339';
-import { on } from '../core/bus.js?v=202612252339';
-import * as albums from '../core/albums.js?v=202612252339';
-import { heroCover } from '../ui/album.js?v=202612252339';
-import * as extracts from '../core/extracts.js?v=202612252339';
-import { toast } from '../ui/overlay.js?v=202612252339';
-import { can } from '../core/account.js?v=202612252339';
-import { go } from '../router.js?v=202612252339';
+import { h, icon, clock } from '../core/dom.js?v=202612260050';
+import { on } from '../core/bus.js?v=202612260050';
+import * as albums from '../core/albums.js?v=202612260050';
+import { heroCover } from '../ui/album.js?v=202612260050';
+import { officialPlayer } from '../ui/official-player.js?v=202612260050';
+import * as extracts from '../core/extracts.js?v=202612260050';
+import { toast } from '../ui/overlay.js?v=202612260050';
+import { can } from '../core/account.js?v=202612260050';
+import { go } from '../router.js?v=202612260050';
 
 export default async function albumPage(page, { slug }, query) {
   if (!albums.album(slug)) await albums.loadExtra(); // album ajouté depuis le Studio, ouvert par un lien direct
@@ -22,8 +23,9 @@ function show(page, a, query) {
   const tap = async (i) => { const now = extracts.playing(); if (now?.slug === a.slug && now.i === i) { extracts.stop(); return; } if (!(await extracts.play(a, i, next))) toast('Pas d’extrait pour ce titre. Réessaie ou choisis-en un autre.'); };
   const canListen = a.deezer || extracts.albumHasCustom(a);
   const all = h('button.btn.btn-main', { type: 'button', onclick: () => { if (extracts.playing()?.slug === a.slug) extracts.stop(); else { const first = [...Array(count).keys()].find((i) => extracts.has(a, i)); if (first == null) toast('Pas d’extrait pour cet album.'); else tap(first); } } });
-  const listen = canListen ? h('div.dz', h('div.row-actions', all, a.deezer ? h('a.btn.btn-line', { href: 'https://www.deezer.com/album/' + a.deezer, target: '_blank', rel: 'noopener noreferrer', text: 'Ouvrir dans Deezer' }) : null),
-    h('p.note', { text: extracts.albumHasCustom(a) && a.deezer ? 'Extraits : liens collés en priorité, sinon Deezer. Touche un titre pour l’écouter.' : extracts.albumHasCustom(a) ? 'Extraits via les liens collés (Sources audio). Touche un titre pour l’écouter.' : 'Extraits fournis par Deezer. Touche un titre pour l’écouter.' })) : a.soon ? h('p.locked-note', icon('lock'), h('span', { text: a.date ? 'Sortie le ' + albums.dateText(a) + '.' : 'Bientôt.' })) : h('p.locked-note', icon('lock'), h('span', { text: albums.NO_SOUND }));
+  const full = a.deezer ? officialPlayer(a) : null;
+  const listen = canListen ? h('div.dz', h('div.row-actions', all, a.deezer ? h('a.btn.btn-line', { href: 'https://www.deezer.com/album/' + a.deezer, target: '_blank', rel: 'noopener noreferrer', text: 'Ouvrir dans Deezer' }) : null, full?.buttons),
+    h('p.note', { text: extracts.albumHasCustom(a) && a.deezer ? 'Extraits : liens collés en priorité, sinon Deezer. Touche un titre pour l’écouter.' : extracts.albumHasCustom(a) ? 'Extraits via les liens collés (Sources audio). Touche un titre pour l’écouter.' : 'Extraits fournis par Deezer. Touche un titre pour l’écouter.' }), full?.frame) : a.soon ? h('p.locked-note', icon('lock'), h('span', { text: a.date ? 'Sortie le ' + albums.dateText(a) + '.' : 'Bientôt.' })) : h('p.locked-note', icon('lock'), h('span', { text: albums.NO_SOUND }));
   const cover = h('div.album-cover', heroCover(a));
   const total = a.tracks.every((t) => t[1]) ? a.tracks.reduce((s, t) => s + t[1], 0) : 0, hours = Math.floor(total / 3600), mins = Math.round((total % 3600) / 60);
   const row = (t, n, i) => h('div.trk', { dataset: { i } }, h('span.trk-n', { text: String(n).padStart(2, '0') }),
@@ -56,7 +58,7 @@ function show(page, a, query) {
   extracts.warm(a);
   mark();
   const quiet = on('extract', mark);
-  return () => { here = false; off(); quiet(); };
+  return () => { here = false; off(); quiet(); full?.off(); };
 
   function mark() {
     const now = extracts.playing(), i = now?.slug === a.slug ? now.i : -1;

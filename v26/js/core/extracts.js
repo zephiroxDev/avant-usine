@@ -1,8 +1,8 @@
 // Extraits officiels Deezer (30 s environ), joués en arrière-plan : aucun panneau, aucun son hébergé ici.
 // Liens collés localement (page Compte → Sources audio) : utilisés en priorité pour un titre donné.
 // L'API Deezer ne répond aux sites qu'en JSONP (un script). Il tourne dans un cadre isolé (sandbox) : il ne voit ni la page ni le compte.
-import { emit } from './bus.js?v=202612252339';
-import * as player from './player.js?v=202612252339';
+import { emit } from './bus.js?v=202612260050';
+import * as player from './player.js?v=202612260050';
 
 const audio = new Audio();
 audio.preload = 'auto';
