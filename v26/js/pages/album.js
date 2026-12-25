@@ -15,14 +15,15 @@ export default async function albumPage(page, { slug }, query) {
 
 function show(page, a, query) {
   const list = albums.all(), at = list.indexOf(a);
-  // Un titre touché = son extrait Deezer, en arrière-plan. Touché de nouveau = arrêt. Puis les titres s'enchaînent tant qu'on reste sur la page.
+  // Un titre touché = son extrait (lien collé ou Deezer), en arrière-plan. Touché de nouveau = arrêt. Puis les titres s'enchaînent tant qu'on reste sur la page.
   let here = true;
   const count = albums.rowsOf(a).length;
   const next = (i) => { if (!here) return -1; for (let n = i + 1; n < count; n++) if (extracts.has(a, n)) return n; return -1; };
   const tap = async (i) => { const now = extracts.playing(); if (now?.slug === a.slug && now.i === i) { extracts.stop(); return; } if (!(await extracts.play(a, i, next))) toast('Pas d’extrait pour ce titre. Réessaie ou choisis-en un autre.'); };
-  const all = h('button.btn.btn-main', { type: 'button', onclick: () => { if (extracts.playing()?.slug === a.slug) extracts.stop(); else tap(0); } });
-  const listen = a.deezer ? h('div.dz', h('div.row-actions', all, h('a.btn.btn-line', { href: 'https://www.deezer.com/album/' + a.deezer, target: '_blank', rel: 'noopener noreferrer', text: 'Ouvrir dans Deezer' })),
-    h('p.note', { text: 'Extraits fournis par Deezer. Touche un titre pour l’écouter.' })) : a.soon ? h('p.locked-note', icon('lock'), h('span', { text: a.date ? 'Sortie le ' + albums.dateText(a) + '.' : 'Bientôt.' })) : h('p.locked-note', icon('lock'), h('span', { text: albums.NO_SOUND }));
+  const canListen = a.deezer || extracts.albumHasCustom(a);
+  const all = h('button.btn.btn-main', { type: 'button', onclick: () => { if (extracts.playing()?.slug === a.slug) extracts.stop(); else { const first = [...Array(count).keys()].find((i) => extracts.has(a, i)); if (first == null) toast('Pas d’extrait pour cet album.'); else tap(first); } } });
+  const listen = canListen ? h('div.dz', h('div.row-actions', all, a.deezer ? h('a.btn.btn-line', { href: 'https://www.deezer.com/album/' + a.deezer, target: '_blank', rel: 'noopener noreferrer', text: 'Ouvrir dans Deezer' }) : null),
+    h('p.note', { text: extracts.albumHasCustom(a) && a.deezer ? 'Extraits : liens collés en priorité, sinon Deezer. Touche un titre pour l’écouter.' : extracts.albumHasCustom(a) ? 'Extraits via les liens collés (Sources audio). Touche un titre pour l’écouter.' : 'Extraits fournis par Deezer. Touche un titre pour l’écouter.' })) : a.soon ? h('p.locked-note', icon('lock'), h('span', { text: a.date ? 'Sortie le ' + albums.dateText(a) + '.' : 'Bientôt.' })) : h('p.locked-note', icon('lock'), h('span', { text: albums.NO_SOUND }));
   const cover = h('div.album-cover', heroCover(a));
   const total = a.tracks.every((t) => t[1]) ? a.tracks.reduce((s, t) => s + t[1], 0) : 0, hours = Math.floor(total / 3600), mins = Math.round((total % 3600) / 60);
   const row = (t, n, i) => h('div.trk', { dataset: { i } }, h('span.trk-n', { text: String(n).padStart(2, '0') }),
