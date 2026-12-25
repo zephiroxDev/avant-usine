@@ -1,8 +1,8 @@
-// « Ajout spécial » : albums officiels. Aucun son n'est hébergé ni relié ici : seuls les extraits officiels Deezer se lancent (core/extracts.js).
-import { ALBUMS } from '../data/albums.js?v=202612252339';
-import { rpc } from './api.js?v=202612252339';
-import { emit } from './bus.js?v=202612252339';
-import { fold } from './catalog.js?v=202612252339';
+// « Ajout spécial » : albums officiels. Aucun son n'est hébergé ni relié ici : seuls des extraits se lancent (core/extracts.js) : Deezer, ou un extrait de 30 s au plus choisi par le créateur.
+import { ALBUMS } from '../data/albums.js?v=202612260018';
+import { rpc } from './api.js?v=202612260018';
+import { emit } from './bus.js?v=202612260018';
+import { fold } from './catalog.js?v=202612260018';
 
 let list = ALBUMS;
 export const all = () => list;
@@ -20,7 +20,7 @@ export const dateText = (a) => { if (!a.date) return ''; const [y, m, d] = a.dat
 /* Pochettes choisies par le créateur, servies telles quelles. Tant qu'il n'y en a pas : pochette d'origine. */
 let custom = {}, asked = null, index = null;
 export function loadCovers(fresh = false) {
-  loadExtra();
+  loadExtra(); loadClips();
   if (fresh || !asked) asked = rpc('au_album_covers_28', { p_action: 'list' }).then((r) => { custom = r || {}; emit('album-covers'); return true; }).catch(() => { asked = null; return false; });
   return asked;
 }
@@ -40,6 +40,17 @@ export function loadExtra(fresh = false) {
     if (more.length || had) emit('album-covers');
   }).catch((e) => { if (e?.cause?.code !== 'PGRST202') extra = null; }));
 }
+
+/* Extraits courts choisis par le créateur (Studio › Albums officiels). Sans la partie serveur : aucun, Deezer seul. */
+export const CLIP_MAX = 31; // 30 s, avec 1 s de marge d'encodage
+let clips = {}, clipsAsked = null, clipsOk = false;
+export function loadClips(fresh = false) {
+  if (clipsAsked && !fresh) return clipsAsked;
+  return (clipsAsked = rpc('au_album_extracts_30', { p_action: 'list' }).then((r) => { clips = r || {}; clipsOk = true; emit('album-covers'); }).catch((e) => { if (e?.cause?.code !== 'PGRST202') clipsAsked = null; }));
+}
+export const clipsReady = () => clipsOk;
+/** Adresse de l'extrait choisi pour le titre n° i ('' sinon). Le titre doit être resté le même. */
+export const clipOf = (a, i) => { const c = clips[a.slug]?.[i]; return c && c.title === rowsOf(a)[i]?.[0] ? c.url : ''; };
 export const customOf = (a) => a.own || custom[a.slug] || { still: '', motion: '' };
 /** Rangs (à partir de 0) où commence un nouveau CD : choix du créateur, sinon découpage d'origine. */
 export const originalBreaks = (a) => (a.discs || []).slice(0, -1).reduce((l, n) => [...l, (l[l.length - 1] || 0) + n], []);

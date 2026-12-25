@@ -1,11 +1,11 @@
 // Studio : albums officiels préparés à l'avance (dans « Volumes en préparation »). Privé jusqu'à l'annonce ou la sortie.
 // Pas de lien audio ici : l'écoute reste celle des extraits Deezer.
-import { h, clock } from '../../core/dom.js?v=202612252339';
-import { act, upload, removeFile } from '../../core/api.js?v=202612252339';
-import * as albums from '../../core/albums.js?v=202612252339';
-import { progressButton } from '../../ui/motion.js?v=202612252339';
-import { sheet, toast, confirm } from '../../ui/overlay.js?v=202612252339';
-import { BUCKET, MAX, TYPES, mb, loads } from './covers.js?v=202612252339';
+import { h, clock } from '../../core/dom.js?v=202612260018';
+import { act, upload, removeFile } from '../../core/api.js?v=202612260018';
+import * as albums from '../../core/albums.js?v=202612260018';
+import { progressButton } from '../../ui/motion.js?v=202612260018';
+import { sheet, toast, confirm } from '../../ui/overlay.js?v=202612260018';
+import { BUCKET, MAX, TYPES, mb, loads } from './covers.js?v=202612260018';
 
 const pad = (n) => String(n).padStart(2, '0');
 const local = (iso) => { if (!iso) return ''; const d = new Date(iso); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes()); };

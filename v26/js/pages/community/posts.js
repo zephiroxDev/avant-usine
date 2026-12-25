@@ -1,11 +1,11 @@
 // Publications anonymes de la communauté : histoires (story), recherches d'archives (wanted) et réponses (contribution).
-import { rich } from '../../ui/links.js?v=202612252339';
-import { h } from '../../core/dom.js?v=202612252339';
-import { rpc } from '../../core/api.js?v=202612252339';
-import { visitorToken } from '../../core/visitor.js?v=202612252339';
-import { account } from '../../core/account.js?v=202612252339';
-import * as cat from '../../core/catalog.js?v=202612252339';
-import { sheet, toast, confirm } from '../../ui/overlay.js?v=202612252339';
+import { rich } from '../../ui/links.js?v=202612260018';
+import { h } from '../../core/dom.js?v=202612260018';
+import { rpc } from '../../core/api.js?v=202612260018';
+import { visitorToken } from '../../core/visitor.js?v=202612260018';
+import { account } from '../../core/account.js?v=202612260018';
+import * as cat from '../../core/catalog.js?v=202612260018';
+import { sheet, toast, confirm } from '../../ui/overlay.js?v=202612260018';
 
 const dateFr = (iso) => { try { return new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }); } catch { return ''; } };
 

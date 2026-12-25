@@ -1,7 +1,8 @@
-// Extraits officiels Deezer (30 s environ), joués en arrière-plan : aucun panneau, aucun son hébergé ici.
+// Extraits joués en arrière-plan, sans panneau : celui choisi par le créateur (Archive.org, 30 s au plus), sinon celui de Deezer.
 // L'API Deezer ne répond aux sites qu'en JSONP (un script). Il tourne dans un cadre isolé (sandbox) : il ne voit ni la page ni le compte.
-import { emit } from './bus.js?v=202612252339';
-import * as player from './player.js?v=202612252339';
+import { emit } from './bus.js?v=202612260018';
+import { clipOf, CLIP_MAX } from './albums.js?v=202612260018';
+import * as player from './player.js?v=202612260018';
 
 const audio = new Audio();
 audio.preload = 'auto';
@@ -43,12 +44,27 @@ async function urlOf(a, i) {
   return ((!extra && same(list[i]) ? list[i] : list.find(same)) || (!extra && list.length === a.tracks.length ? list[i] : null))?.url || '';
 }
 
-export const has = (a, i = 0) => Boolean(i < a.tracks.length ? a.deezer : a.deezerExtra);
+const onDeezer = (a, i) => Boolean(i < a.tracks.length ? a.deezer : a.deezerExtra);
+export const has = (a, i = 0) => Boolean(clipOf(a, i)) || onDeezer(a, i);
 export const playing = () => now;
 /** Prépare la liste à l'ouverture de la page, pour que l'extrait parte dès qu'on touche un titre. */
 export const warm = (a) => { if (a.deezer) listOf(a.deezer).catch(() => {}); };
 
 export function stop() { turn++; if (!now) return; now = null; audio.pause(); audio.removeAttribute('src'); emit('extract'); }
+
+/** Lance l'extrait choisi. false s'il ne se lit pas, tarde trop ou dépasse la durée d'un extrait : Deezer prend le relais. */
+function playClip(url) {
+  return new Promise((done) => {
+    const end = (ok) => { clearTimeout(timer); audio.removeEventListener('loadedmetadata', known); audio.removeEventListener('error', bad); done(ok); };
+    const known = () => { const ok = audio.duration <= CLIP_MAX; if (!ok) audio.pause(); end(ok); };
+    const bad = () => end(false);
+    const timer = setTimeout(bad, 12000);
+    audio.addEventListener('loadedmetadata', known); audio.addEventListener('error', bad);
+    audio.volume = player.el.volume;
+    audio.src = url;
+    audio.play().catch((e) => { if (e?.name === 'NotAllowedError') end(false); });
+  });
+}
 
 /** Lance l'extrait ; `next(i)` donne le titre suivant ou -1. Renvoie false si l'extrait n'existe pas. */
 export async function play(a, i, next) {
@@ -57,6 +73,12 @@ export async function play(a, i, next) {
   audio.pause();
   now = { slug: a.slug, i, next, a };
   emit('extract');
+  const clip = clipOf(a, i);
+  if (clip) {
+    const ok = await playClip(clip);
+    if (mine !== turn || ok) return true;
+    if (!onDeezer(a, i)) { stop(); return false; }
+  }
   const ready = cache.get(i < a.tracks.length ? a.deezer : a.deezerExtra);
   if (!ready) { audio.src = SILENCE; audio.play().catch(() => {}); } // garde l'autorisation du toucher (iPhone) pendant l'attente
   let url = '';
