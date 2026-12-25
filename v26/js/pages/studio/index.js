@@ -18,6 +18,7 @@ export const TOOLS = [
   ['synchronisations', 'Catalogue', 'Synchronisations en ligne', 'Supprimer une synchronisation en un bouton, retrouver celles que tu as supprimées.', true],
   ['preparation', 'Catalogue', 'Volumes en préparation', 'Tracklist privée, révélations programmées et date de sortie.', true, true],
   ['pochettes', 'Catalogue', 'Albums officiels', 'Tes pochettes, fixes ou animées, sans perte de qualité, et la répartition en CD 1, CD 2…', true],
+  ['accords', 'Catalogue', 'Écoute des albums officiels', 'Suivre les demandes d’accord, disque par disque. L’écoute reste fermée.', true],
   ['couplets', 'Catalogue', 'Artistes des couplets', 'Attribuer chaque passage à sa voix, avec sa couleur.', true],
   ['audio', 'Catalogue', 'Contrôle audio', 'Doublons et liens Archive.org à vérifier.', true],
   ['avant-premieres', 'Catalogue', 'Avant-premières', 'Codes d’accès anticipé et ouverture au public.', true],
@@ -41,6 +42,7 @@ export default async function studio(page, params, query) {
     const me = account();
     if (!me) { body.replaceChildren(h('p.empty', h('a', { href: '#/compte', style: { color: 'var(--accent)', fontWeight: '600' }, text: 'Connecte-toi' }), ' avec un compte créateur ou modérateur.')); return; }
     if (!can('creator') && !can('moderator')) { body.replaceChildren(h('p.empty', { text: 'Le Studio est réservé au créateur et aux modérateurs.' })); return; }
+    if (!visible().some((t) => t[0] === current)) current = ''; // un lien direct n'ouvre pas un outil réservé
     if (!current) dashboard(); else open(current);
   };
   paint();
