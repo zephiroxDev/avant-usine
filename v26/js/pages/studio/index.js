@@ -18,7 +18,6 @@ export const TOOLS = [
   ['synchronisations', 'Catalogue', 'Synchronisations en ligne', 'Supprimer une synchronisation en un bouton, retrouver celles que tu as supprimées.', true],
   ['preparation', 'Catalogue', 'Volumes en préparation', 'Tracklist privée, révélations programmées et date de sortie.', true, true],
   ['pochettes', 'Catalogue', 'Albums officiels', 'Tes pochettes, fixes ou animées, sans perte de qualité, et la répartition en CD 1, CD 2…', true],
-  ['accords', 'Catalogue', 'Écoute des albums officiels', 'Suivre les demandes d’accord, disque par disque. L’écoute reste fermée.', true],
   ['couplets', 'Catalogue', 'Artistes des couplets', 'Attribuer chaque passage à sa voix, avec sa couleur.', true],
   ['audio', 'Catalogue', 'Contrôle audio', 'Doublons et liens Archive.org à vérifier.', true],
   ['avant-premieres', 'Catalogue', 'Avant-premières', 'Codes d’accès anticipé et ouverture au public.', true],

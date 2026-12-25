@@ -310,4 +310,3 @@ export { infos, preparation } from './prep-tools.js?v=202612241856';
 export { chiffres, synchronisations } from './sync-tools.js?v=202612241856';
 export { couplets } from './couplets.js?v=202612241856';
 export { pochettes } from './covers.js?v=202612241856';
-export { accords } from './accords.js?v=202612241856';
