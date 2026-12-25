@@ -830,10 +830,9 @@ h1.eyebrow{font-family:var(--body);font-size:clamp(15px,1.6vw,18px);line-height:
 .cover-link{display:grid;gap:10px;justify-items:start}
 @media (min-width:640px){.cover-link{grid-template-columns:minmax(0,1fr) auto;align-items:center}}
 
-/* Albums officiels : onglet « Officiel » (six onglets en bas) et lecteur Deezer */
+/* Albums officiels : onglet « Officiel » (six onglets en bas) et extraits Deezer */
 .tabs a span{max-width:100%;white-space:nowrap}
 @media (max-width:420px){.tabs a{font-size:10px;letter-spacing:-.02em}}
 @media (max-width:350px){.tabs a{font-size:8.5px;letter-spacing:-.035em}}
 .dz{display:grid;gap:10px;justify-items:start;width:100%;min-width:0}
 .dz .note{margin:0}
-.dz iframe{display:block;width:100%;height:300px;border:0;border-radius:var(--r,14px);background:var(--surface)}

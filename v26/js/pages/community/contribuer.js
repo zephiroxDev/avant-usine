@@ -1,13 +1,13 @@
-import { h, icon } from '../../core/dom.js?v=202612241856';
-import { act, rpc } from '../../core/api.js?v=202612241856';
-import * as cat from '../../core/catalog.js?v=202612241856';
-import { account } from '../../core/account.js?v=202612241856';
-import { visitorToken } from '../../core/visitor.js?v=202612241856';
-import { sheet, toast } from '../../ui/overlay.js?v=202612241856';
-import { store } from '../../core/bus.js?v=202612241856';
-import { getLyrics } from '../../core/lyrics.js?v=202612241856';
-import { autoRepeat, expandRepeats } from '../../core/paste.js?v=202612241856';
-import { currentLyrics, isCreator, noteKey, sendLyrics, sendSync, thanks } from '../../core/creator.js?v=202612241856';
+import { h, icon } from '../../core/dom.js?v=202612250211';
+import { act, rpc } from '../../core/api.js?v=202612250211';
+import * as cat from '../../core/catalog.js?v=202612250211';
+import { account } from '../../core/account.js?v=202612250211';
+import { visitorToken } from '../../core/visitor.js?v=202612250211';
+import { sheet, toast } from '../../ui/overlay.js?v=202612250211';
+import { store } from '../../core/bus.js?v=202612250211';
+import { getLyrics } from '../../core/lyrics.js?v=202612250211';
+import { autoRepeat, expandRepeats } from '../../core/paste.js?v=202612250211';
+import { currentLyrics, isCreator, noteKey, sendLyrics, sendSync, thanks } from '../../core/creator.js?v=202612250211';
 
 const STATUS = { pending: 'En attente de validation', approved: 'Publiée', rejected: 'À reprendre' };
 
@@ -42,9 +42,9 @@ export default function contribuer(body, query) {
   function tile(title, text, run) { return h('button.tile', { type: 'button', onclick: run }, h('h3', { text: title }), h('p', { text })); }
 
   function studio(key, options = {}) {
-    return import('./studio.js?v=202612241856').then((m) => m.openStudio(key, { ...options, onClose: () => { paintDrafts(); loadMine(); } }));
+    return import('./studio.js?v=202612250211').then((m) => m.openStudio(key, { ...options, onClose: () => { paintDrafts(); loadMine(); } }));
   }
-  function voices(key) { import('../studio/couplets.js?v=202612241856').then((m) => sheet('Qui chante quoi ?', (b, s) => { b.classList.add('sheet-wide'); b.addEventListener('cp-sent', () => { s.close(); loadMine(); }); m.couplets(b, key); })); }
+  function voices(key) { import('../studio/couplets.js?v=202612250211').then((m) => sheet('Qui chante quoi ?', (b, s) => { b.classList.add('sheet-wide'); b.addEventListener('cp-sent', () => { s.close(); loadMine(); }); m.couplets(b, key); })); }
 
   /* ---------- 27.0 : Mes brouillons ----------
      Tout ce qui a été commencé sur cet appareil et pas encore envoyé : synchronisations, textes, et ce qui
@@ -206,7 +206,7 @@ export default function contribuer(body, query) {
   /** LRC, ou JSON déjà au format de l'Atelier → synchronisation prête à envoyer ; null si le format n'est pas reconnu. */
   async function asSync(f, key) {
     const raw = await f.text();
-    if (/\.lrc$/i.test(f.name)) { const { fromLrc } = await import('../../core/lrc.js?v=202612241856'); return fromLrc(raw, await lengthOf(key)); }
+    if (/\.lrc$/i.test(f.name)) { const { fromLrc } = await import('../../core/lrc.js?v=202612250211'); return fromLrc(raw, await lengthOf(key)); }
     const d = JSON.parse(raw), n = d?.lines?.length;
     const ok = ['highlight', 'blocks'].includes(d.sync_mode) && n && [d.times, d.line_ends, d.line_tracks].every((x) => Array.isArray(x) && x.length === n) && Array.isArray(d.tracks) && d.tracks.length;
     return ok ? { sync_mode: d.sync_mode, duration: d.duration, lines: d.lines, times: d.times, line_ends: d.line_ends, tracks: d.tracks, line_tracks: d.line_tracks, version: '2.0', ...(d.sync_mode === 'highlight' ? { curves: d.curves } : {}) } : null;

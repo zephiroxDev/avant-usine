@@ -1,7 +1,7 @@
 // Pages « À propos » : guide, nouveautés, applications, soutenir, confidentialité.
-import { h, icon } from '../core/dom.js?v=202612241856';
-import { go } from '../router.js?v=202612241856';
-import { toast, sheet } from '../ui/overlay.js?v=202612241856';
+import { h, icon } from '../core/dom.js?v=202612250211';
+import { go } from '../router.js?v=202612250211';
+import { toast, sheet } from '../ui/overlay.js?v=202612250211';
 
 const PAGES = {
   guide: ['Guide', guide],
@@ -53,7 +53,7 @@ const REST = [
   ['Importer un fichier LRC', 'Musiques importées : bouton « ⋯ » d’un morceau › Importer un fichier LRC. Les fichiers simples sont synchronisés phrase par phrase, et les fichiers enrichis (un temps devant chaque mot) mot par mot. Tout reste sur ton appareil.'],
   ['Featurings', 'Quand un morceau a un invité, ses couplets passent à droite dans sa couleur, et son nom prend la même couleur partout où il est crédité. JuL reste à gauche. Sur la page d’un featuring, « Qui chante quoi ? » te permet de proposer toi-même l’artiste de chaque couplet.'],
   ['Chercher dans un volume', 'Dans Recherche, ajoute « vol 2 » (ou « volume 2 ») à ta recherche pour ne garder que les morceaux de ce volume. La ponctuation et les accents ne comptent pas.'],
-  ['Les albums officiels', 'L’onglet « Officiel » montre les titres et les invités de chaque disque. « Écouter avec Deezer » ouvre le lecteur officiel : des extraits sans compte Deezer.'],
+  ['Les albums officiels', 'L’onglet « Officiel » montre les titres et les invités de chaque disque. Touche un titre pour lancer son extrait Deezer, touche-le encore pour l’arrêter.'],
   ['Sans compte', 'Les Réglages (minuteur de sommeil, animations) et la Sauvegarde de tes favoris et playlists marchent aussi sans compte : ouvre-les depuis l’avatar, en haut à droite, sous le formulaire de connexion.'],
   ['Paroles sur l’écran de verrouillage', 'Dans l’appli Android, la ligne des paroles en cours s’affiche dans la notification de lecture et sur l’écran de verrouillage, avec les boutons Précédent, Lecture/Pause et Suivant. Si rien n’apparaît, autorise les notifications de l’appli dans les réglages du téléphone.'],
   ['Mon année en vidéo', 'Dans Ma musique › Mon année, le bouton « Mon année en vidéo » raconte ton année en une minute : temps d’écoute, morceau n°1, top 5, habitudes, trophées. Touche à droite pour avancer, à gauche pour revenir, et garde le doigt posé pour mettre en pause. Elle se lance aussi toute seule quand ton résumé annuel sort.'],

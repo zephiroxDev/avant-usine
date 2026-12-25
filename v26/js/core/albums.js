@@ -1,8 +1,8 @@
-// « Ajout spécial » : albums officiels. Aucun son n'est hébergé ni relié ici : l'écoute passe par le lecteur officiel Deezer (ui/album.js).
-import { ALBUMS } from '../data/albums.js?v=202612241856';
-import { rpc } from './api.js?v=202612241856';
-import { emit } from './bus.js?v=202612241856';
-import { fold } from './catalog.js?v=202612241856';
+// « Ajout spécial » : albums officiels. Aucun son n'est hébergé ni relié ici : seuls les extraits officiels Deezer se lancent (core/extracts.js).
+import { ALBUMS } from '../data/albums.js?v=202612250211';
+import { rpc } from './api.js?v=202612250211';
+import { emit } from './bus.js?v=202612250211';
+import { fold } from './catalog.js?v=202612250211';
 
 export const all = () => ALBUMS;
 export const album = (slug) => ALBUMS.find((a) => a.slug === slug) || null;
@@ -10,7 +10,7 @@ export const KIND = { album: 'Album', tape: 'Net tape gratuite', live: 'Live', c
 export const artist = (a) => a.artist || 'JuL';
 /** « avec X » pour un invité ; sur un album collectif, la liste des artistes telle quelle. */
 export const guests = (a, t) => (!t[2] ? '' : a.type === 'collab' ? t[2] : 'avec ' + t[2]);
-export const NO_SOUND = 'Ce disque n’est pas sur Deezer : l’écoute n’est pas ouverte.';
+export const NO_SOUND = 'Ce disque n’est pas sur Deezer : pas d’extraits.';
 export const count = (a) => a.tracks.length;
 export const year = (a) => a.date.slice(0, 4) || KIND.old;
 export const dateText = (a) => { if (!a.date) return ''; const [y, m, d] = a.date.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }).replace(/^1 /, '1er '); };

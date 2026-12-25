@@ -1,7 +1,7 @@
-import { h } from '../core/dom.js?v=202612241856';
-import { on } from '../core/bus.js?v=202612241856';
-import * as albums from '../core/albums.js?v=202612241856';
-import { albumCard } from '../ui/album.js?v=202612241856';
+import { h } from '../core/dom.js?v=202612250211';
+import { on } from '../core/bus.js?v=202612250211';
+import * as albums from '../core/albums.js?v=202612250211';
+import { albumCard } from '../ui/album.js?v=202612250211';
 
 const FILTERS = [['tout', 'Tout', () => true], ['albums', 'Albums', (a) => a.type === 'album' || a.type === 'live'], ['net-tapes', 'Net tapes', (a) => a.type === 'tape'], ['collectifs', 'Collectifs', (a) => a.type === 'collab'], ['ancienne', 'À l’ancienne', (a) => a.type === 'old']];
 
@@ -13,7 +13,7 @@ export default function albumsPage(page) {
   const list = albums.all(), dated = list.filter((a) => a.date), first = dated[dated.length - 1];
   page.append(
     h('header.wrap.page-head', h('h1.title', { text: 'Les albums officiels' }),
-      h('p.lede', { text: 'De « ' + first.title + ' » à « ' + list[0].title + ' » : ' + list.length + ' disques, avec leurs titres et leurs invités. L’écoute passe par le lecteur officiel Deezer.' })),
+      h('p.lede', { text: 'De « ' + first.title + ' » à « ' + list[0].title + ' » : ' + list.length + ' disques, avec leurs titres et leurs invités. Touche un titre pour écouter son extrait Deezer.' })),
     h('section.wrap', { 'aria-label': 'Albums officiels' }, h('div.shelf-bar', tabs, order), grid));
   paint();
   albums.loadCovers();

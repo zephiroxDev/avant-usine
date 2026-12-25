@@ -1,15 +1,15 @@
 // En-tête, onglets, mini-lecteur et lecteur plein écran.
-import { h, icon, clock } from '../core/dom.js?v=202612241856';
-import { on } from '../core/bus.js?v=202612241856';
-import * as player from '../core/player.js?v=202612241856';
-import { getLyrics, locate, lineLetters, gapsOf, backSpan } from '../core/lyrics.js?v=202612241856';
-import { makeGap } from './gap-count.js?v=202612241856';
-import { credits } from '../core/credits.js?v=202612241856';
-import { go } from '../router.js?v=202612241856';
-import { favButton, addToPlaylist, markCurrent } from './track.js?v=202612241856';
-import { toast } from './overlay.js?v=202612241856';
-import { account } from '../core/account.js?v=202612241856';
-import { buildFooter } from './footer.js?v=202612241856';
+import { h, icon, clock } from '../core/dom.js?v=202612250211';
+import { on } from '../core/bus.js?v=202612250211';
+import * as player from '../core/player.js?v=202612250211';
+import { getLyrics, locate, lineLetters, gapsOf, backSpan } from '../core/lyrics.js?v=202612250211';
+import { makeGap } from './gap-count.js?v=202612250211';
+import { credits } from '../core/credits.js?v=202612250211';
+import { go } from '../router.js?v=202612250211';
+import { favButton, addToPlaylist, markCurrent } from './track.js?v=202612250211';
+import { toast } from './overlay.js?v=202612250211';
+import { account } from '../core/account.js?v=202612250211';
+import { buildFooter } from './footer.js?v=202612250211';
 
 const TABS = [
   ['accueil', 'Accueil', '/', 'home'],
@@ -29,7 +29,7 @@ export function buildShell(app) {
     e.preventDefault();
     clearTimeout(tapTimer);
     taps++;
-    if (taps === 7) { taps = 0; import('./apply.js?v=202612241856').then((m) => m.openApplication()); return; }
+    if (taps === 7) { taps = 0; import('./apply.js?v=202612250211').then((m) => m.openApplication()); return; }
     tapTimer = setTimeout(() => { taps = 0; go('/compte'); }, 600);
   });
   /** 27.0 : la loupe se déplie en champ ; Entrée cherche, Échap ou un clic ailleurs la replie. */
@@ -233,7 +233,7 @@ export function buildShell(app) {
         idSub.textContent = [t.artist, t.volume.title].filter(Boolean).join(' · ');
         songLink.href = '#/ma-musique/sur-cet-appareil';
         songLink.textContent = 'Voir mes musiques importées';
-        actions.replaceChildren(toVolume(t), h('button.btn.btn-line.btn-sm', { type: 'button', onclick: () => { api.close(false); import('../pages/community/studio.js?v=202612241856').then((m) => m.openStudio(t.key)); } }, icon('lyrics'), h('span', { text: 'Synchroniser dans l’Atelier' })));
+        actions.replaceChildren(toVolume(t), h('button.btn.btn-line.btn-sm', { type: 'button', onclick: () => { api.close(false); import('../pages/community/studio.js?v=202612250211').then((m) => m.openStudio(t.key)); } }, icon('lyrics'), h('span', { text: 'Synchroniser dans l’Atelier' })));
         if (view === 'lyrics') loadLyrics();
         if (view === 'queue') paintQueue();
         return;
