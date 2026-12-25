@@ -1,4 +1,5 @@
 // Extraits officiels Deezer (30 s environ), joués en arrière-plan : aucun panneau, aucun son hébergé ici.
+// Liens collés localement (page Compte → Sources audio) : utilisés en priorité pour un titre donné.
 // L'API Deezer ne répond aux sites qu'en JSONP (un script). Il tourne dans un cadre isolé (sandbox) : il ne voit ni la page ni le compte.
 import { emit } from './bus.js?v=202612252339';
 import * as player from './player.js?v=202612252339';
@@ -7,9 +8,30 @@ const audio = new Audio();
 audio.preload = 'auto';
 const SILENCE = 'data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQIAAACAgA==';
 const FRESH = 10 * 60 * 1000; // les adresses des extraits expirent vite
+const SOURCES_KEY = 'au26-audio-sources';
 const cache = new Map(); // numéro Deezer → { at, list: Promise<[{ title, url }]> }
 let now = null, turn = 0; // now : { slug, i, next }
 const flat = (s) => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\(.*?\)|feat\..*$/g, '').replace(/[^a-z0-9]/g, '');
+
+/** Liens collés sur la page Sources audio (slug:index → url). */
+function customMap() {
+  try { return JSON.parse(localStorage.getItem(SOURCES_KEY) || '{}') || {}; } catch { return {}; }
+}
+export function customSrc(slug, i) {
+  const map = customMap();
+  const key = String(slug) + ':' + Number(i);
+  const url = map[key];
+  return typeof url === 'string' && /^https?:\/\//i.test(url.trim()) ? url.trim() : '';
+}
+export function hasCustom(a, i = 0) {
+  return Boolean(a?.slug && customSrc(a.slug, i));
+}
+export function albumHasCustom(a) {
+  if (!a?.slug) return false;
+  const map = customMap();
+  const prefix = a.slug + ':';
+  return Object.keys(map).some((k) => k.startsWith(prefix) && map[k]);
+}
 
 function ask(id) {
   return new Promise((done, fail) => {
@@ -37,13 +59,16 @@ function listOf(id) {
 }
 /** Adresse de l'extrait du titre n° i (les titres en plus d'une réédition viennent du disque réédité). */
 async function urlOf(a, i) {
+  const custom = customSrc(a.slug, i);
+  if (custom) return custom;
   const extra = i >= a.tracks.length, t = extra ? a.extra[i - a.tracks.length] : a.tracks[i];
+  if (!(extra ? a.deezerExtra : a.deezer)) return '';
   const list = await listOf(extra ? a.deezerExtra : a.deezer), name = flat(t[0]);
   const same = (x) => x && flat(x.title) === name;
   return ((!extra && same(list[i]) ? list[i] : list.find(same)) || (!extra && list.length === a.tracks.length ? list[i] : null))?.url || '';
 }
 
-export const has = (a, i = 0) => Boolean(i < a.tracks.length ? a.deezer : a.deezerExtra);
+export const has = (a, i = 0) => Boolean(customSrc(a?.slug, i) || (i < (a?.tracks?.length || 0) ? a.deezer : a.deezerExtra));
 export const playing = () => now;
 /** Prépare la liste à l'ouverture de la page, pour que l'extrait parte dès qu'on touche un titre. */
 export const warm = (a) => { if (a.deezer) listOf(a.deezer).catch(() => {}); };
@@ -57,7 +82,8 @@ export async function play(a, i, next) {
   audio.pause();
   now = { slug: a.slug, i, next, a };
   emit('extract');
-  const ready = cache.get(i < a.tracks.length ? a.deezer : a.deezerExtra);
+  const own = customSrc(a.slug, i);
+  const ready = own || cache.get(i < a.tracks.length ? a.deezer : a.deezerExtra);
   if (!ready) { audio.src = SILENCE; audio.play().catch(() => {}); } // garde l'autorisation du toucher (iPhone) pendant l'attente
   let url = '';
   try { url = await urlOf(a, i); } catch { /* même message que sans extrait */ }
