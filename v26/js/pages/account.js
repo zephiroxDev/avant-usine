@@ -27,7 +27,6 @@ export default function accountPage(page, { section }) {
       h('div.tiles',
         link('Profil', 'Pseudo, avatar, bannière et présentation.', '/compte/profil'),
         link('Réglages', 'Écoute, affichage et notifications.', '/compte/reglages'),
-        link('Sources audio', 'Coller les liens d’extraits (Archive.org) pour les albums officiels.', '/compte/sources-audio'),
         link('Sauvegarde', 'Exporter ou restaurer tes favoris et tes playlists.', '/compte/sauvegarde'),
         link('Applications', 'Windows et Android, et le site sur l’écran d’accueil de ton iPhone.', '/a-propos/applications'),
         me.roles.creator || me.roles.moderator ? link('Studio', 'Outils du créateur et de la modération.', '/compte/studio') : null),
@@ -75,7 +74,6 @@ export default function accountPage(page, { section }) {
         h('h2', { text: 'Sans compte' }),
         h('div.tiles', { style: { marginTop: '16px' } },
           link('Réglages', 'Minuteur de sommeil, animations et notifications.', '/compte/reglages'),
-          link('Sources audio', 'Coller les liens d’extraits pour les albums officiels.', '/compte/sources-audio'),
           link('Sauvegarde', 'Exporter ou restaurer tes favoris et tes playlists.', '/compte/sauvegarde'))) : null);
   }
 
