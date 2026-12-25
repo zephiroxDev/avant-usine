@@ -1,4 +1,4 @@
-// Sous-pages de « Mon compte » : profil, réglages, sauvegarde, confidentialité, studio.
+// Sous-pages de « Mon compte » : profil, réglages, sauvegarde, confidentialité, studio, sources audio.
 import { h, icon } from '../core/dom.js?v=202612252339';
 import { act, rpc } from '../core/api.js?v=202612252339';
 import { account } from '../core/account.js?v=202612252339';
@@ -9,7 +9,8 @@ import * as cat from '../core/catalog.js?v=202612252339';
 import { toast, confirm } from '../ui/overlay.js?v=202612252339';
 import { go } from '../router.js?v=202612252339';
 
-const TITLES = { profil: 'Profil', reglages: 'Réglages', sauvegarde: 'Sauvegarde', confidentialite: 'Données et compte', studio: 'Studio' };
+const TITLES = { profil: 'Profil', reglages: 'Réglages', sauvegarde: 'Sauvegarde', confidentialite: 'Données et compte', studio: 'Studio', 'sources-audio': 'Sources audio' };
+const SOURCES_KEY = 'au26-audio-sources';
 
 export default async function settings(page, section) {
   if (!TITLES[section]) { go('/compte', { replace: true }); return; }
@@ -20,7 +21,7 @@ export default async function settings(page, section) {
   const paint = () => {
     body.replaceChildren();
     if (needsAccount && !account()) { body.append(h('p.empty', h('a', { href: '#/compte', style: { color: 'var(--accent)', fontWeight: '600' }, text: 'Connecte-toi' }), ' pour accéder à cette page.')); return; }
-    ({ profil, reglages, sauvegarde, confidentialite })[section](body);
+    ({ profil, reglages, sauvegarde, confidentialite, 'sources-audio': sourcesAudio })[section](body);
   };
   paint();
   return on('account', paint);
@@ -38,6 +39,56 @@ function seg(options, value, onPick, label) {
 function toggle(text, checked, onChange) {
   const input = h('input.sw', { type: 'checkbox', role: 'switch', checked, onchange: () => onChange(input.checked) });
   return h('label', { style: { display: 'flex', gap: '12px', alignItems: 'center', minHeight: '44px' } }, input, h('span', { text }));
+}
+
+/* ---------- Sources audio (liens d’extraits collés) ---------- */
+function sourcesAudio(body) {
+  let data = {};
+  try { data = JSON.parse(localStorage.getItem(SOURCES_KEY) || '{}') || {}; } catch { data = {}; }
+  const area = h('textarea.input', {
+    rows: 16,
+    spellcheck: 'false',
+    style: { fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace', fontSize: '13px', minHeight: '280px' },
+    placeholder: 'slug:index = https://archive.org/download/.../fichier.mp3\n\nExemples :\nlovni:21 = https://archive.org/download/jul-lovni/22%20-%20....mp3\nrien-a-prouver:0 = https://archive.org/download/.../01.mp3'
+  });
+  area.value = Object.entries(data).map(([k, v]) => k + ' = ' + v).join('\n');
+  const status = h('p.note', { role: 'status', text: Object.keys(data).length ? Object.keys(data).length + ' lien(s) enregistré(s) sur cet appareil.' : 'Aucun lien pour le moment.' });
+
+  const parse = (text) => {
+    const next = {};
+    for (const line of String(text || '').split('\n')) {
+      const t = line.trim();
+      if (!t || t.startsWith('#')) continue;
+      const i = t.indexOf('=');
+      if (i < 0) continue;
+      const k = t.slice(0, i).trim();
+      const v = t.slice(i + 1).trim();
+      if (k && v) next[k] = v;
+    }
+    return next;
+  };
+
+  body.append(
+    group('Liens d’extraits',
+      h('p', { text: 'Colle ici les adresses de tes extraits (Archive.org ou autre). Format : slug de l’album, deux-points, numéro du titre (en partant de 0), égal, puis l’URL.' }),
+      h('p.note', { text: 'Ces liens sont enregistrés uniquement sur cet appareil (navigateur). Ils sont utilisés en priorité à la place des extraits Deezer quand tu touches un titre sur un album officiel.' }),
+      area,
+      status,
+      h('div.row-actions',
+        h('button.btn.btn-main', { type: 'button', text: 'Enregistrer les liens', onclick: () => {
+          const next = parse(area.value);
+          localStorage.setItem(SOURCES_KEY, JSON.stringify(next));
+          area.value = Object.entries(next).map(([k, v]) => k + ' = ' + v).join('\n');
+          status.textContent = Object.keys(next).length + ' lien(s) enregistré(s) sur cet appareil.';
+          toast(Object.keys(next).length ? Object.keys(next).length + ' lien(s) enregistré(s).' : 'Liste vide enregistrée.');
+        } }),
+        h('button.btn.btn-line', { type: 'button', text: 'Effacer tout', onclick: async () => {
+          if (!(await confirm('Effacer les liens', 'Supprimer tous les liens d’extraits enregistrés sur cet appareil ?', { ok: 'Effacer' }))) return;
+          localStorage.removeItem(SOURCES_KEY);
+          area.value = '';
+          status.textContent = 'Aucun lien pour le moment.';
+          toast('Liens effacés.');
+        } }))));
 }
 
 /* ---------- Profil ---------- */
