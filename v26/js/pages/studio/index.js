@@ -17,7 +17,7 @@ export const TOOLS = [
   ['catalogue', 'Catalogue', 'Volumes et paroles', 'Titres, paroles, brouillons et publication.', true],
   ['synchronisations', 'Catalogue', 'Synchronisations en ligne', 'Supprimer une synchronisation en un bouton, retrouver celles que tu as supprimées.', true],
   ['preparation', 'Catalogue', 'Volumes et albums en préparation', 'Tracklist privée, pochettes, révélations programmées et date de sortie.', true, true],
-  ['pochettes', 'Catalogue', 'Albums officiels', 'Tes pochettes, fixes ou animées, sans perte de qualité, et la répartition en CD 1, CD 2…', true],
+  ['pochettes', 'Catalogue', 'Albums officiels', 'Pochettes, liens d’extraits (Archive.org) et répartition en CD 1, CD 2…', true],
   ['couplets', 'Catalogue', 'Artistes des couplets', 'Attribuer chaque passage à sa voix, avec sa couleur.', true],
   ['audio', 'Catalogue', 'Contrôle audio', 'Doublons et liens Archive.org à vérifier.', true],
   ['avant-premieres', 'Catalogue', 'Avant-premières', 'Codes d’accès anticipé et ouverture au public.', true],
@@ -86,7 +86,7 @@ export default async function studio(page, params, query) {
       h('button.btn.btn-soft.btn-sm', { type: 'button', style: { justifySelf: 'start' }, text: '‹ Tableau de bord', onclick: () => { current = ''; dashboard(); window.scrollTo(0, 0); } }),
       h('h2', { style: { fontSize: '30px' }, text: tool[2] }), h('p.note', { text: tool[3] }), panel));
     window.scrollTo(0, 0);
-    try { const m = await import('./tools.js?v=202612252339'); await m[toolName(id)](panel); }
+    try { const m = await import('./tools.js?v=202612260004'); await m[toolName(id)](panel); }
     catch (e) { panel.replaceChildren(h('p.empty', { text: e.message || 'Outil indisponible.' })); }
   }
 }
