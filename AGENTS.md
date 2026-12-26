@@ -1,11 +1,7 @@
 ## À METTRE DANS LES APPLIS (règle d'Iloan, 26 décembre 2026)
 À chaque mise à jour du site : ajouter ici ce qui a changé, et mettre à la fin de CHAQUE message à Iloan (pas seulement après une mise à jour) la liste de ce qui reste à mettre dans les applis Windows et Android ; quand la liste est vide, écrire qu'il n'y a rien en attente. Lui proposer aussi de soi-même, dans certains messages (pas tous), de sortir les applis : quand plusieurs changements attendent, ou quand un bug gênant est corrigé sur le site et pas dans les applis. Ne pas sortir les applis sans son accord. Vider la liste quand une version des applis est publiée avec ces changements.
 
-Dernières applis publiées : 27.1.1 (Windows 0.18.1, Android 0.11.1), site 202612262045. En attente depuis :
-- Pochettes animées partout, même en petit (site 202612262310) : `v26/js/ui/live-cover.js` (une vidéo partagée par pochette, dessinée dans des canvas ; rien hors écran, sous le grand lecteur, animations réduites ou économie de données), grand lecteur animé pour les volumes. Versions légères 540 px : `v26/covers/apercu-*.mp4`.
-- Lacrizeomic : titre 19 « Dans ma paranoïa (Instrumentale) [Bonus Track] » ajouté, 2:41 comme l'original (site 202612262340).
-- Infos des albums officiels modifiables à la main (site 202612270005) : Studio › Albums officiels (`pages/studio/album-info.js`), titre, artiste, date, type, tracklist, CD ; `loadInfo` dans `core/albums.js` remplace les infos d'origine. Serveur : `work/refonte-26/ajout-special/migration-infos-albums.sql` (`au_album_info_32`), installé le 27 décembre 2026 avec l'accord d'Iloan (migration `album_info_32`). Mention Deezer / MusicBrainz retirée du bas des pages.
-- Chasse aux bugs (site 202612270300) : favoris et playlists fusionnés entre appareils, statistiques, pochettes MP3 / infos M4A à l'import, paroles après une coupure, Blind Test, Mon année, messages, formulaires, « null » à l'écran. Détail : `work/refonte-26/CHASSE-27.1.md`.
+Dernières applis publiées : 27.1.2 (Windows 0.18.2, Android 0.11.2), site 202612270300. En attente depuis : rien.
 
 Pochettes animées officielles : quand Iloan en ajoute une dans le Studio, lancer `python3 work/refonte-26/apercus.py` (ses originales sont des 4K HEVC de 50 Mo) puis republier ; sans version légère, elle reste fixe en petit et peut être illisible sur PC. Y penser à chaque mise à jour du site.
 
@@ -255,3 +251,10 @@ Dynamic Island toujours non validée physiquement : bêta31 encore figée ; essa
 - « Liga One vol. 1 et 2 » et « Juliano » enlevés des albums officiels : ce sont des albums communautaires, ne pas les remettre (site 202612262010).
 - L'album « JuL » (19 mai 2015) s'appelle maintenant « Album gratuit vol. 0 », nom choisi par Iloan ; adresse `jul-2015` gardée pour ses paroles et sa pochette (site 202612262030).
 - Officiel : série « Album gratuit » (vol. 0 à 8) dans « Albums gratuits » (`type: tape`) ; « Net tapes » = seulement Lacrizeomicmek et J’laisse ma marque (`type: old`) ; plus de filtre « À l’ancienne » (site 202612262045).
+
+## Livraison 27.1.2 (27 décembre 2026) — applis Windows 0.18.2 et Android 0.11.2
+- Contenu : tout le site 202612270300 (liste ci-dessous). Windows : validation 52026798276, promotion `.github/v27-1-2-release.json`. Android : compilation 52026800810, versionCode 39, signé c56f1a5c… (signature à distance), 6 morceaux, 21 Mo (pochettes animées légères comprises). `work/refonte-26/livraison-27.1.2/preparer.py`. Paquet Android ouvert dans un navigateur, pas sur un vrai téléphone.
+- Pochettes animées partout, même en petit (site 202612262310) : `v26/js/ui/live-cover.js` (une vidéo partagée par pochette, dessinée dans des canvas ; rien hors écran, sous le grand lecteur, animations réduites ou économie de données), grand lecteur animé pour les volumes. Versions légères 540 px : `v26/covers/apercu-*.mp4`.
+- Lacrizeomic : titre 19 « Dans ma paranoïa (Instrumentale) [Bonus Track] » ajouté, 2:41 comme l'original (site 202612262340).
+- Infos des albums officiels modifiables à la main (site 202612270005) : Studio › Albums officiels (`pages/studio/album-info.js`), titre, artiste, date, type, tracklist, CD ; `loadInfo` dans `core/albums.js` remplace les infos d'origine. Serveur : `work/refonte-26/ajout-special/migration-infos-albums.sql` (`au_album_info_32`), installé le 27 décembre 2026 avec l'accord d'Iloan (migration `album_info_32`). Mention Deezer / MusicBrainz retirée du bas des pages.
+- Chasse aux bugs (site 202612270300) : favoris et playlists fusionnés entre appareils, statistiques, pochettes MP3 / infos M4A à l'import, paroles après une coupure, Blind Test, Mon année, messages, formulaires, « null » à l'écran. Détail : `work/refonte-26/CHASSE-27.1.md`.
