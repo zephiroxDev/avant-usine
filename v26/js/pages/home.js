@@ -1,10 +1,8 @@
-import { h, icon, clock } from '../core/dom.js?v=202612260115';
-import { on } from '../core/bus.js?v=202612260115';
-import * as cat from '../core/catalog.js?v=202612260115';
-import * as player from '../core/player.js?v=202612260115';
-import { go } from '../router.js?v=202612260115';
-import * as albums from '../core/albums.js?v=202612260115';
-import { albumCard } from '../ui/album.js?v=202612260115';
+import { h, icon, clock } from '../core/dom.js?v=202612261326';
+import { on } from '../core/bus.js?v=202612261326';
+import * as cat from '../core/catalog.js?v=202612261326';
+import * as player from '../core/player.js?v=202612261326';
+import { go } from '../router.js?v=202612261326';
 
 export default function home(page) {
   const vols = cat.available();
@@ -37,21 +35,14 @@ export default function home(page) {
       h('img.cover', { src: v.cover, alt: '', loading: 'lazy', width: '300', height: '300' }),
       h('div', h('h3', { text: v.title }), h('p', { text: cat.countText(v.tracks.length) }))))));
 
-  const shelf = h('div.grid-vol');
-  const paintShelf = () => shelf.replaceChildren(...albums.all().slice(0, 4).map(albumCard));
-  paintShelf(); albums.loadCovers();
-  const offCovers = on('album-covers', paintShelf);
-  const official = h('section.wrap.section',
-    h('div.section-head', h('h2', { text: 'Les albums officiels' }), h('a.more', { href: '#/albums', text: 'Tout voir' })), shelf);
-
   const tiles = h('section.wrap.section',
     h('div.tiles',
       tile('Blind Test', 'Reconnais le morceau en quelques secondes d’écoute.', '/communaute/blind-test'),
       tile('Paroles expliquées', 'Les passages commentés par la communauté, morceau par morceau.', '/recherche'),
       tile('Nouveautés du site', 'Tout ce qui a changé, version après version.', '/a-propos/nouveautes')));
 
-  page.append(hero, resumeSlot, volumes, official, tiles);
-  return () => { off(); offCovers(); };
+  page.append(hero, resumeSlot, volumes, tiles);
+  return off;
 
   function tile(title, text, to) {
     return h('button.tile', { type: 'button', onclick: () => go(to) }, h('h3', { text: title }), h('p', { text }));

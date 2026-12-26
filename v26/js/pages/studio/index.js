@@ -1,10 +1,10 @@
 // Studio : outils du créateur et de la modération. Les droits sont vérifiés par le serveur à chaque appel ;
 // l'interface ne fait que masquer ce qui n'est pas utile. Un outil n'est chargé qu'à son ouverture.
-import { h } from '../../core/dom.js?v=202612260115';
-import { account, can } from '../../core/account.js?v=202612260115';
-import { on } from '../../core/bus.js?v=202612260115';
-import { act } from '../../core/api.js?v=202612260115';
-import { loadPrep, isSupported } from '../../core/prep.js?v=202612260115';
+import { h } from '../../core/dom.js?v=202612261326';
+import { account, can } from '../../core/account.js?v=202612261326';
+import { on } from '../../core/bus.js?v=202612261326';
+import { act } from '../../core/api.js?v=202612261326';
+import { loadPrep, isSupported } from '../../core/prep.js?v=202612261326';
 
 export const TOOLS = [
   // [id, groupe, titre, description, réservé au créateur ?]
@@ -16,8 +16,7 @@ export const TOOLS = [
   ['chiffres', 'Catalogue', 'Chiffres du site', 'Morceaux, paroles et synchronisations, comptés en direct.', true],
   ['catalogue', 'Catalogue', 'Volumes et paroles', 'Titres, paroles, brouillons et publication.', true],
   ['synchronisations', 'Catalogue', 'Synchronisations en ligne', 'Supprimer une synchronisation en un bouton, retrouver celles que tu as supprimées.', true],
-  ['preparation', 'Catalogue', 'Volumes et albums en préparation', 'Tracklist privée, pochettes, révélations programmées et date de sortie.', true, true],
-  ['pochettes', 'Catalogue', 'Albums officiels', 'Pochettes, liens d’extraits (Archive.org) et répartition en CD 1, CD 2…', true],
+  ['preparation', 'Catalogue', 'Volumes en préparation', 'Tracklist privée, révélations programmées et date de sortie.', true, true],
   ['couplets', 'Catalogue', 'Artistes des couplets', 'Attribuer chaque passage à sa voix, avec sa couleur.', true],
   ['audio', 'Catalogue', 'Contrôle audio', 'Doublons et liens Archive.org à vérifier.', true],
   ['avant-premieres', 'Catalogue', 'Avant-premières', 'Codes d’accès anticipé et ouverture au public.', true],
@@ -86,7 +85,7 @@ export default async function studio(page, params, query) {
       h('button.btn.btn-soft.btn-sm', { type: 'button', style: { justifySelf: 'start' }, text: '‹ Tableau de bord', onclick: () => { current = ''; dashboard(); window.scrollTo(0, 0); } }),
       h('h2', { style: { fontSize: '30px' }, text: tool[2] }), h('p.note', { text: tool[3] }), panel));
     window.scrollTo(0, 0);
-    try { const m = await import('./tools.js?v=202612260115'); await m[toolName(id)](panel); }
+    try { const m = await import('./tools.js?v=202612261326'); await m[toolName(id)](panel); }
     catch (e) { panel.replaceChildren(h('p.empty', { text: e.message || 'Outil indisponible.' })); }
   }
 }

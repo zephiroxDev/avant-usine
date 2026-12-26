@@ -1,11 +1,10 @@
 // Studio 26.2 : propositions de modification des infos d'un morceau, et volumes préparés à l'avance.
 // Les droits (créateur) sont vérifiés par le serveur à chaque appel.
-import { h } from '../../core/dom.js?v=202612260115';
-import { act } from '../../core/api.js?v=202612260115';
-import * as cat from '../../core/catalog.js?v=202612260115';
-import { sheet, toast, confirm } from '../../ui/overlay.js?v=202612260115';
-import { officialPrep, editOfficial } from './official-prep.js?v=202612260115';
-import { rich } from '../../ui/links.js?v=202612260115';
+import { h } from '../../core/dom.js?v=202612261326';
+import { act } from '../../core/api.js?v=202612261326';
+import * as cat from '../../core/catalog.js?v=202612261326';
+import { sheet, toast, confirm } from '../../ui/overlay.js?v=202612261326';
+import { rich } from '../../ui/links.js?v=202612261326';
 
 const when = (iso) => { try { return new Date(iso).toLocaleString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }); } catch { return ''; } };
 const title = (key) => cat.track(key)?.title || key || 'Morceau';
@@ -66,9 +65,7 @@ export async function preparation(box) {
   const wanted = Number(new URLSearchParams(location.hash.split('?')[1] || '').get('volume')) || null;
   const numbers = [...new Set([...cat.upcoming().map((v) => v.number), ...byN.keys()])].sort((a, b) => a - b);
   const reload = () => preparation(box);
-  const official = h('div', { style: { display: 'grid', gap: '10px', paddingBottom: '10px' } });
-  officialPrep(official, new URLSearchParams(location.hash.split('?')[1] || '').get('officiel') || '');
-  box.replaceChildren(official, h('h3', { style: { fontSize: '22px' }, text: 'Volumes en préparation' }),
+  box.replaceChildren(
     h('p.note', { text: 'Tout ce que tu prépares ici reste privé et s’enregistre sur le serveur avec ton compte : tu le retrouves sur le site, sur Android et sur Windows. Seul ce que tu révèles devient public, à l’heure choisie. Les heures sont celles du fuseau ' + zone + '.' }),
     ...numbers.map((n) => {
       const v = byN.get(n);
@@ -120,9 +117,7 @@ function editPrep(n, v, after) {
         paint(); after(); toast('Emplacements enregistrés.');
       }))),
       list,
-      h('p.note', { text: '« Mettre dans Officiel » copie la date et les titres dans un nouvel album officiel. Les liens audio ne sont pas repris, et ce volume reste ici tant que tu ne supprimes pas sa préparation.' }),
       h('div.row-actions', { style: { borderTop: '1px solid var(--line)', paddingTop: '14px' } },
-        btn('Mettre dans Officiel', () => { s.close(); editOfficial({ release_at: v.release_at, tracks: v.tracks.filter((t) => t.title).map((t) => ({ title: t.title, feat: t.feat || '', seconds: 0 })) }, after); }),
         btn('Supprimer la préparation', async () => {
           if (!(await confirm('Supprimer la préparation du volume ' + n + ' ?', 'Les titres, liens et dates préparés seront effacés. Le catalogue déjà publié ne change pas.', { ok: 'Supprimer', danger: true }))) return;
           await act('au_volume_prep_26', 'remove', { number: n }); s.close(); after();
