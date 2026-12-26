@@ -1,7 +1,7 @@
 // Fenêtres (feuilles) et messages courts. Une seule feuille ouverte à la fois, fermée par Échap, le fond ou ✕.
-import { h, icon } from '../core/dom.js?v=202612261348';
-import { on } from '../core/bus.js?v=202612261348';
-import { holdButton } from './motion.js?v=202612261348';
+import { h, icon } from '../core/dom.js?v=202612261353';
+import { on } from '../core/bus.js?v=202612261353';
+import { holdButton } from './motion.js?v=202612261353';
 
 let toastEl = null;
 let toastTimer = 0;
@@ -16,7 +16,8 @@ export function toast(message, action) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(hideToast, action ? 6000 : 3200);
 }
-function hideToast() { toastEl?.classList.remove('show'); }
+// Le message caché ne doit plus prendre les clics : il restait posé, invisible, par-dessus les boutons.
+function hideToast() { if (!toastEl) return; toastEl.classList.remove('show'); toastEl.style.pointerEvents = 'none'; }
 
 let openSheet = null;
 

@@ -1,7 +1,7 @@
-import { h } from '../core/dom.js?v=202612261348';
-import { on } from '../core/bus.js?v=202612261348';
-import * as albums from '../core/albums.js?v=202612261348';
-import { albumCard } from '../ui/album.js?v=202612261348';
+import { h } from '../core/dom.js?v=202612261353';
+import { on } from '../core/bus.js?v=202612261353';
+import * as albums from '../core/albums.js?v=202612261353';
+import { albumCard } from '../ui/album.js?v=202612261353';
 
 const FILTERS = [['tout', 'Tout', () => true], ['albums', 'Albums', (a) => a.type === 'album' || a.type === 'live'], ['net-tapes', 'Net tapes', (a) => a.type === 'tape'], ['collectifs', 'Collectifs', (a) => a.type === 'collab'], ['ancienne', 'À l’ancienne', (a) => a.type === 'old']];
 

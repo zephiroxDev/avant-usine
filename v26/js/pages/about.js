@@ -1,7 +1,7 @@
 // Pages « À propos » : guide, nouveautés, applications, soutenir, confidentialité.
-import { h, icon } from '../core/dom.js?v=202612261348';
-import { go } from '../router.js?v=202612261348';
-import { toast, sheet } from '../ui/overlay.js?v=202612261348';
+import { h, icon } from '../core/dom.js?v=202612261353';
+import { go } from '../router.js?v=202612261353';
+import { toast, sheet } from '../ui/overlay.js?v=202612261353';
 
 const PAGES = {
   guide: ['Guide', guide],

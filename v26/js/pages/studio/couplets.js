@@ -3,13 +3,13 @@
 // inconnue, et musiques importées.
 // Stockage : morceau synchronisé = pistes « tracks »/« line_tracks » de la synchronisation (au_sync) ; morceau sans
 // synchronisation = au_couplets_27 ; musique importée = sur l'appareil.
-import { h } from '../../core/dom.js?v=202612261348';
-import { act } from '../../core/api.js?v=202612261348';
-import * as cat from '../../core/catalog.js?v=202612261348';
-import { forgetLyrics, artistsOf, dress, isSung, ARTIST_COLORS } from '../../core/lyrics.js?v=202612261348';
-import { featNames, forgetCredits, fold } from '../../core/credits.js?v=202612261348';
-import { isCreator, sendSync, thanks } from '../../core/creator.js?v=202612261348';
-import { sheet, toast } from '../../ui/overlay.js?v=202612261348';
+import { h } from '../../core/dom.js?v=202612261353';
+import { act } from '../../core/api.js?v=202612261353';
+import * as cat from '../../core/catalog.js?v=202612261353';
+import { forgetLyrics, artistsOf, dress, isSung, ARTIST_COLORS } from '../../core/lyrics.js?v=202612261353';
+import { featNames, forgetCredits, fold } from '../../core/credits.js?v=202612261353';
+import { isCreator, sendSync, thanks } from '../../core/creator.js?v=202612261353';
+import { sheet, toast } from '../../ui/overlay.js?v=202612261353';
 
 /** Ouvre l'outil dans une fenêtre (page d'un morceau, options d'une musique importée). */
 export function openCouplets(key, after) {
@@ -203,7 +203,7 @@ export async function couplets(box, initialKey = '', { single = false } = {}) {
       const pauses = (data.tracks || []).find((x) => Array.isArray(x?.pauses))?.pauses;
       const tracks = clean.map((a, k) => ({ ...a, kind: k ? 'voice' : 'main', artist: true, ...(k === 0 && pauses ? { pauses } : {}) }));
       if (local) {
-        const store = await import('../../core/local.js?v=202612261348');
+        const store = await import('../../core/local.js?v=202612261353');
         await store.updateTrack(cat.track(key).id, data.text ? { couplets: { lines: data.lines, artists: clean, line_tracks: assign } } : { lyrics: { ...data, tracks, line_tracks: assign } });
       } else if (data.text) {
         direct = !!(await act('au_couplets_27', 'propose', { track: key, lines: data.lines, artists: clean, line_tracks: assign }))?.direct;

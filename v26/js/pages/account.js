@@ -1,11 +1,11 @@
-import { h, icon } from '../core/dom.js?v=202612261348';
-import { on } from '../core/bus.js?v=202612261348';
-import * as acc from '../core/account.js?v=202612261348';
-import { toast, confirm } from '../ui/overlay.js?v=202612261348';
-import { go } from '../router.js?v=202612261348';
+import { h, icon } from '../core/dom.js?v=202612261353';
+import { on } from '../core/bus.js?v=202612261353';
+import * as acc from '../core/account.js?v=202612261353';
+import { toast, confirm } from '../ui/overlay.js?v=202612261353';
+import { go } from '../router.js?v=202612261353';
 
 export default function accountPage(page, { section }) {
-  if (section) return import('./settings.js?v=202612261348').then((m) => m.default(page, section));
+  if (section) return import('./settings.js?v=202612261353').then((m) => m.default(page, section));
   const body = h('div.wrap');
   page.append(body);
   paint();

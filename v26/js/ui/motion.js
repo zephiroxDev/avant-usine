@@ -1,5 +1,5 @@
 // 27.0 : mouvements du site. Un seul module, posé sur les éléments existants ; tout s'arrête avec « Animations réduites ».
-import { h } from '../core/dom.js?v=202612261348';
+import { h } from '../core/dom.js?v=202612261353';
 
 const root = document.documentElement;
 const calmMedia = matchMedia('(prefers-reduced-motion: reduce)');

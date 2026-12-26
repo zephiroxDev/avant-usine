@@ -1,8 +1,8 @@
 // « Ajout spécial » : albums officiels. Aucun son n'est hébergé ni relié ici : toucher un titre affiche NO_SOUND.
-import { ALBUMS } from '../data/albums.js?v=202612261348';
-import { rpc } from './api.js?v=202612261348';
-import { emit } from './bus.js?v=202612261348';
-import { fold } from './catalog.js?v=202612261348';
+import { ALBUMS } from '../data/albums.js?v=202612261353';
+import { rpc } from './api.js?v=202612261353';
+import { emit } from './bus.js?v=202612261353';
+import { fold } from './catalog.js?v=202612261353';
 
 let list = ALBUMS;
 export const all = () => list;
