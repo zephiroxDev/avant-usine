@@ -1,12 +1,7 @@
 ## À METTRE DANS LES APPLIS (règle d'Iloan, 26 décembre 2026)
 À chaque mise à jour du site : ajouter ici ce qui a changé, et mettre à la fin de CHAQUE message à Iloan (pas seulement après une mise à jour) la liste de ce qui reste à mettre dans les applis Windows et Android ; quand la liste est vide, écrire qu'il n'y a rien en attente. Lui proposer aussi de soi-même, dans certains messages (pas tous), de sortir les applis : quand plusieurs changements attendent, ou quand un bug gênant est corrigé sur le site et pas dans les applis. Ne pas sortir les applis sans son accord. Vider la liste quand une version des applis est publiée avec ces changements.
 
-Dernières applis publiées : 27.1 (Windows 0.18.0, Android 0.11.0), site 202612261535. En attente depuis :
-- Barre du bas : texte plus petit, « Communauté » ne déborde plus (site 202612261730).
-- Albums officiels seulement dans l'onglet « Officiel » : enlevés de l'Accueil et de la recherche générale, recherche dans l'onglet (site 202612261730).
-- « Liga One vol. 1 et 2 » et « Juliano » enlevés des albums officiels : ce sont des albums communautaires, ne pas les remettre (site 202612262010).
-- L'album « JuL » (19 mai 2015) s'appelle maintenant « Album gratuit vol. 0 », nom choisi par Iloan ; adresse `jul-2015` gardée pour ses paroles et sa pochette (site 202612262030).
-- Officiel : série « Album gratuit » (vol. 0 à 8) dans « Albums gratuits » (`type: tape`) ; « Net tapes » = seulement Lacrizeomicmek et J’laisse ma marque (`type: old`) ; plus de filtre « À l’ancienne » (site 202612262045).
+Dernières applis publiées : 27.1.1 (Windows 0.18.1, Android 0.11.1), site 202612262045. En attente depuis : rien (sauf la demande ci-dessous).
 
 ### Demandé par Iloan pour la prochaine version des applis (après la 27.1.1), à coder
 - Pochettes animées partout où une pochette est affichée (Accueil, Volumes, listes, recherche, mini-lecteur, Officiel si une version animée existe), même quand on n'est pas dessus : aujourd'hui elles ne s'animent qu'à certains endroits. À surveiller : ne lire que celles visibles à l'écran, garder l'image fixe en attendant, respecter la réduction des animations. Demandé pour les applis.
@@ -251,3 +246,9 @@ Dynamic Island toujours non validée physiquement : bêta31 encore figée ; essa
 - Windows : validation 51958232407, promotion `.github/v27-1-release.json`. Android : compilation 51958234750, versionCode 37, signé c56f1a5c… (signature à distance), 4 morceaux : 16 Mo au lieu de 146 depuis la suppression des affiches promo. Paquet ouvert dans un navigateur, pas sur un vrai téléphone.
 - Barre du bas : le texte suit la largeur de l'écran ; l'effet verre (iPhone) a sa propre règle de taille, corriger les deux ensemble.
 - Albums officiels : ils restent dans l'onglet « Officiel » (demande d'Iloan, site 202612261730) : rien sur l'Accueil ni dans la recherche générale ; leur recherche est dans l'onglet. Pas encore dans les applis 27.1 : à inclure dans la prochaine version, avec la barre du bas plus petite (2vw).
+
+## Livraison 27.1.1 (26 décembre 2026) — applis Windows 0.18.1 et Android 0.11.1
+- Contenu : tout le site 202612262045 (barre du bas plus petite sur téléphone, albums officiels seulement dans leur onglet avec leur recherche, catégories). Windows : validation 52003609537, promotion `.github/v27-1-1-release.json`. Android : compilation 52003611833, versionCode 38, signé c56f1a5c… (signature à distance), 4 morceaux. `work/refonte-26/livraison-27.1.1/preparer.py`. Pas testé sur un vrai téléphone.
+- « Liga One vol. 1 et 2 » et « Juliano » enlevés des albums officiels : ce sont des albums communautaires, ne pas les remettre (site 202612262010).
+- L'album « JuL » (19 mai 2015) s'appelle maintenant « Album gratuit vol. 0 », nom choisi par Iloan ; adresse `jul-2015` gardée pour ses paroles et sa pochette (site 202612262030).
+- Officiel : série « Album gratuit » (vol. 0 à 8) dans « Albums gratuits » (`type: tape`) ; « Net tapes » = seulement Lacrizeomicmek et J’laisse ma marque (`type: old`) ; plus de filtre « À l’ancienne » (site 202612262045).
