@@ -235,4 +235,5 @@ Dynamic Island toujours non validée physiquement : bêta31 encore figée ; essa
 ## Livraison 27.1 (26 décembre 2026) — applis Windows 0.18.0 et Android 0.11.0
 - Message d'Iloan sur les applis (`v26/js/ui/app-notice.js`) : permanent sur l'Accueil des applis et sur la page Applications, une fois en grand au premier lancement (`ui/news.js`, clé `au26-app-notice-seen`). Les applis restent indépendantes du site : pas de mise à jour automatique depuis le site.
 - `work/refonte-26/livraison-27.1/preparer.py` : modèle pour la suite (sans affiche ni Patch Notes publiques ; les notes internes des paquets restent exigées par les tests). `work/experience-integration/index.html` (ancien site embarqué) masque aussi les Patch Notes.
+- Windows : validation 51958232407, promotion `.github/v27-1-release.json`. Android : compilation 51958234750, versionCode 37, signé c56f1a5c… (signature à distance), 4 morceaux : 16 Mo au lieu de 146 depuis la suppression des affiches promo. Paquet ouvert dans un navigateur, pas sur un vrai téléphone.
 - Barre du bas : le texte suit la largeur de l'écran ; l'effet verre (iPhone) a sa propre règle de taille, corriger les deux ensemble.
