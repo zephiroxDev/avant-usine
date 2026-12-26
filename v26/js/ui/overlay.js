@@ -1,7 +1,7 @@
 // Fenêtres (feuilles) et messages courts. Une seule feuille ouverte à la fois, fermée par Échap, le fond ou ✕.
-import { h, icon } from '../core/dom.js?v=202612262010';
-import { on } from '../core/bus.js?v=202612262010';
-import { holdButton } from './motion.js?v=202612262010';
+import { h, icon } from '../core/dom.js?v=202612262030';
+import { on } from '../core/bus.js?v=202612262030';
+import { holdButton } from './motion.js?v=202612262030';
 
 let toastEl = null;
 let toastTimer = 0;
