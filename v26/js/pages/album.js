@@ -1,12 +1,12 @@
-import { h, icon, clock } from '../core/dom.js?v=202612260050';
-import { on } from '../core/bus.js?v=202612260050';
-import * as albums from '../core/albums.js?v=202612260050';
-import { heroCover } from '../ui/album.js?v=202612260050';
-import { officialPlayer } from '../ui/official-player.js?v=202612260050';
-import * as extracts from '../core/extracts.js?v=202612260050';
-import { toast } from '../ui/overlay.js?v=202612260050';
-import { can } from '../core/account.js?v=202612260050';
-import { go } from '../router.js?v=202612260050';
+import { h, icon, clock } from '../core/dom.js?v=202612260115';
+import { on } from '../core/bus.js?v=202612260115';
+import * as albums from '../core/albums.js?v=202612260115';
+import { heroCover } from '../ui/album.js?v=202612260115';
+import { officialPlayer } from '../ui/official-player.js?v=202612260115';
+import * as extracts from '../core/extracts.js?v=202612260115';
+import { toast } from '../ui/overlay.js?v=202612260115';
+import { can } from '../core/account.js?v=202612260115';
+import { go } from '../router.js?v=202612260115';
 
 export default async function albumPage(page, { slug }, query) {
   if (!albums.album(slug)) await albums.loadExtra(); // album ajouté depuis le Studio, ouvert par un lien direct

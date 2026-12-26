@@ -1,9 +1,9 @@
 // Albums officiels : écoute complète chez Deezer, dans son propre lecteur, ouvert seulement quand on appuie sur le bouton.
 // Le son vient de Deezer : en entier avec un compte selon l'abonnement, sinon en extraits.
-import { h, icon } from '../core/dom.js?v=202612260050';
-import { on } from '../core/bus.js?v=202612260050';
-import * as player from '../core/player.js?v=202612260050';
-import * as extracts from '../core/extracts.js?v=202612260050';
+import { h, icon } from '../core/dom.js?v=202612260115';
+import { on } from '../core/bus.js?v=202612260115';
+import * as player from '../core/player.js?v=202612260115';
+import * as extracts from '../core/extracts.js?v=202612260115';
 
 /** Renvoie { buttons, frame, off } pour un disque présent sur Deezer. */
 export function officialPlayer(a) {
