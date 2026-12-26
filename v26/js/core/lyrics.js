@@ -1,7 +1,7 @@
 // Paroles : texte (au_sync source) et synchronisation publiée (au_sync published).
-import { act } from './api.js?v=202612270005';
-import { track as catalogTrack } from './catalog.js?v=202612270005';
-import { on } from './bus.js?v=202612270005';
+import { act } from './api.js?v=202612270300';
+import { track as catalogTrack } from './catalog.js?v=202612270300';
+import { on } from './bus.js?v=202612270300';
 
 // Une connexion ou déconnexion change les paroles accessibles : on vide le cache.
 on('account', () => cache.clear());
@@ -85,12 +85,15 @@ async function fetchLyrics(key) {
   if (key.startsWith('local:')) { const t = catalogTrack(key); return t ? dress(localLyrics(t), t.couplets) : { synced: false, lines: [] }; }
   const extra = couplets(key);
   const data = await fetchText(key);
+  if (data.failed) return data;
   return data.artists?.length ? data : dress(data, await extra);
 }
 
 async function fetchText(key) {
   let published = null;
-  try { published = await act('au_sync', 'published', { track: key }); } catch { /* pas de synchronisation */ }
+  let failed = false; // coupure de réseau : à ne pas prendre pour « pas de paroles »
+  const cut = (e) => { if (!e?.cause?.code) failed = true; };
+  try { published = await act('au_sync', 'published', { track: key }); } catch (e) { cut(e); /* sinon : pas de synchronisation */ }
   if (['highlight', 'blocks'].includes(published?.sync_mode) && Array.isArray(published.lines) && published.lines.length) { // 26.1 : phrase par phrase aussi
     return pack(published);
   }
@@ -99,18 +102,19 @@ async function fetchText(key) {
   const split = (text) => String(text || '').replace(/\r/g, '').split('\n').filter(isSung);
   try {
     const corrected = await act('au_release22', 'lyrics', { track: key });
-    if (corrected?.body?.trim()) return { synced: false, lines: split(corrected.body), provenance: 'paroles corrigées' };
-  } catch { /* indisponible */ }
+    if (corrected?.body?.trim()) return { synced: false, lines: split(corrected.body), provenance: 'paroles corrigées', failed };
+  } catch (e) { cut(e); }
   const t = catalogTrack(key);
-  if (t?.lyrics?.trim()) return { synced: false, lines: split(t.lyrics), provenance: 'catalogue' };
+  if (t?.lyrics?.trim()) return { synced: false, lines: split(t.lyrics), provenance: 'catalogue', failed };
   try {
     const source = await act('au_sync', 'source', { track: key });
     const raw = Array.isArray(source?.lines) ? source.lines.map((l) => (typeof l === 'string' ? l : l?.text || '')) : [];
-    return { synced: false, lines: raw.filter(isSung), provenance: source?.provenance || '' };
+    return { synced: false, lines: raw.filter(isSung), provenance: source?.provenance || '', failed };
   } catch (e) {
     // Texte réservé aux comptes confirmés : on le dit clairement plutôt que « indisponible ».
     if (/compte/i.test(e.message || '')) return { synced: false, lines: [], membersOnly: true };
-    return { synced: false, lines: [] };
+    cut(e);
+    return { synced: false, lines: [], failed };
   }
 }
 
@@ -198,7 +202,9 @@ export function getLyrics(key) {
   if (!cache.has(key)) {
     const p = fetchLyrics(key);
     cache.set(key, p);
-    p.catch(() => cache.delete(key));
+    // 27.1 : un échec n'est pas gardé en mémoire, la prochaine ouverture réessaie.
+    const drop = () => { if (cache.get(key) === p) cache.delete(key); };
+    p.then((d) => { if (d?.failed) drop(); }, drop);
   }
   return cache.get(key);
 }

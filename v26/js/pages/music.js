@@ -1,13 +1,13 @@
-import { h, icon } from '../core/dom.js?v=202612270005';
-import { on } from '../core/bus.js?v=202612270005';
-import * as cat from '../core/catalog.js?v=202612270005';
-import * as lib from '../core/library.js?v=202612270005';
-import * as player from '../core/player.js?v=202612270005';
-import { account } from '../core/account.js?v=202612270005';
-import { trackRow, markCurrent } from '../ui/track.js?v=202612270005';
-import { sheet, toast } from '../ui/overlay.js?v=202612270005';
-import { go } from '../router.js?v=202612270005';
-import { localOnly } from '../core/platform.js?v=202612270005';
+import { h, icon } from '../core/dom.js?v=202612270300';
+import { on } from '../core/bus.js?v=202612270300';
+import * as cat from '../core/catalog.js?v=202612270300';
+import * as lib from '../core/library.js?v=202612270300';
+import * as player from '../core/player.js?v=202612270300';
+import { account } from '../core/account.js?v=202612270300';
+import { trackRow, markCurrent } from '../ui/track.js?v=202612270300';
+import { sheet, toast } from '../ui/overlay.js?v=202612270300';
+import { go } from '../router.js?v=202612270300';
+import { localOnly } from '../core/platform.js?v=202612270300';
 
 const SECTIONS = [
   ['favoris', 'Favoris'],
@@ -31,14 +31,14 @@ export default function music(page, { section = 'favoris' }, query) {
   const paint = () => {
     if (section === 'favoris') return paintFavorites();
     if (section === 'playlists') return paintPlaylists();
-    if (section === 'mon-annee') return import('./my-year.js?v=202612270005').then((m) => { const off = m.default(body, query); offs.push(off); });
+    if (section === 'mon-annee') return import('./my-year.js?v=202612270300').then((m) => { const off = m.default(body, query); offs.push(off); });
     if (section === 'sur-cet-appareil') {
       // Musiques importées, puis (hors applis téléphone) « Emporter un volume ».
       const mine = h('div');
       const take = h('div', { style: { marginTop: '40px', paddingTop: '28px', borderTop: '1px solid var(--line)' } });
       body.replaceChildren(mine, localOnly ? '' : take);
-      import('./imported.js?v=202612270005').then((m) => { const off = m.default(mine, query); offs.push(off); });
-      if (!localOnly) import('./device.js?v=202612270005').then((m) => { const off = m.default(take); offs.push(off); });
+      import('./imported.js?v=202612270300').then((m) => { const off = m.default(mine, query); offs.push(off); });
+      if (!localOnly) import('./device.js?v=202612270300').then((m) => { const off = m.default(take); offs.push(off); });
       return;
     }
   };
@@ -79,7 +79,7 @@ export default function music(page, { section = 'favoris' }, query) {
 
   function newPlaylist() {
     sheet('Nouvelle playlist', (b, s) => {
-      const input = h('input.input', { type: 'text', maxlength: '80', placeholder: 'Ex. : Mes sons de l’été', autocomplete: 'off', spellcheck: 'false' });
+      const input = h('input.input', { type: 'text', maxlength: String(lib.MAX_NAME), placeholder: 'Ex. : Mes sons de l’été', autocomplete: 'off', spellcheck: 'false' });
       b.append(h('form.field', { onsubmit: (e) => { e.preventDefault(); const name = input.value.trim(); if (!name) { input.focus(); return; } const p = lib.createPlaylist(name); s.close(); if (!p) { toast('Tu as déjà ' + lib.MAX_PLAYLISTS + ' playlists : supprimes-en une pour en créer une nouvelle.'); return; } toast('Playlist créée.'); go('/playlist/' + p.id); } },
         h('label.field', h('span', { text: 'Nom' }), input),
         h('div.row-actions', h('button.btn.btn-main', { type: 'submit', text: 'Créer' }))));

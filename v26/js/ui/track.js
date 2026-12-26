@@ -1,11 +1,11 @@
 // Ligne de morceau réutilisée partout + actions communes (favori, playlist).
-import { h, icon } from '../core/dom.js?v=202612270005';
-import { popMenu, pourHeart } from './motion.js?v=202612270005';
-import * as player from '../core/player.js?v=202612270005';
-import * as lib from '../core/library.js?v=202612270005';
-import { sheet, toast } from './overlay.js?v=202612270005';
-import { go } from '../router.js?v=202612270005';
-import { credits } from '../core/credits.js?v=202612270005';
+import { h, icon } from '../core/dom.js?v=202612270300';
+import { popMenu, pourHeart } from './motion.js?v=202612270300';
+import * as player from '../core/player.js?v=202612270300';
+import * as lib from '../core/library.js?v=202612270300';
+import { sheet, toast } from './overlay.js?v=202612270300';
+import { go } from '../router.js?v=202612270300';
+import { credits } from '../core/credits.js?v=202612270300';
 
 export function favButton(t, cls = '.icon-btn') {
   const b = h('button' + cls, { type: 'button' });
@@ -25,17 +25,17 @@ export function favButton(t, cls = '.icon-btn') {
 export function addToPlaylist(t, preferred) {
   if (preferred && lib.playlist(preferred)) {
     const ok = lib.addToPlaylist(preferred, t.key);
-    toast(ok ? `Ajouté à « ${lib.playlist(preferred).name} ».` : `Déjà dans « ${lib.playlist(preferred).name} ».`);
+    toast(ok ? `Ajouté à « ${lib.playlist(preferred).name} ».` : lib.isFull(preferred) ? `« ${lib.playlist(preferred).name} » est pleine (${lib.MAX_KEYS} morceaux au plus).` : `Déjà dans « ${lib.playlist(preferred).name} ».`);
     return;
   }
   sheet('Ajouter à une playlist', (body, s) => {
     body.append(h('p.note', { text: t.title }));
     for (const p of lib.allPlaylists()) {
       const has = p.keys.includes(t.key);
-      body.append(h('button.choice', { type: 'button', disabled: has, onclick: () => { lib.addToPlaylist(p.id, t.key); s.close(); toast(`Ajouté à « ${p.name} ».`); } },
-        h('span', { text: p.name }), h('small', { text: has ? 'Déjà dedans' : p.keys.length + ' morceau' + (p.keys.length > 1 ? 'x' : '') })));
+      body.append(h('button.choice', { type: 'button', disabled: has || lib.isFull(p.id), onclick: () => { lib.addToPlaylist(p.id, t.key); s.close(); toast(`Ajouté à « ${p.name} ».`); } },
+        h('span', { text: p.name }), h('small', { text: has ? 'Déjà dedans' : lib.isFull(p.id) ? 'Playlist pleine' : p.keys.length + ' morceau' + (p.keys.length > 1 ? 'x' : '') })));
     }
-    const input = h('input.input', { type: 'text', maxlength: '80', placeholder: 'Nom de la playlist', autocomplete: 'off', spellcheck: 'false', 'aria-label': 'Nom de la nouvelle playlist' });
+    const input = h('input.input', { type: 'text', maxlength: String(lib.MAX_NAME), placeholder: 'Nom de la playlist', autocomplete: 'off', spellcheck: 'false', 'aria-label': 'Nom de la nouvelle playlist' });
     const form = h('form.field', { onsubmit: (e) => { e.preventDefault(); const name = input.value.trim(); if (!name) { input.focus(); return; } const p = lib.createPlaylist(name); s.close(); if (!p) { toast('Tu as déjà ' + lib.MAX_PLAYLISTS + ' playlists : supprimes-en une pour en créer une nouvelle.'); return; } lib.addToPlaylist(p.id, t.key); toast(`Playlist « ${p.name} » créée.`); } },
       h('span', { text: 'Nouvelle playlist' }), input, h('button.btn.btn-main', { type: 'submit', text: 'Créer et ajouter' }));
     body.append(form);

@@ -1,11 +1,11 @@
 // Studio : albums officiels préparés à l'avance (dans « Volumes en préparation »). Privé jusqu'à l'annonce ou la sortie.
 // Pas de lien audio ici : les albums officiels n'ont pas de son.
-import { h, clock } from '../../core/dom.js?v=202612270005';
-import { act, upload, removeFile } from '../../core/api.js?v=202612270005';
-import * as albums from '../../core/albums.js?v=202612270005';
-import { progressButton } from '../../ui/motion.js?v=202612270005';
-import { sheet, toast, confirm } from '../../ui/overlay.js?v=202612270005';
-import { BUCKET, MAX, TYPES, mb, loads } from './covers.js?v=202612270005';
+import { h, clock } from '../../core/dom.js?v=202612270300';
+import { act, upload, removeFile } from '../../core/api.js?v=202612270300';
+import * as albums from '../../core/albums.js?v=202612270300';
+import { progressButton } from '../../ui/motion.js?v=202612270300';
+import { sheet, toast, confirm } from '../../ui/overlay.js?v=202612270300';
+import { BUCKET, MAX, TYPES, mb, loads } from './covers.js?v=202612270300';
 
 const pad = (n) => String(n).padStart(2, '0');
 const local = (iso) => { if (!iso) return ''; const d = new Date(iso); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes()); };
@@ -63,7 +63,8 @@ export function editOfficial(a, after) {
     early.value = a.show_tracks ? 'oui' : 'non';
     const earlyField = h('label.field', h('span', { text: 'Tracklist' }), early);
     const sync = () => { earlyField.hidden = seen.value !== 'oui'; }; seen.addEventListener('change', sync); sync();
-    const list = h('textarea.input', { rows: '10', spellcheck: 'false', placeholder: 'CD 1\nPremier titre 3:21\nDeuxième titre (feat. Morad) 2:58\nCD 2\nTroisième titre', text: writeTracks(a) });
+    const list = h('textarea.input', { rows: '10', spellcheck: 'false', placeholder: 'CD 1\nPremier titre 3:21\nDeuxième titre (feat. Morad) 2:58\nCD 2\nTroisième titre' });
+    list.value = writeTracks(a); // tel quel : la mise en forme des textes changeait les titres
     const read = h('p.note', { role: 'status' });
     const count = () => { const r = readTracks(list.value), g = r.tracks.filter((t) => t.feat).length; read.textContent = r.tracks.length ? r.tracks.length + ' titre' + (r.tracks.length > 1 ? 's' : '') + ' · ' + (r.discs.length + 1) + ' CD · ' + g + ' avec invités' : 'Aucun titre pour le moment.'; };
     list.addEventListener('input', count); count();

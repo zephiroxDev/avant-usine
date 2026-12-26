@@ -1,9 +1,9 @@
 // Mesures d'écoute et de jeu (membres connectés uniquement), envoyées par lots à au_stats_record_17v01.
-import { rpc } from './api.js?v=202612270005';
-import { account } from './account.js?v=202612270005';
-import { on } from './bus.js?v=202612270005';
-import * as player from './player.js?v=202612270005';
-import { app, isTV } from './platform.js?v=202612270005';
+import { rpc } from './api.js?v=202612270300';
+import { account } from './account.js?v=202612270300';
+import { on } from './bus.js?v=202612270300';
+import * as player from './player.js?v=202612270300';
+import { app, isTV } from './platform.js?v=202612270300';
 
 const queue = [];
 let timer = 0;
@@ -26,10 +26,20 @@ export function record(kind, details = {}, at = Date.now()) {
   timer = setTimeout(flush, queue.length >= 20 ? 0 : 15000);
 }
 
+// 27.1 : une seule mesure refusée faisait perdre les 99 autres du même envoi ; une coupure perdait tout.
+async function send(batch) {
+  try { await rpc('au_stats_record_17v01', { p: batch }); }
+  catch (e) {
+    if (!e.cause?.code) { queue.unshift(...batch); queue.length = Math.min(queue.length, 500); return; } // réseau : au prochain envoi
+    if (!/invalide/i.test(e.message) || batch.length < 2) return;
+    const half = batch.length >> 1;
+    await send(batch.slice(0, half)); await send(batch.slice(half));
+  }
+}
 export async function flush() {
   if (!queue.length || !account()) return;
   const batch = queue.splice(0, 100);
-  try { await rpc('au_stats_record_17v01', { p: batch }); } catch { /* mesure perdue : sans conséquence pour l'écoute */ }
+  await send(batch);
 }
 
 // Temps d'écoute, au format exigé par le serveur (au_stats_record_17v01) : morceaux de 20 s au plus,

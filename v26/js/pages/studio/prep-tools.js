@@ -1,11 +1,11 @@
 // Studio 26.2 : propositions de modification des infos d'un morceau, et volumes préparés à l'avance.
 // Les droits (créateur) sont vérifiés par le serveur à chaque appel.
-import { h } from '../../core/dom.js?v=202612270005';
-import { act } from '../../core/api.js?v=202612270005';
-import * as cat from '../../core/catalog.js?v=202612270005';
-import { sheet, toast, confirm } from '../../ui/overlay.js?v=202612270005';
-import { officialPrep, editOfficial } from './official-prep.js?v=202612270005';
-import { rich } from '../../ui/links.js?v=202612270005';
+import { h } from '../../core/dom.js?v=202612270300';
+import { act } from '../../core/api.js?v=202612270300';
+import * as cat from '../../core/catalog.js?v=202612270300';
+import { sheet, toast, confirm } from '../../ui/overlay.js?v=202612270300';
+import { officialPrep, editOfficial } from './official-prep.js?v=202612270300';
+import { rich } from '../../ui/links.js?v=202612270300';
 
 const when = (iso) => { try { return new Date(iso).toLocaleString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }); } catch { return ''; } };
 const title = (key) => cat.track(key)?.title || key || 'Morceau';
@@ -60,14 +60,14 @@ function checkAudio(url) {
 const revealText = (v, t) => (v.mode === 'private' ? 'Révélé à la sortie' : !t.reveal_at ? 'Secret jusqu’à la sortie' : new Date(t.reveal_at) <= new Date() ? 'Révélé' : 'Révélation le ' + when(t.reveal_at));
 const audioText = (t) => (!t.audio_ready ? 'audio pas prêt' : t.audio_ok ? 'audio prêt' : 'audio à vérifier');
 
-export async function preparation(box) {
+export async function preparation(box, first = true) {
   const list = (await act('au_volume_prep_26', 'list')) || [];
   const byN = new Map(list.map((v) => [Number(v.number), v]));
   const wanted = Number(new URLSearchParams(location.hash.split('?')[1] || '').get('volume')) || null;
   const numbers = [...new Set([...cat.upcoming().map((v) => v.number), ...byN.keys()])].sort((a, b) => a - b);
-  const reload = () => preparation(box);
+  const reload = () => preparation(box, false);
   const official = h('div', { style: { display: 'grid', gap: '10px', paddingBottom: '10px' } });
-  officialPrep(official, new URLSearchParams(location.hash.split('?')[1] || '').get('officiel') || '');
+  officialPrep(official, new URLSearchParams(location.hash.split('?')[1] || '')&& first ? new URLSearchParams(location.hash.split('?')[1] || '').get('officiel') || '' : '');
   box.replaceChildren(official, h('h3', { style: { fontSize: '22px' }, text: 'Volumes en préparation' }),
     h('p.note', { text: 'Tout ce que tu prépares ici reste privé et s’enregistre sur le serveur avec ton compte : tu le retrouves sur le site, sur Android et sur Windows. Seul ce que tu révèles devient public, à l’heure choisie. Les heures sont celles du fuseau ' + zone + '.' }),
     ...numbers.map((n) => {
@@ -77,7 +77,7 @@ export async function preparation(box) {
         v ? v.tracks.length + ' emplacements · ' + filled + ' titres saisis · ' + (v.release_at ? 'sortie le ' + when(v.release_at) : 'pas de date de sortie') : 'Pas encore préparé.',
         btn(v ? 'Ouvrir' : 'Préparer', () => editPrep(n, v, reload), '.btn-main'));
     }));
-  if (wanted && numbers.includes(wanted)) editPrep(wanted, byN.get(wanted), reload);
+  if (first && wanted && numbers.includes(wanted)) editPrep(wanted, byN.get(wanted), reload);
 }
 
 function editPrep(n, v, after) {

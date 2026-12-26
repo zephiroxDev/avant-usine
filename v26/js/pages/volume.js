@@ -1,21 +1,21 @@
-import { h, icon } from '../core/dom.js?v=202612270005';
-import { on } from '../core/bus.js?v=202612270005';
-import * as cat from '../core/catalog.js?v=202612270005';
-import * as player from '../core/player.js?v=202612270005';
-import { trackRow, markCurrent, spotlight } from '../ui/track.js?v=202612270005';
-import { credits } from '../core/credits.js?v=202612270005';
-import { go } from '../router.js?v=202612270005';
-import { can } from '../core/account.js?v=202612270005';
-import { toast } from '../ui/overlay.js?v=202612270005';
-import { openOutside } from '../ui/links.js?v=202612270005';
-import { loadPrep, prepOf, whenText, RICKROLL } from '../core/prep.js?v=202612270005';
+import { h, icon } from '../core/dom.js?v=202612270300';
+import { on } from '../core/bus.js?v=202612270300';
+import * as cat from '../core/catalog.js?v=202612270300';
+import * as player from '../core/player.js?v=202612270300';
+import { trackRow, markCurrent, spotlight } from '../ui/track.js?v=202612270300';
+import { credits } from '../core/credits.js?v=202612270300';
+import { go } from '../router.js?v=202612270300';
+import { can } from '../core/account.js?v=202612270300';
+import { toast } from '../ui/overlay.js?v=202612270300';
+import { openOutside } from '../ui/links.js?v=202612270300';
+import { loadPrep, prepOf, whenText, RICKROLL } from '../core/prep.js?v=202612270300';
 
 export default function volume(page, { n }, query) {
   const v = cat.volume(n);
   if (!v) { go('/volumes', { replace: true }); return; }
   if (!v.tracks.length) return upcomingVolume(page, v);
   const keys = v.tracks.map((t) => t.key);
-  const motion = v.motion ? h('video.cover', { src: v.motion, poster: v.cover, muted: true, loop: true, playsinline: true, autoplay: !matchMedia('(prefers-reduced-motion: reduce)').matches, 'aria-hidden': 'true', width: '300', height: '300' }) : h('img.cover', { src: v.cover, alt: '', width: '300', height: '300' });
+  const motion = v.motion ? h('video.cover', { src: v.motion, poster: v.cover, muted: true, loop: true, playsinline: true, autoplay: document.documentElement.dataset.motion !== 'off' && !matchMedia('(prefers-reduced-motion: reduce)').matches, 'aria-hidden': 'true', width: '300', height: '300' }) : h('img.cover', { src: v.cover, alt: '', width: '300', height: '300' });
   if (motion.tagName === 'VIDEO') { motion.muted = true; motion.addEventListener('error', () => motion.replaceWith(h('img.cover', { src: v.cover, alt: '', width: '300', height: '300' }))); }
 
   const list = h('div.tracks', v.tracks.map((t) => trackRow(t, { context: keys, fromVolume: true })));

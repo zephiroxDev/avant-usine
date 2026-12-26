@@ -3,8 +3,8 @@
 // tables tracks / albums / playlists, fichiers découpés et vérifiés par SHA-256) :
 // les musiques déjà importées dans les applis restent disponibles après le passage à la v26.
 // Rien n'est envoyé au serveur.
-import { emit } from './bus.js?v=202612270005';
-import { registerExtra } from './catalog.js?v=202612270005';
+import { emit } from './bus.js?v=202612270300';
+import { registerExtra } from './catalog.js?v=202612270300';
 
 const DB_NAME = 'au-personal-library-18';
 const STORES = ['tracks', 'albums', 'playlists'];
@@ -182,6 +182,7 @@ function fetchUrl(store, id, field) {
       const u = blob && blob.size ? URL.createObjectURL(blob) : '';
       if (u) loadedUrls.set(k, u);
       if (u && field === 'blob') {
+        if (audioOrder.includes(k)) audioOrder.splice(audioOrder.indexOf(k), 1); // réécouté : redevient le plus récent
         audioOrder.push(k);
         while (audioOrder.length > 3) { const old = audioOrder.shift(); const ou = loadedUrls.get(old); if (ou && old !== k) { URL.revokeObjectURL(ou); loadedUrls.delete(old); } }
       }
@@ -269,6 +270,9 @@ async function reload() {
   state = { tracks: tracks.sort((a, b) => (a.order ?? a.created ?? 0) - (b.order ?? b.created ?? 0)), albums, playlists };
   rebuild();
   emit('local');
+  // Les pochettes relues remplacent les anciennes : on rend la mémoire une fois l'écran redessiné.
+  const keep = new Set([...tracks, ...albums].flatMap((r) => Object.values(r.files || {}).map((f) => f.blob)));
+  for (const [blob, u] of urls) if (!keep.has(blob)) { urls.delete(blob); setTimeout(() => URL.revokeObjectURL(u), 15000); }
 }
 /** Charge la bibliothèque (une seule fois, puis à chaque modification). */
 export function ready() { loaded ||= reload().catch((e) => { loaded = null; throw e; }); return loaded; }
@@ -280,7 +284,9 @@ export const record = (id) => state.tracks.find((t) => t.id === id) || null;
 const dec = new TextDecoder();
 const num = (b, p, n) => { let v = 0; for (let i = 0; i < n; i++) v = v * 256 + b[p + i]; return v; };
 const unsync = (b, p) => ((b[p] & 127) << 21) | ((b[p + 1] & 127) << 14) | ((b[p + 2] & 127) << 7) | (b[p + 3] & 127);
-function tagText(b) {
+/** Texte d'une info : plusieurs valeurs séparées par un zéro (ID3 v2.4) → « A, B ». */
+function tagText(b) { return rawText(b).split('\0').map((x) => x.replace(/^\uFEFF/, '').trim()).filter(Boolean).join(', '); }
+function rawText(b) {
   if (!b.length) return '';
   if (b[0] === 3) return dec.decode(b.slice(1)).replace(/\0+$/, '');
   if (b[0] === 1 || b[0] === 2) {
@@ -290,11 +296,54 @@ function tagText(b) {
   }
   return new TextDecoder('iso-8859-1').decode(b.slice(1)).replace(/\0+$/, '');
 }
+/** Type réel d'une image d'après ses premiers octets (les fichiers écrivent « JPG », « image/jpg »…). */
+function imageType(b) {
+  if (b[0] === 0xff && b[1] === 0xd8) return 'image/jpeg';
+  if (b[0] === 0x89 && b[1] === 0x50) return 'image/png';
+  if (b[0] === 0x47 && b[1] === 0x49) return 'image/gif';
+  if (b[0] === 0x52 && b[8] === 0x57) return 'image/webp';
+  return '';
+}
+/** 27.1 : infos des fichiers M4A (iTunes, téléphones) : atomes moov › udta › meta › ilst. */
+function readMp4(b, out) {
+  const kids = (from, to) => {
+    const list = [];
+    for (let p = from; p + 8 <= to;) {
+      let size = num(b, p, 4), head = 8;
+      if (size === 1) { size = num(b, p + 8, 8); head = 16; } else if (!size) size = to - p;
+      if (size < head) break;
+      list.push({ id: String.fromCharCode(...b.slice(p + 4, p + 8)), from: p + head, to: Math.min(to, p + size) });
+      p += size;
+    }
+    return list;
+  };
+  const step = (list, id) => list.find((a) => a.id === id);
+  const moov = step(kids(0, b.length), 'moov'); if (!moov) return;
+  const inMoov = kids(moov.from, moov.to), udta = step(inMoov, 'udta');
+  const meta = (udta && step(kids(udta.from, udta.to), 'meta')) || step(inMoov, 'meta'); if (!meta) return;
+  const ilst = step(kids(meta.from + 4, meta.to), 'ilst') || step(kids(meta.from, meta.to), 'ilst'); if (!ilst) return;
+  const names = { '©nam': 'title', '©ART': 'artist', '©alb': 'album', '©gen': 'genre', '©day': 'year' };
+  for (const a of kids(ilst.from, ilst.to)) {
+    const d = step(kids(a.from, a.to), 'data'); if (!d) continue;
+    const v = b.slice(d.from + 8, d.to);
+    if (names[a.id]) out[names[a.id]] = dec.decode(v).trim();
+    else if (a.id === 'trkn' && v.length >= 4 && num(v, 2, 2)) out.track = String(num(v, 2, 2));
+    else if (a.id === 'covr' && v.length && !out.cover) out.cover = new Blob([v], { type: imageType(v) || 'image/jpeg' });
+  }
+}
 export function readTags(b) {
   const out = {};
   const ids = { TIT2: 'title', TPE1: 'artist', TALB: 'album', TCON: 'genre', TDRC: 'year', TYER: 'year', TRCK: 'track' };
   try {
     if (dec.decode(b.slice(0, 3)) === 'ID3' && [3, 4].includes(b[3])) {
+      // Fichier « désynchronisé » (anciens logiciels) : un zéro est ajouté après chaque 0xFF.
+      if (b[3] === 3 && b[5] & 128) {
+        const stop = Math.min(b.length, 10 + unsync(b, 6)), clean = [...b.slice(0, 10)];
+        for (let i = 10; i < stop; i++) { clean.push(b[i]); if (b[i] === 255 && b[i + 1] === 0) i++; }
+        const n = clean.length - 10;
+        clean[6] = n >> 21 & 127; clean[7] = n >> 14 & 127; clean[8] = n >> 7 & 127; clean[9] = n & 127;
+        b = new Uint8Array(clean);
+      }
       const end = Math.min(b.length, 10 + unsync(b, 6));
       let p = 10;
       if (b[5] & 64) p += b[3] === 4 ? unsync(b, p) : 4 + num(b, p, 4);
@@ -303,13 +352,19 @@ export function readTags(b) {
         if (!/^[A-Z0-9]{4}$/.test(id) || !size || p + 10 + size > end) break;
         const data = b.slice(p + 10, p + 10 + size);
         if (ids[id] && !(b[p + 9] & 15)) out[ids[id]] = tagText(data);
-        if (id === 'APIC' && data[0] === 3) {
-          const zero = data.indexOf(0, 1), desc = data.indexOf(0, zero + 2);
-          if (zero > 0 && desc > zero) out.cover = new Blob([data.slice(desc + 1)], { type: dec.decode(data.slice(1, zero)) });
+        // 27.1 : la description de la pochette peut être en UTF-16 (terminée par deux zéros) ou en latin : seules
+        // les pochettes décrites en UTF-8 étaient reprises. La « face avant » (type 3) passe avant les autres.
+        if (id === 'APIC' && !(b[p + 9] & 12)) {
+          const zero = data.indexOf(0, 1), wide = data[0] === 1 || data[0] === 2;
+          let q = zero + 2;
+          if (wide) while (q + 1 < data.length && (data[q] || data[q + 1])) q += 2; else while (q < data.length && data[q]) q++;
+          q += wide ? 2 : 1;
+          if (zero > 0 && q < data.length && (!out.cover || data[zero + 1] === 3)) out.cover = new Blob([data.slice(q)], { type: imageType(data.slice(q)) || dec.decode(data.slice(1, zero)) });
         }
         p += 10 + size;
       }
     }
+    if (dec.decode(b.slice(4, 8)) === 'ftyp') readMp4(b, out);
     if (dec.decode(b.slice(0, 4)) === 'fLaC') {
       let p = 4;
       while (p + 4 <= b.length) {
@@ -398,6 +453,29 @@ async function tagLength(file) {
   return Math.min(file.size, DEFAULT);
 }
 
+/** Octets à lire pour les infos : le début du fichier, ou le bloc « moov » d'un M4A (souvent rangé à la fin). */
+async function tagBytes(file) {
+  const read = async (a, b) => new Uint8Array(await file.slice(a, b).arrayBuffer());
+  try {
+    const head = await read(0, 12);
+    if (dec.decode(head.slice(4, 8)) === 'ftyp') {
+      for (let p = 0, i = 0; p + 8 <= file.size && i < 64; i++) {
+        const a = await read(p, p + 16);
+        let size = num(a, 0, 4);
+        if (size === 1) size = num(a, 8, 8); else if (!size) size = file.size - p;
+        if (size < 8) break;
+        if (dec.decode(a.slice(4, 8)) === 'moov') {
+          const moov = await read(p, p + Math.min(size, 64 * 1024 * 1024)), out = new Uint8Array(16 + moov.length);
+          out.set([0, 0, 0, 16, 102, 116, 121, 112]); out.set(moov, 16); // « ftyp » vide devant : readTags reconnaît le format
+          return out;
+        }
+        p += size;
+      }
+    }
+  } catch { /* lecture normale */ }
+  return read(0, await tagLength(file));
+}
+
 /** Importe des fichiers audio. Les morceaux d'un même album (d'après leurs infos) sont regroupés. */
 export async function importFiles(files, onprogress = () => {}) {
   await ready();
@@ -411,7 +489,7 @@ export async function importFiles(files, onprogress = () => {}) {
     onprogress({ position: i + 1, total: list.length, name: file.name });
     try {
       const length = await audioDuration(file);
-      const tags = readTags(new Uint8Array(await file.slice(0, await tagLength(file)).arrayBuffer()));
+      const tags = readTags(await tagBytes(file));
       made.push({
         id: uid(), importTrack: tags.track || '', name: file.name, blob: file,
         title: repairName(tags.title || file.name.replace(/\.[^.]+$/, '')), artist: repairName(tags.artist || ''), album: repairName(tags.album || ''),

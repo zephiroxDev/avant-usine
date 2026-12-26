@@ -5,6 +5,7 @@ Dernières applis publiées : 27.1.1 (Windows 0.18.1, Android 0.11.1), site 2026
 - Pochettes animées partout, même en petit (site 202612262310) : `v26/js/ui/live-cover.js` (une vidéo partagée par pochette, dessinée dans des canvas ; rien hors écran, sous le grand lecteur, animations réduites ou économie de données), grand lecteur animé pour les volumes. Versions légères 540 px : `v26/covers/apercu-*.mp4`.
 - Lacrizeomic : titre 19 « Dans ma paranoïa (Instrumentale) [Bonus Track] » ajouté, 2:41 comme l'original (site 202612262340).
 - Infos des albums officiels modifiables à la main (site 202612270005) : Studio › Albums officiels (`pages/studio/album-info.js`), titre, artiste, date, type, tracklist, CD ; `loadInfo` dans `core/albums.js` remplace les infos d'origine. Serveur : `work/refonte-26/ajout-special/migration-infos-albums.sql` (`au_album_info_32`), installé le 27 décembre 2026 avec l'accord d'Iloan (migration `album_info_32`). Mention Deezer / MusicBrainz retirée du bas des pages.
+- Chasse aux bugs (site 202612270300) : favoris et playlists fusionnés entre appareils, statistiques, pochettes MP3 / infos M4A à l'import, paroles après une coupure, Blind Test, Mon année, messages, formulaires, « null » à l'écran. Détail : `work/refonte-26/CHASSE-27.1.md`.
 
 Pochettes animées officielles : quand Iloan en ajoute une dans le Studio, lancer `python3 work/refonte-26/apercus.py` (ses originales sont des 4K HEVC de 50 Mo) puis republier ; sans version légère, elle reste fixe en petit et peut être illisible sur PC. Y penser à chaque mise à jour du site.
 

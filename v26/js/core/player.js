@@ -1,7 +1,7 @@
 // Moteur de lecture unique : un seul élément audio pour tout le site.
-import { emit, on, store } from './bus.js?v=202612270005';
-import { track as findTrack } from './catalog.js?v=202612270005';
-import { systemCover } from './artwork.js?v=202612270005';
+import { emit, on, store } from './bus.js?v=202612270300';
+import { track as findTrack } from './catalog.js?v=202612270300';
+import { systemCover } from './artwork.js?v=202612270300';
 
 const audio = new Audio();
 audio.preload = 'metadata';
@@ -13,6 +13,8 @@ let shuffle = false;
 let repeat = 'off';    // off | all | one
 let order = [];        // ordre aléatoire
 let lastSave = 0;
+// Position à reprendre au chargement, remise à zéro à chaque nouveau morceau (l'ancienne s'appliquait au suivant).
+let resumeAt = 0;
 
 export const el = audio;
 export const current = () => (index >= 0 ? findTrack(queue[index]) : null);
@@ -21,7 +23,7 @@ export const state = () => ({ shuffle, repeat, queue: [...queue], index });
 
 function remember() {
   const t = current();
-  if (t) store.set(RESUME, { key: t.key, time: Math.floor(audio.currentTime || 0), queue, index });
+  if (t) store.set(RESUME, { key: t.key, time: Math.floor(resumeAt || audio.currentTime || 0), queue, index });
 }
 
 function shuffled(n, first) {
@@ -30,15 +32,16 @@ function shuffled(n, first) {
   return first >= 0 ? [first, ...a] : a;
 }
 
+audio.addEventListener('loadedmetadata', () => { const at = resumeAt; resumeAt = 0; if (at > 0) audio.currentTime = Math.max(0, Math.min(at, (audio.duration || at + 1) - 1)); });
 let wanted = false; // l'auditeur a demandé le son : sinon (reprise silencieuse) une erreur ne s'affiche pas
 function load(i, { autoplay = true, at = 0 } = {}) {
   wanted = autoplay;
+  resumeAt = at;
   index = i;
   const t = current();
   if (!t) return;
   const start = (src) => {
     audio.src = src;
-    if (at > 0) audio.addEventListener('loadedmetadata', () => { audio.currentTime = Math.min(at, (audio.duration || at + 1) - 1); }, { once: true });
     if (autoplay) audio.play().catch((e) => { if (e?.name === 'NotAllowedError') emit('player', { type: 'blocked' }); });
   };
   // Musique importée (26.1) : le son est lu dans la base de l'appareil seulement maintenant.
@@ -72,7 +75,7 @@ export function toggle() {
   if (!audio.paused) return audio.pause();
   wanted = true;
   // Après un échec de chargement (réseau coupé…), on retente au lieu d'annoncer « appuie sur lecture ».
-  if (audio.error && audio.src) { const at = audio.currentTime; audio.load(); if (at) audio.addEventListener('loadedmetadata', () => { audio.currentTime = at; }, { once: true }); }
+  if (audio.error && audio.src) { const at = audio.currentTime || resumeAt; audio.load(); resumeAt = at; }
   audio.play().catch((e) => { if (e?.name === 'NotAllowedError') emit('player', { type: 'blocked' }); else if (!audio.src) emit('player', { type: 'error' }); });
 }
 
@@ -92,7 +95,7 @@ function step(dir) {
 export const next = () => step(1);
 /** Précédent : revient au début si plus de 3 secondes ont été écoutées. */
 export function prev() {
-  if (audio.currentTime > 3 || (!shuffle && index === 0 && repeat !== 'all')) { audio.currentTime = 0; return; }
+  if (audio.currentTime > 3 || (repeat !== 'all' && (shuffle ? order.indexOf(index) <= 0 : index === 0))) { audio.currentTime = 0; return; }
   step(-1);
 }
 

@@ -1,10 +1,10 @@
-import { h, icon, clock } from '../core/dom.js?v=202612270005';
-import { on } from '../core/bus.js?v=202612270005';
-import * as cat from '../core/catalog.js?v=202612270005';
-import * as player from '../core/player.js?v=202612270005';
-import { app } from '../core/platform.js?v=202612270005';
-import { appNotice } from '../ui/app-notice.js?v=202612270005';
-import { go } from '../router.js?v=202612270005';
+import { h, icon, clock } from '../core/dom.js?v=202612270300';
+import { on } from '../core/bus.js?v=202612270300';
+import * as cat from '../core/catalog.js?v=202612270300';
+import * as player from '../core/player.js?v=202612270300';
+import { app } from '../core/platform.js?v=202612270300';
+import { appNotice } from '../ui/app-notice.js?v=202612270300';
+import { go } from '../router.js?v=202612270300';
 
 export default function home(page) {
   const vols = cat.available();

@@ -1,5 +1,6 @@
-import { h, icon } from '../../core/dom.js?v=202612270005';
-import { listPosts, postCard, composer, deletePost } from './posts.js?v=202612270005';
+import { h, icon } from '../../core/dom.js?v=202612270300';
+import { toast } from '../../ui/overlay.js?v=202612270300';
+import { listPosts, postCard, composer, deletePost } from './posts.js?v=202612270300';
 
 export default function feed(body) {
   const list = h('div', { style: { display: 'grid', gap: '14px' } });
@@ -21,6 +22,6 @@ export default function feed(body) {
       for (const p of items) list.append(postCard(p, { onDelete: (x) => deletePost(x, () => load(false)) }));
       offset += items.length;
       more.hidden = offset >= (r?.total || 0);
-    } catch (e) { list.replaceChildren(h('p.empty', { text: e.message })); }
+    } catch (e) { if (append) toast(e.message); else list.replaceChildren(h('p.empty', { text: e.message })); }
   }
 }

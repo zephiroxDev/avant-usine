@@ -1,8 +1,8 @@
-import { h, icon } from '../../core/dom.js?v=202612270005';
-import { act } from '../../core/api.js?v=202612270005';
-import * as cat from '../../core/catalog.js?v=202612270005';
-import { account } from '../../core/account.js?v=202612270005';
-import { sheet, toast } from '../../ui/overlay.js?v=202612270005';
+import { h, icon } from '../../core/dom.js?v=202612270300';
+import { act } from '../../core/api.js?v=202612270300';
+import * as cat from '../../core/catalog.js?v=202612270300';
+import { account } from '../../core/account.js?v=202612270300';
+import { sheet, toast } from '../../ui/overlay.js?v=202612270300';
 
 export function songDate(d) {
   if (!d) return '';
@@ -14,6 +14,7 @@ export function songDate(d) {
 
 export default function chronologie(body, query) {
   let dates = new Map();
+  let asked = query.get('morceau'); // ouvert une seule fois, pas à chaque enregistrement
   const input = h('input.input', { type: 'search', placeholder: 'Chercher un morceau', autocomplete: 'off', spellcheck: 'false', 'aria-label': 'Chercher un morceau dans la chronologie' });
   const list = h('div');
   body.append(h('div.search-field', { style: { maxWidth: '480px', marginBottom: '8px' } }, icon('search'), input), list);
@@ -26,7 +27,7 @@ export default function chronologie(body, query) {
       const rows = (await act('au_repertoire', 'list')) || [];
       dates = new Map(rows.map((r) => [r.track, r]));
       paint();
-      const k = query.get('morceau');
+      const k = asked; asked = '';
       if (k && cat.track(k)) edit(cat.track(k));
     } catch (e) { list.replaceChildren(h('p.empty', { text: e.message })); }
   }

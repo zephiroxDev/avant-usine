@@ -1,12 +1,12 @@
-import { h, icon } from '../core/dom.js?v=202612270005';
-import { on } from '../core/bus.js?v=202612270005';
-import * as cat from '../core/catalog.js?v=202612270005';
-import * as lib from '../core/library.js?v=202612270005';
-import * as player from '../core/player.js?v=202612270005';
-import { trackRow, markCurrent } from '../ui/track.js?v=202612270005';
-import { sheet, toast } from '../ui/overlay.js?v=202612270005';
-import { popMenu } from '../ui/motion.js?v=202612270005';
-import { go } from '../router.js?v=202612270005';
+import { h, icon } from '../core/dom.js?v=202612270300';
+import { on } from '../core/bus.js?v=202612270300';
+import * as cat from '../core/catalog.js?v=202612270300';
+import * as lib from '../core/library.js?v=202612270300';
+import * as player from '../core/player.js?v=202612270300';
+import { trackRow, markCurrent } from '../ui/track.js?v=202612270300';
+import { sheet, toast } from '../ui/overlay.js?v=202612270300';
+import { popMenu } from '../ui/motion.js?v=202612270300';
+import { go } from '../router.js?v=202612270300';
 
 export default function playlistPage(page, { id }) {
   const head = h('header.wrap.page-head');
@@ -42,7 +42,7 @@ export default function playlistPage(page, { id }) {
   function rename() {
     const p = lib.playlist(id);
     sheet('Renommer la playlist', (b, s) => {
-      const input = h('input.input', { type: 'text', maxlength: '80', value: p.name, autocomplete: 'off', spellcheck: 'false' });
+      const input = h('input.input', { type: 'text', maxlength: String(lib.MAX_NAME), value: p.name, autocomplete: 'off', spellcheck: 'false' });
       b.append(h('form.field', { onsubmit: (e) => { e.preventDefault(); const name = input.value.trim(); if (!name) { input.focus(); return; } lib.renamePlaylist(id, name); document.title = name + ' · Avant l’usine'; s.close(); toast('Playlist renommée.'); } },
         h('label.field', h('span', { text: 'Nom' }), input),
         h('div.row-actions', h('button.btn.btn-main', { type: 'submit', text: 'Enregistrer' }))));
@@ -51,7 +51,7 @@ export default function playlistPage(page, { id }) {
 
   function duplicate() {
     const p = lib.playlist(id);
-    const copy = lib.createPlaylist(p.name.slice(0, 72) + ' (copie)');
+    const copy = lib.createPlaylist(p.name.slice(0, lib.MAX_NAME - 8) + ' (copie)');
     if (!copy) { toast('Tu as déjà ' + lib.MAX_PLAYLISTS + ' playlists : supprimes-en une pour en créer une nouvelle.'); return; }
     p.keys.forEach((k) => lib.addToPlaylist(copy.id, k));
     toast('Playlist dupliquée.'); go('/playlist/' + copy.id);

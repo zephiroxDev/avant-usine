@@ -1,19 +1,23 @@
-import { h, icon } from '../core/dom.js?v=202612270005';
-import { on } from '../core/bus.js?v=202612270005';
-import * as acc from '../core/account.js?v=202612270005';
-import { toast, confirm } from '../ui/overlay.js?v=202612270005';
-import { go } from '../router.js?v=202612270005';
+import { h, icon } from '../core/dom.js?v=202612270300';
+import { on } from '../core/bus.js?v=202612270300';
+import * as acc from '../core/account.js?v=202612270300';
+import { toast, confirm } from '../ui/overlay.js?v=202612270300';
+import { go } from '../router.js?v=202612270300';
 
 export default function accountPage(page, { section }) {
-  if (section) return import('./settings.js?v=202612270005').then((m) => m.default(page, section));
+  if (section) return import('./settings.js?v=202612270300').then((m) => m.default(page, section));
   const body = h('div.wrap');
   page.append(body);
+  let typing = false;    // formulaire affiché : à ne pas reconstruire sous les doigts
+  let recovering = false; // choix d'un nouveau mot de passe
   paint();
   const offs = [on('account', paint), on('password-recovery', () => paintRecovery())];
   return () => offs.forEach((f) => f());
 
   function paint() {
     const me = acc.account();
+    if (recovering || (typing && !me)) return;
+    typing = false;
     document.title = (me ? 'Mon compte' : 'Se connecter') + ' · Avant l’usine';
     if (!acc.isReady()) { body.replaceChildren(h('div.loading', h('div.spin', { role: 'status', 'aria-label': 'Chargement' }))); return; }
     if (!me) return paintSignIn();
@@ -40,6 +44,7 @@ export default function accountPage(page, { section }) {
   }
 
   function paintSignIn(mode = 'in') {
+    typing = true;
     document.title = (mode === 'up' ? 'Créer un compte' : mode === 'reset' ? 'Mot de passe oublié' : 'Se connecter') + ' · Avant l’usine';
     const email = h('input.input', { type: 'email', autocomplete: 'email', inputmode: 'email', spellcheck: 'false', required: true });
     const pass = h('input.input', { type: 'password', autocomplete: mode === 'up' ? 'new-password' : 'current-password', minlength: '8', required: mode !== 'reset' });
@@ -78,9 +83,10 @@ export default function accountPage(page, { section }) {
   }
 
   function paintRecovery() {
+    recovering = true; typing = false;
     const pass = h('input.input', { type: 'password', autocomplete: 'new-password', minlength: '8', required: true });
     body.replaceChildren(h('header.page-head', h('h1.title', { text: 'Nouveau mot de passe' })),
-      h('form', { style: { display: 'grid', gap: '16px', maxWidth: '420px' }, onsubmit: async (e) => { e.preventDefault(); try { await acc.updatePassword(pass.value); toast('Mot de passe modifié.'); paint(); } catch (err) { toast(err.message); } } },
+      h('form', { style: { display: 'grid', gap: '16px', maxWidth: '420px' }, onsubmit: async (e) => { e.preventDefault(); try { await acc.updatePassword(pass.value); recovering = false; toast('Mot de passe modifié.'); paint(); } catch (err) { toast(err.message); } } },
         h('label.field', h('span', { text: 'Choisis un mot de passe (8 caractères minimum)' }), pass),
         h('div.row-actions', h('button.btn.btn-main', { type: 'submit', text: 'Enregistrer' }))));
   }

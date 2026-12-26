@@ -2,11 +2,11 @@
 // (moteur statistics-engine-17v01 de l'ancien site, comme la page Mon année). Quatre styles, tirés au hasard pour
 // chaque membre et chaque année (toujours le même pour un même membre et une même année). Fond sonore : le morceau
 // n°1 du membre. Se termine sur la page Mon année.
-import { h, fr } from '../core/dom.js?v=202612270005';
-import { rpc } from '../core/api.js?v=202612270005';
-import { account } from '../core/account.js?v=202612270005';
-import * as cat from '../core/catalog.js?v=202612270005';
-import * as player from '../core/player.js?v=202612270005';
+import { h, fr } from '../core/dom.js?v=202612270300';
+import { rpc } from '../core/api.js?v=202612270300';
+import { account } from '../core/account.js?v=202612270300';
+import * as cat from '../core/catalog.js?v=202612270300';
+import * as player from '../core/player.js?v=202612270300';
 
 export const STYLES = [
   { id: 'vinyle', name: 'Vinyle' },
@@ -192,20 +192,23 @@ export async function playWrapped(year, opts = {}) {
   const music = new Audio();
   music.preload = 'auto';
   let muted = false, fadeT = 0;
+  let hidPause = false; // mise en pause par le passage à une autre appli : on reprend au retour
 
+  let i = -1, t0 = 0, elapsed = 0, paused = true, raf = 0, holdT = 0, started = false;
+  // 27.1 : ✕ et Échap marchent aussi pendant la préparation.
+  close.onclick = () => end(false);
+  document.addEventListener('keydown', onKey, true);
   let data;
-  try { data = slidesOf(ready || await collect(year), year, me.name); }
-  catch (e) { stage.replaceChildren(h('div.wr-slide.on', h('p.wr-lead', { text: e.message || 'Impossible de préparer ta vidéo pour le moment.' }), h('button.wr-btn.wr-main', { type: 'button', text: 'Fermer', onclick: () => end(false) }))); close.onclick = () => end(false); return; }
+  try { data = slidesOf(ready || await collect(year), year, me.name); if (open !== root) return; }
+  catch (e) { if (open !== root) return; stage.replaceChildren(h('div.wr-slide.on', h('p.wr-lead', { text: e.message || 'Impossible de préparer ta vidéo pour le moment.' }), h('button.wr-btn.wr-main', { type: 'button', text: 'Fermer', onclick: () => end(false) }))); return; }
   const { slides, recap } = data;
   if (!recap.minutes) {
     stage.replaceChildren(h('div.wr-slide.on', h('p.wr-lead', { text: 'Pas encore assez d’écoute en ' + year + ' pour faire ta vidéo.' }), h('button.wr-btn.wr-main', { type: 'button', text: 'Fermer', onclick: () => end(false) })));
-    close.onclick = () => end(false);
     return;
   }
   const topTrack = recap.top?.key ? cat.track(recap.top.key) : null;
   if (topTrack?.src) music.src = topTrack.src;
 
-  let i = -1, t0 = 0, elapsed = 0, paused = true, raf = 0, holdT = 0, started = false;
   bars.replaceChildren(...slides.map(() => h('i', h('b'))));
 
   // Écran de départ : le toucher sert aussi d'autorisation pour le son (navigateurs et téléphones).
@@ -233,12 +236,12 @@ export async function playWrapped(year, opts = {}) {
     const step = (now) => { const k = Math.min(1, (now - s) / ms); music.volume = muted ? 0 : from + (to - from) * k; if (k < 1) fadeT = requestAnimationFrame(step); };
     fadeT = requestAnimationFrame(step);
   }
-  const ctx = { finish: () => end(true), share: () => { pause(true); shareImage(recap, style).catch(() => {}); }, restart: () => go(0) };
+  const ctx = { finish: () => end(true), share: () => { pause(true); shareImage(recap, style).catch(() => {}).finally(() => { if (open === root) pause(false); }); }, restart: () => go(0) };
 
   function go(n) {
     if (n < 0) n = 0;
     if (n >= slides.length) { end(true); return; }
-    i = n; elapsed = 0; t0 = performance.now(); paused = false;
+    i = n; elapsed = 0; t0 = performance.now(); paused = false; root.classList.remove('paused');
     const s = slides[i];
     const el = h('div.wr-slide', { dataset: { id: s.id } }, s.build(ctx));
     stage.replaceChildren(el);
@@ -280,21 +283,18 @@ export async function playWrapped(year, opts = {}) {
   });
   frame.addEventListener('pointercancel', () => { clearTimeout(holdT); if (longPress) pause(false); down = 0; });
   frame.addEventListener('contextmenu', (e) => e.preventDefault());
-  const onKey = (e) => {
+  function onKey(e) {
     if (e.key === 'Escape') { e.stopPropagation(); end(false); }
-    else if (!started && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); begin(); }
+    else if (!started && (e.key === 'Enter' || e.key === ' ')) { if (e.target.closest?.('button') && !e.target.closest('.wr-start')) return; e.preventDefault(); if (stage.querySelector('.wr-start')) begin(); }
     else if (started && e.key === 'ArrowRight') go(i + 1);
     else if (started && e.key === 'ArrowLeft') go(i - 1);
     else if (started && e.key === ' ') { e.preventDefault(); pause(!paused); }
-  };
-  document.addEventListener('keydown', onKey, true);
-  let hidPause = false; // mise en pause par le passage à une autre appli : on reprend au retour
-  const onHide = () => {
+  }
+  function onHide() {
     if (document.hidden) { if (started && !paused) { hidPause = true; pause(true); } music.pause(); }
     else if (started) { if (hidPause) { hidPause = false; pause(false); } if (music.src) music.play().catch(() => {}); }
-  };
+  }
   document.addEventListener('visibilitychange', onHide);
-  close.onclick = () => end(false);
   sound.onclick = () => { muted = !muted; music.volume = muted ? 0 : 0.55; sound.classList.toggle('off', muted); sound.setAttribute('aria-label', muted ? 'Remettre le son' : 'Couper le son'); };
 
   function end(toPage) {

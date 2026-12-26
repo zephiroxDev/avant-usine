@@ -1,12 +1,12 @@
 // Outils du Studio. Chaque fonction reçoit le conteneur de l'outil et le remplit.
-import { h } from '../../core/dom.js?v=202612270005';
-import { act, rpc, client } from '../../core/api.js?v=202612270005';
-import * as cat from '../../core/catalog.js?v=202612270005';
-import { sheet, toast, confirm } from '../../ui/overlay.js?v=202612270005';
-import { forgetLyrics, dress, isSung } from '../../core/lyrics.js?v=202612270005';
-import { forgetCredits } from '../../core/credits.js?v=202612270005';
-import { openPreview, withText, diffLines } from '../../core/preview.js?v=202612270005';
-import { autoRepeat } from '../../core/paste.js?v=202612270005';
+import { h } from '../../core/dom.js?v=202612270300';
+import { act, rpc, client } from '../../core/api.js?v=202612270300';
+import * as cat from '../../core/catalog.js?v=202612270300';
+import { sheet, toast, confirm } from '../../ui/overlay.js?v=202612270300';
+import { forgetLyrics, dress, isSung } from '../../core/lyrics.js?v=202612270300';
+import { forgetCredits } from '../../core/credits.js?v=202612270300';
+import { openPreview, withText, diffLines } from '../../core/preview.js?v=202612270300';
+import { autoRepeat } from '../../core/paste.js?v=202612270300';
 
 const when = (iso) => { try { return new Date(iso).toLocaleString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }); } catch { return ''; } };
 const title = (key) => cat.track(key)?.title || key || 'Morceau';
@@ -206,7 +206,11 @@ export async function membres(box) {
   input.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(load, 300); });
   load();
   async function load() {
-    const rows = (await act('au_moderation_v12', 'members', { query: input.value.trim(), offset: 0 })) || [];
+    const q = input.value.trim();
+    let rows;
+    try { rows = (await act('au_moderation_v12', 'members', { query: q, offset: 0 })) || []; }
+    catch (e) { list.replaceChildren(empty(e.message)); return; }
+    if (q !== input.value.trim()) return; // réponse d'une recherche déjà remplacée
     list.replaceChildren(...(rows.length ? rows.map((m) => row((m.nickname || m.profile?.nickname || 'Membre') + (m.moderator ? ' · modérateur' : '') + (m.sanction ? ' · suspendu' : ''), (m.created_at ? 'Inscrit le ' + when(m.created_at) : ''),
       btn('Suspendre', async () => { const minutes = await ask('Suspendre', 'Durée en minutes (ex. 1440 = 1 jour)', { ok: 'Suivant', multiline: false, value: '1440', required: true }); if (minutes == null) return; const reason = await ask('Raison', 'Explique la raison (visible par le membre)', { ok: 'Suspendre', required: true }); if (reason == null) return; await act('au_moderation_v12', 'sanction', { id: m.id, kind: 'temporary', minutes: Number(minutes), reason }); toast('Membre suspendu.'); load(); }),
       m.sanction ? btn('Lever la suspension', async () => { await act('au_moderation_v12', 'restore', { id: m.id }); toast('Suspension levée.'); load(); }) : null,
@@ -223,7 +227,11 @@ export async function contenus(box) {
   paint();
   async function paint() {
     tabs.replaceChildren(...[['annotations', 'Explications'], ['posts', 'Publications']].map(([id, label]) => h('button.chip', { type: 'button', 'aria-pressed': String(id === kind), text: label, onclick: () => { kind = id; paint(); } })));
-    const rows = (await rpc('au_admin_list', { p_kind: kind, p_offset: 0 })) || [];
+    const now = kind;
+    let rows;
+    try { rows = (await rpc('au_admin_list', { p_kind: now, p_offset: 0 })) || []; }
+    catch (e) { list.replaceChildren(empty(e.message)); return; }
+    if (now !== kind) return;
     const items = Array.isArray(rows) ? rows : rows.items || [];
     list.replaceChildren(...(items.length ? items.map((r) => row((r.title || r.quote || title(r.song_key || r.track_key)) + (r.hidden_at ? ' · masqué' : ''), (r.body || '') + '\n' + (r.author_name || '') + ' · ' + when(r.created_at),
       btn(r.hidden_at ? 'Réafficher' : 'Masquer', async () => { await rpc('au_admin_moderate', { p_kind: kind, p_id: r.id, p_hidden: !r.hidden_at }); paint(); })))
@@ -256,7 +264,7 @@ export async function campagnes(box) {
       const t = h('input.input', { value: c.title || '', maxlength: '100' });
       const body = h('textarea.input', { maxlength: '1000' }); body.value = c.body || '';
       const topic = h('select.input', [['patches', 'Nouveautés'], ['community', 'Communauté'], ['lyrics', 'Paroles'], ['return', 'Retour'], ['download', 'Applications']].map(([v, l]) => h('option', { value: v, selected: c.topic === v, text: l })));
-      const due = h('input.input', { type: 'datetime-local', value: c.due_at ? new Date(c.due_at).toISOString().slice(0, 16) : '' });
+      const due = h('input.input', { type: 'datetime-local', value: c.due_at ? new Date(new Date(c.due_at) - new Date(c.due_at).getTimezoneOffset() * 60000).toISOString().slice(0, 16) : '' });
       b.append(h('form', { style: { display: 'grid', gap: '12px' }, onsubmit: async (e) => {
         e.preventDefault();
         try { await act('au_release22', 'campaign_save', { title: t.value.trim(), body: body.value.trim(), topic: topic.value, due_at: due.value ? new Date(due.value).toISOString() : null }); s.close(); toast('Brouillon de campagne enregistré.'); campagnes(box); }
@@ -306,7 +314,7 @@ export async function visites(box) {
 }
 
 // 26.2 : outils des propositions d'infos et des volumes en préparation.
-export { infos, preparation } from './prep-tools.js?v=202612270005';
-export { chiffres, synchronisations } from './sync-tools.js?v=202612270005';
-export { couplets } from './couplets.js?v=202612270005';
-export { pochettes } from './covers.js?v=202612270005';
+export { infos, preparation } from './prep-tools.js?v=202612270300';
+export { chiffres, synchronisations } from './sync-tools.js?v=202612270300';
+export { couplets } from './couplets.js?v=202612270300';
+export { pochettes } from './covers.js?v=202612270300';

@@ -1,11 +1,11 @@
-import { h, icon } from '../../core/dom.js?v=202612270005';
-import { rpc } from '../../core/api.js?v=202612270005';
-import * as cat from '../../core/catalog.js?v=202612270005';
-import * as player from '../../core/player.js?v=202612270005';
-import { account } from '../../core/account.js?v=202612270005';
-import { record } from '../../core/stats.js?v=202612270005';
-import * as local from '../../core/local.js?v=202612270005';
-import { localOnly } from '../../core/platform.js?v=202612270005';
+import { h, icon } from '../../core/dom.js?v=202612270300';
+import { rpc } from '../../core/api.js?v=202612270300';
+import * as cat from '../../core/catalog.js?v=202612270300';
+import * as player from '../../core/player.js?v=202612270300';
+import { account } from '../../core/account.js?v=202612270300';
+import { record } from '../../core/stats.js?v=202612270300';
+import * as local from '../../core/local.js?v=202612270300';
+import { localOnly } from '../../core/platform.js?v=202612270300';
 
 const LEVELS = [
   { id: 'easy', label: 'Tranquille', seconds: 10, hint: '10 secondes d’écoute' },
@@ -41,7 +41,10 @@ export default function blindTest(body, query) {
       h('span', { text: l.label }), h('small', { text: l.hint })));
     levelBtns.forEach((b) => { if (b.getAttribute('aria-pressed') === 'true') b.style.outline = '2px solid var(--accent)'; });
     const roundBtns = ROUNDS.map((n) => h('button.chip', { type: 'button', 'aria-pressed': String(n === rounds), text: n + ' morceaux', onclick: () => { rounds = n; setup(); } }));
-    const selCount = h('span', { text: pool.size + ' morceaux sélectionnés' });
+    const picked = () => pool.size + (pool.size > 1 ? ' morceaux sélectionnés' : ' morceau sélectionné');
+    const selCount = h('span', { text: picked() });
+    const startBtn = h('button.btn.btn-main', { type: 'button', disabled: pool.size < 4, onclick: start }, icon('play'), h('span', { text: 'Lancer la partie' }));
+    const few = h('p.note', { hidden: pool.size >= 4, text: 'Sélectionne au moins 4 morceaux.' });
     // Le panneau reste ouvert quand on coche un volume entier (l'écran est reconstruit, l'état ouvert est conservé).
     const picker = h('details.tile', { open: pickerOpen, ontoggle: (e) => { pickerOpen = e.target.open; } }, h('summary', { style: { cursor: 'pointer', fontWeight: '600' } }, 'Choisir les morceaux · ', selCount),
       h('div.row-actions', { style: { margin: '12px 0' } },
@@ -52,15 +55,19 @@ export default function blindTest(body, query) {
           h('input', { type: 'checkbox', checked: v.tracks.every((t) => pool.has(t.key)), onchange: (e) => { v.tracks.forEach((t) => (e.target.checked ? pool.add(t.key) : pool.delete(t.key))); setup(); } }), v.title)),
         h('div', { style: { display: 'grid', gap: '6px', gridTemplateColumns: 'repeat(auto-fill,minmax(min(100%,230px),1fr))' } },
           v.tracks.map((t) => h('label', { style: { display: 'flex', gap: '10px', alignItems: 'center', minWidth: '0' } },
-            h('input', { type: 'checkbox', checked: pool.has(t.key), onchange: (e) => { if (e.target.checked) pool.add(t.key); else pool.delete(t.key); selCount.textContent = pool.size + ' morceaux sélectionnés'; } }),
+            h('input', { type: 'checkbox', checked: pool.has(t.key), onchange: (e) => {
+              if (e.target.checked) pool.add(t.key); else pool.delete(t.key);
+              selCount.textContent = picked(); startBtn.disabled = pool.size < 4; few.hidden = pool.size >= 4;
+              e.target.closest('fieldset').querySelector('legend input').checked = v.tracks.every((x) => pool.has(x.key));
+            } }),
             h('span', { style: { minWidth: '0', textWrap: 'balance' }, text: t.title })))))));
     const history = h('div');
     body.replaceChildren(h('div', { style: { display: 'grid', gap: '22px', maxWidth: '760px' } },
       h('div', { style: { display: 'grid', gap: '10px' } }, h('h2', { style: { fontSize: '22px' }, text: 'Niveau' }), h('div', { style: { display: 'grid', gap: '10px' } }, levelBtns)),
       h('div', { style: { display: 'grid', gap: '10px' } }, h('h2', { style: { fontSize: '22px' }, text: 'Longueur de la partie' }), h('div.row-actions', roundBtns)),
       picker,
-      h('div.row-actions', h('button.btn.btn-main', { type: 'button', disabled: pool.size < 4, onclick: start }, icon('play'), h('span', { text: 'Lancer la partie' }))),
-      pool.size < 4 ? h('p.note', { text: 'Sélectionne au moins 4 morceaux.' }) : null,
+      h('div.row-actions', startBtn),
+      few,
       history));
     if (account() && !mine) rpc('au_blind_history_17v01').then((r) => {
       if (!r?.games) return;
@@ -70,6 +77,7 @@ export default function blindTest(body, query) {
   }
 
   function start() {
+    if (pool.size < 4) return;
     const keys = shuffle([...pool]).slice(0, rounds);
     game = { id: uuid(), keys, i: 0, score: 0, played: 0, skipped: 0, answeredAt: 0 };
     resumeMain = player.isPlaying();
@@ -107,15 +115,18 @@ export default function blindTest(body, query) {
   }
 
   function play() {
-    const { t } = game.view;
+    if (!game?.view) return;
+    const view = game.view;
+    const here = () => game?.view === view && !game.done; // extrait passé ou partie quittée pendant le chargement
     const go = () => {
+      if (!here()) return;
       const d = extract.duration || 120;
       extract.currentTime = Math.max(5, d * (0.2 + Math.random() * 0.4));
       clearTimeout(stopTimer);
       // Le minuteur et le chrono démarrent quand le son sort vraiment (le chargement après le saut
       // pouvait durer plus d'1 s : en Expert, on n'entendait parfois presque rien).
       const begin = () => {
-        if (!game || game.done) { extract.pause(); return; }
+        if (!here()) return;
         clearTimeout(stopTimer);
         stopTimer = setTimeout(() => extract.pause(), level.seconds * 1000);
         if (!game.started) { game.started = performance.now(); tick(); }
@@ -127,7 +138,6 @@ export default function blindTest(body, query) {
       game.view.listen.lastChild.textContent = 'Réécouter l’extrait';
     };
     if (extract.readyState >= 1) go(); else extract.addEventListener('loadedmetadata', go, { once: true });
-    void t;
   }
 
   function tick() {
@@ -155,7 +165,8 @@ export default function blindTest(body, query) {
       else if (b.dataset.key === key) b.style.outline = '2px solid var(--danger)';
       else b.style.opacity = '.5';
     }
-    if (!mine) record('blind_round', { gameId: game.id, trackKey: t.key, difficulty: level.id, correct, responseMs, round: game.i + 1 });
+    // Réponse donnée sans écouter : pas de temps, donc pas de mesure (le serveur refuse).
+    if (!mine && responseMs != null) record('blind_round', { gameId: game.id, trackKey: t.key, difficulty: level.id, correct, responseMs, round: game.i + 1 });
     after.replaceChildren(
       h('p', { style: { fontWeight: '600', color: correct ? 'var(--ok)' : 'var(--danger)', alignSelf: 'center' }, text: correct ? 'Bien joué.' : key ? 'Raté : c’était « ' + t.title + ' ».' : 'C’était « ' + t.title + ' ».' }),
       h('button.btn.btn-main', { type: 'button', text: game.i + 1 < game.keys.length ? 'Morceau suivant' : 'Voir le résultat', onclick: next }));

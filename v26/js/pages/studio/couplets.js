@@ -3,13 +3,13 @@
 // inconnue, et musiques importées.
 // Stockage : morceau synchronisé = pistes « tracks »/« line_tracks » de la synchronisation (au_sync) ; morceau sans
 // synchronisation = au_couplets_27 ; musique importée = sur l'appareil.
-import { h } from '../../core/dom.js?v=202612270005';
-import { act } from '../../core/api.js?v=202612270005';
-import * as cat from '../../core/catalog.js?v=202612270005';
-import { forgetLyrics, artistsOf, dress, isSung, ARTIST_COLORS } from '../../core/lyrics.js?v=202612270005';
-import { featNames, forgetCredits, fold } from '../../core/credits.js?v=202612270005';
-import { isCreator, sendSync, thanks } from '../../core/creator.js?v=202612270005';
-import { sheet, toast } from '../../ui/overlay.js?v=202612270005';
+import { h } from '../../core/dom.js?v=202612270300';
+import { act } from '../../core/api.js?v=202612270300';
+import * as cat from '../../core/catalog.js?v=202612270300';
+import { forgetLyrics, artistsOf, dress, isSung, ARTIST_COLORS } from '../../core/lyrics.js?v=202612270300';
+import { featNames, forgetCredits, fold } from '../../core/credits.js?v=202612270300';
+import { isCreator, sendSync, thanks } from '../../core/creator.js?v=202612270300';
+import { sheet, toast } from '../../ui/overlay.js?v=202612270300';
 
 /** Ouvre l'outil dans une fenêtre (page d'un morceau, options d'une musique importée). */
 export function openCouplets(key, after) {
@@ -52,12 +52,14 @@ export async function couplets(box, initialKey = '', { single = false } = {}) {
       given = t?.couplets;
     } else {
       try { data = await act('au_sync', 'published', { track: k }); } catch { data = null; }
+      if (key !== k) return; // morceau changé entre-temps
       if (data?.lines?.length && !Array.isArray(data.tracks)) data = fromLegacy(data);
       if (!data?.lines?.length) {
-        try { const src = await act('au_sync', 'source', { track: k }); data = { text: true, lines: (src.lines || []).map((x) => (typeof x === 'string' ? x : x?.text || '')) }; }
-        catch (e) { work.replaceChildren(h('p.empty', { text: e.message })); return; }
+        try { const src = await act('au_sync', 'source', { track: k }); data = { text: true, lines: (src.lines || []).map((x) => (typeof x === 'string' ? x : x?.text || '')) }; if (key !== k) return; }
+        catch (e) { if (key !== k) return; work.replaceChildren(h('p.empty', { text: e.message })); return; }
       }
       if (data.text || !artistsOf(data).length) given = await act('au_couplets_27', 'get', { track: k }).catch(() => null);
+      if (key !== k) return;
     }
     if (!data.lines.length) {
       work.replaceChildren(h('p.empty', { text: 'Ce morceau n’a pas encore de paroles. Ajoute-les d’abord, puis reviens dire qui chante quoi.' }));
@@ -203,7 +205,7 @@ export async function couplets(box, initialKey = '', { single = false } = {}) {
       const pauses = (data.tracks || []).find((x) => Array.isArray(x?.pauses))?.pauses;
       const tracks = clean.map((a, k) => ({ ...a, kind: k ? 'voice' : 'main', artist: true, ...(k === 0 && pauses ? { pauses } : {}) }));
       if (local) {
-        const store = await import('../../core/local.js?v=202612270005');
+        const store = await import('../../core/local.js?v=202612270300');
         await store.updateTrack(cat.track(key).id, data.text ? { couplets: { lines: data.lines, artists: clean, line_tracks: assign } } : { lyrics: { ...data, tracks, line_tracks: assign } });
       } else if (data.text) {
         direct = !!(await act('au_couplets_27', 'propose', { track: key, lines: data.lines, artists: clean, line_tracks: assign }))?.direct;

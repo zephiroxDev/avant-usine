@@ -1,19 +1,20 @@
-import { rich } from '../../ui/links.js?v=202612270005';
-import { h, icon } from '../../core/dom.js?v=202612270005';
-import { act } from '../../core/api.js?v=202612270005';
-import { account } from '../../core/account.js?v=202612270005';
-import { on } from '../../core/bus.js?v=202612270005';
-import { toast, confirm } from '../../ui/overlay.js?v=202612270005';
-import { avatarOf, openProfile } from './membres.js?v=202612270005';
-import { go, setQuery } from '../../router.js?v=202612270005';
+import { rich } from '../../ui/links.js?v=202612270300';
+import { h, icon } from '../../core/dom.js?v=202612270300';
+import { act } from '../../core/api.js?v=202612270300';
+import { account } from '../../core/account.js?v=202612270300';
+import { on } from '../../core/bus.js?v=202612270300';
+import { toast, confirm } from '../../ui/overlay.js?v=202612270300';
+import { avatarOf, openProfile } from './membres.js?v=202612270300';
+import { go, setQuery } from '../../router.js?v=202612270300';
 
 const when = (iso) => { try { const d = new Date(iso); const today = new Date().toDateString() === d.toDateString(); return today ? d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }); } catch { return ''; } };
 
 export default function messages(body, query) {
   let poll = 0;
+  let gone = false;
   paint();
-  const off = on('account', paint);
-  return () => { off(); clearInterval(poll); };
+  const off = on('member', paint);
+  return () => { off(); gone = true; clearInterval(poll); };
 
   function paint() {
     clearInterval(poll);
@@ -43,14 +44,21 @@ export default function messages(body, query) {
     body.replaceChildren(h('div.loading', h('div.spin', { role: 'status', 'aria-label': 'Chargement' })));
     let data;
     try { data = await act('au_social', 'thread', { peer }); } catch (e) { body.replaceChildren(h('p.empty', { text: e.message })); return; }
+    if (gone || !account()) return;
     const me = account().id;
     const list = h('div', { style: { display: 'grid', gap: '10px', padding: '8px 0 16px' }, role: 'log', 'aria-live': 'polite' });
+    let shown = '';
+    /** Vrai si la conversation a changé depuis le dernier passage. */
     const paintItems = (items) => {
+      const now = JSON.stringify(items.map((m) => [m.id, m.body]));
+      if (now === shown) return false;
+      shown = now;
       list.replaceChildren(...items.map((m) => h('div', { style: { justifySelf: m.sender === me ? 'end' : 'start', maxWidth: 'min(80%,520px)', padding: '10px 14px', borderRadius: '16px', background: m.sender === me ? 'var(--accent)' : 'var(--surface)', color: m.sender === me ? 'var(--accent-ink)' : 'var(--ink)' } },
         h('p.ugc', { style: { whiteSpace: 'pre-line' } }, rich(m.body)), h('p', { style: { fontSize: '12px', opacity: '.75', marginTop: '4px', textAlign: 'right' }, text: when(m.created_at) }))));
       if (!items.length) list.replaceChildren(h('p.note', { text: 'Commence la conversation.' }));
       const last = items.at(-1);
       if (last && last.sender !== me) act('au_social', 'read', { peer, id: last.id }).catch(() => {});
+      return true;
     };
     paintItems(data.items || []);
     const input = h('textarea.input', { maxlength: '2000', rows: '2', style: { minHeight: '56px' }, placeholder: 'Écris ton message', 'aria-label': 'Message' });
@@ -73,7 +81,7 @@ export default function messages(body, query) {
     list.lastElementChild?.scrollIntoView({ block: 'end' });
     clearInterval(poll);
     poll = setInterval(refresh, 15000);
-    async function refresh() { try { const d = await act('au_social', 'thread', { peer }); paintItems(d.items || []); list.lastElementChild?.scrollIntoView({ block: 'end', behavior: 'smooth' }); } catch { /* réessaie au prochain tour */ } }
+    async function refresh() { try { const d = await act('au_social', 'thread', { peer }); if (!gone && paintItems(d.items || [])) list.lastElementChild?.scrollIntoView({ block: 'end', behavior: 'smooth' }); } catch { /* réessaie au prochain tour */ } }
   }
 
   async function toggleBlock(peer, blockIt) {
@@ -84,7 +92,7 @@ export default function messages(body, query) {
   async function blocked() {
     try {
       const rows = (await act('au_social', 'blocked')) || [];
-      const { sheet } = await import('../../ui/overlay.js?v=202612270005');
+      const { sheet } = await import('../../ui/overlay.js?v=202612270300');
       sheet('Comptes bloqués', (b, s) => {
         if (!rows.length) b.append(h('p.empty', { text: 'Tu n’as bloqué personne.' }));
         for (const p of rows) b.append(h('div.choice', h('span', { text: p.nickname || 'Membre' }), h('button.btn.btn-soft.btn-sm', { type: 'button', text: 'Débloquer', onclick: async () => { try { await act('au_social', 'block', { peer: p.id, blocked: false }); toast('Membre débloqué.'); s.close(); } catch (e) { toast(e.message); } } })));

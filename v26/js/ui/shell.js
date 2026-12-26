@@ -1,15 +1,15 @@
 // En-tête, onglets, mini-lecteur et lecteur plein écran.
-import { h, icon, clock } from '../core/dom.js?v=202612270005';
-import { on } from '../core/bus.js?v=202612270005';
-import * as player from '../core/player.js?v=202612270005';
-import { getLyrics, locate, lineLetters, gapsOf, backSpan } from '../core/lyrics.js?v=202612270005';
-import { makeGap } from './gap-count.js?v=202612270005';
-import { credits } from '../core/credits.js?v=202612270005';
-import { go } from '../router.js?v=202612270005';
-import { favButton, addToPlaylist, markCurrent } from './track.js?v=202612270005';
-import { toast } from './overlay.js?v=202612270005';
-import { account } from '../core/account.js?v=202612270005';
-import { buildFooter } from './footer.js?v=202612270005';
+import { h, icon, clock } from '../core/dom.js?v=202612270300';
+import { on } from '../core/bus.js?v=202612270300';
+import * as player from '../core/player.js?v=202612270300';
+import { getLyrics, locate, lineLetters, gapsOf, backSpan } from '../core/lyrics.js?v=202612270300';
+import { makeGap } from './gap-count.js?v=202612270300';
+import { credits } from '../core/credits.js?v=202612270300';
+import { go } from '../router.js?v=202612270300';
+import { favButton, addToPlaylist, markCurrent } from './track.js?v=202612270300';
+import { toast } from './overlay.js?v=202612270300';
+import { account } from '../core/account.js?v=202612270300';
+import { buildFooter } from './footer.js?v=202612270300';
 
 const TABS = [
   ['accueil', 'Accueil', '/', 'home'],
@@ -29,7 +29,7 @@ export function buildShell(app) {
     e.preventDefault();
     clearTimeout(tapTimer);
     taps++;
-    if (taps === 7) { taps = 0; import('./apply.js?v=202612270005').then((m) => m.openApplication()); return; }
+    if (taps === 7) { taps = 0; import('./apply.js?v=202612270300').then((m) => m.openApplication()); return; }
     tapTimer = setTimeout(() => { taps = 0; go('/compte'); }, 600);
   });
   /** 27.0 : la loupe se déplie en champ ; Entrée cherche, Échap ou un clic ailleurs la replie. */
@@ -114,6 +114,7 @@ export function buildShell(app) {
     let view = 'cover';
     let lyricData = null;
     let lyricKey = '';
+    let lyricTurn = 0;
     let lineEls = [];
     let active = -1;
     let follow = true;
@@ -245,7 +246,7 @@ export function buildShell(app) {
         idSub.textContent = [t.artist, t.volume.title].filter(Boolean).join(' · ');
         songLink.href = '#/ma-musique/sur-cet-appareil';
         songLink.textContent = 'Voir mes musiques importées';
-        actions.replaceChildren(toVolume(t), h('button.btn.btn-line.btn-sm', { type: 'button', onclick: () => { api.close(false); import('../pages/community/studio.js?v=202612270005').then((m) => m.openStudio(t.key)); } }, icon('lyrics'), h('span', { text: 'Synchroniser dans l’Atelier' })));
+        actions.replaceChildren(toVolume(t), h('button.btn.btn-line.btn-sm', { type: 'button', onclick: () => { api.close(false); import('../pages/community/studio.js?v=202612270300').then((m) => m.openStudio(t.key)); } }, icon('lyrics'), h('span', { text: 'Synchroniser dans l’Atelier' })));
         if (view === 'lyrics') loadLyrics();
         if (view === 'queue') paintQueue();
         return;
@@ -285,11 +286,17 @@ export function buildShell(app) {
       lyricKey = t.key; lyricData = null; active = -1; lineEls = []; gaps = []; focusEl = null; activeKey = ''; backs = []; stopDrift(); setOver(false); setHush(false);
       lyricsList.replaceChildren(h('div.loading', h('div.spin', { role: 'status', 'aria-label': 'Chargement des paroles' })));
       lyricsNote.textContent = '';
+      const turn = ++lyricTurn;
       const data = await getLyrics(t.key).catch(() => null);
-      if (lyricKey !== t.key) return;
+      if (turn !== lyricTurn || lyricKey !== t.key) return;
       lyricData = data;
       if (!data?.lines?.length) {
-        lyricsList.replaceChildren(h('p.empty', { text: data?.membersOnly ? 'Les paroles de ce morceau sont réservées aux membres connectés.' : 'Les paroles de ce morceau ne sont pas encore disponibles.' }));
+        if (!data || data.failed) {
+          lyricsList.replaceChildren(h('p.empty', { text: 'Les paroles n’ont pas pu être chargées. Vérifie ta connexion.' }),
+            h('button.btn.btn-line.btn-sm', { type: 'button', text: 'Réessayer', onclick: () => { lyricKey = ''; loadLyrics(); } }));
+          return;
+        }
+        lyricsList.replaceChildren(h('p.empty', { text: data.membersOnly ? 'Les paroles de ce morceau sont réservées aux membres connectés.' : 'Les paroles de ce morceau ne sont pas encore disponibles.' }));
         return;
       }
       // 26.3 : un artiste par ligne quand le créateur les a attribués (JuL à gauche, invités à droite en couleur).
@@ -584,6 +591,7 @@ export function buildShell(app) {
     };
     on('player', ({ detail }) => { if (detail.type === 'track') paintTrack(); paintState(); });
     on('lyrics', ({ detail }) => { if (!detail?.key || detail.key === lyricKey) { lyricKey = ''; loadLyrics(); } }); // paroles changées (aperçu, suppression)
+    on('member', () => { if (lyricData?.synced) return; lyricKey = ''; if (view === 'lyrics') loadLyrics(); }); // connexion : les paroles réservées aux membres s'ouvrent
     on('local', () => { const t = player.current(); if (t?.local) { t._coversAsked = false; paintTrack(); } }); // pochette d'une musique importée modifiée
     on('time', () => { if (el.classList.contains('open') && player.el.paused) loop(); });
     setView('cover');

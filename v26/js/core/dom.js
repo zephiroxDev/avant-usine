@@ -54,6 +54,13 @@ export function append(el, kids) {
   return el;
 }
 
+// 27.1 : les méthodes du navigateur écrivent « null » en toutes lettres à la page quand un élément est absent
+// (h() l'évitait déjà) : elles ignorent maintenant null, undefined et false partout sur le site.
+for (const name of ['append', 'prepend', 'replaceChildren']) {
+  const native = Element.prototype[name];
+  Element.prototype[name] = function (...kids) { return native.apply(this, kids.filter((k) => k != null && k !== false)); };
+}
+
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 

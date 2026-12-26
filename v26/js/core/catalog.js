@@ -1,6 +1,6 @@
 // Catalogue : version publiée sur le serveur (au_catalog_read), avec repli sur le fichier local du site.
-import { rpc } from './api.js?v=202612270005';
-import { store, emit } from './bus.js?v=202612270005';
+import { rpc } from './api.js?v=202612270300';
+import { store, emit } from './bus.js?v=202612270300';
 
 const CACHE = 'au26-catalog';
 let volumes = [];
@@ -68,7 +68,8 @@ async function staticCatalog() {
 /** Affiche tout de suite (mémoire locale ou fichier du site), puis met à jour depuis le serveur en arrière-plan. */
 export async function loadCatalog(wait = false) {
   const cached = store.get(CACHE);
-  if (cached?.length) normalise(cached);
+  // Catalogue déjà affiché (« Actualiser ») : le relire effaçait les liens ZIP complétés par fillZips().
+  if (wait && volumes.length) { /* rien */ } else if (cached?.length) normalise(cached);
   else { try { normalise(await staticCatalog()); } catch { /* le serveur prendra le relais */ } }
   const refresh = rpc('au_catalog_read').then((fresh) => {
     if (!Array.isArray(fresh) || !fresh.length) return false;

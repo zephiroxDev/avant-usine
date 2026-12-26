@@ -1,19 +1,19 @@
 // Sous-pages de « Mon compte » : profil, réglages, sauvegarde, confidentialité, studio.
-import { h, icon } from '../core/dom.js?v=202612270005';
-import { act, rpc } from '../core/api.js?v=202612270005';
-import { account } from '../core/account.js?v=202612270005';
-import { on, emit } from '../core/bus.js?v=202612270005';
-import * as prefs from '../core/prefs.js?v=202612270005';
-import * as lib from '../core/library.js?v=202612270005';
-import * as cat from '../core/catalog.js?v=202612270005';
-import { toast, confirm } from '../ui/overlay.js?v=202612270005';
-import { go } from '../router.js?v=202612270005';
+import { h, icon } from '../core/dom.js?v=202612270300';
+import { act, rpc } from '../core/api.js?v=202612270300';
+import { account } from '../core/account.js?v=202612270300';
+import { on, emit } from '../core/bus.js?v=202612270300';
+import * as prefs from '../core/prefs.js?v=202612270300';
+import * as lib from '../core/library.js?v=202612270300';
+import * as cat from '../core/catalog.js?v=202612270300';
+import { toast, sheet } from '../ui/overlay.js?v=202612270300';
+import { go } from '../router.js?v=202612270300';
 
 const TITLES = { profil: 'Profil', reglages: 'Réglages', sauvegarde: 'Sauvegarde', confidentialite: 'Données et compte', studio: 'Studio' };
 
 export default async function settings(page, section) {
   if (!TITLES[section]) { go('/compte', { replace: true }); return; }
-  if (section === 'studio') { const m = await import('./studio/index.js?v=202612270005'); return m.default(page); }
+  if (section === 'studio') { const m = await import('./studio/index.js?v=202612270300'); return m.default(page); }
   const body = h('div.wrap', { style: { display: 'grid', gap: '28px', maxWidth: '760px' } });
   page.append(h('header.wrap.page-head', h('a.note', { href: '#/compte', text: '‹ Mon compte' }), h('h1.title', { text: TITLES[section] })), body);
   const needsAccount = section === 'profil' || section === 'confidentialite';
@@ -23,7 +23,7 @@ export default async function settings(page, section) {
     ({ profil, reglages, sauvegarde, confidentialite })[section](body);
   };
   paint();
-  return on('account', paint);
+  return on('member', paint); // pas « account » : un détail du profil reçu effaçait ce qu'on était en train d'écrire
 }
 
 function group(title, ...kids) {
@@ -146,7 +146,7 @@ function reglages(body) {
     // Appli Android (26.1, tout le site) : android.js range ici son bouton « Forcer une mise à jour ».
     document.documentElement.dataset.auApp === 'android' ? group('Application', h('p.note', { text: 'L’application vérifie toute seule les nouvelles versions.' }), updateHostBox()) : '');
   paintNotifications(notif);
-  return off;
+  body._off?.(); body._off = off;
 }
 
 const TOPICS = [['patches', 'Nouveautés du site'], ['community', 'Communauté'], ['lyrics', 'Paroles et synchronisations'], ['return', 'Invitations à revenir'], ['download', 'Applications disponibles']];
@@ -185,7 +185,7 @@ function sauvegarde(body) {
       h('div.row-actions', h('button.btn.btn-main', { type: 'button', onclick: exportBackup }, icon('download'), h('span', { text: 'Télécharger ma sauvegarde' })))),
     group('Restaurer',
       h('p', { text: 'Choisis un fichier de sauvegarde Avant l’usine. Tu pourras ajouter son contenu à ta bibliothèque actuelle ou la remplacer.' }),
-      h('label.btn.btn-line', { style: { cursor: 'pointer', justifySelf: 'start' } }, 'Choisir un fichier', h('input.sr', { type: 'file', accept: '.json,application/json', onchange: (e) => importBackup(e.target.files[0]) })),
+      h('label.btn.btn-line', { style: { cursor: 'pointer', justifySelf: 'start' } }, 'Choisir un fichier', h('input.sr', { type: 'file', accept: '.json,application/json', onchange: (e) => { const f = e.target.files[0]; e.target.value = ''; importBackup(f); } })),
       status));
 
   async function exportBackup() {
@@ -208,7 +208,18 @@ function sauvegarde(body) {
     const library = data.library || data;
     if (!Array.isArray(library?.favorites) && !Array.isArray(library?.playlists)) { status.textContent = 'Sauvegarde Avant l’usine non reconnue.'; return; }
     const unknown = [...(library.favorites || []), ...(library.playlists || []).flatMap((p) => p.keys || [])].filter((k) => !cat.track(k));
-    const replace = await confirm('Restaurer la sauvegarde', `${(library.favorites || []).length} favoris et ${(library.playlists || []).length} playlists trouvés${unknown.length ? ` (${unknown.length} morceaux inconnus seront ignorés)` : ''}. Remplacer ta bibliothèque actuelle ? Choisis « Annuler » pour seulement ajouter.`, { ok: 'Remplacer' });
+    const nf = (library.favorites || []).length, np = (library.playlists || []).length;
+    // 27.1 : trois choix clairs. Fermer la fenêtre ne change plus rien (la sauvegarde était quand même ajoutée).
+    const choice = await new Promise((done) => {
+      let picked = '';
+      sheet('Restaurer la sauvegarde', (b, s) => {
+        const go = (id, cls, text) => h('button.btn.' + cls, { type: 'button', text, onclick: () => { picked = id; s.close(); } });
+        b.append(h('p', { text: nf + (nf > 1 ? ' favoris' : ' favori') + ' et ' + np + (np > 1 ? ' playlists trouvés' : ' playlist trouvés') + (unknown.length ? ' (' + unknown.length + (unknown.length > 1 ? ' morceaux inconnus seront ignorés)' : ' morceau inconnu sera ignoré)') : '') + '. Tu veux les ajouter à ta bibliothèque actuelle, ou la remplacer ?' }),
+          h('div.row-actions', go('add', 'btn-main', 'Ajouter'), go('replace', 'btn-line', 'Remplacer'), h('button.btn.btn-soft', { type: 'button', text: 'Annuler', onclick: () => s.close() })));
+      }, { onClose: () => done(picked) });
+    });
+    if (!choice) return;
+    const replace = choice === 'replace';
     const cur = lib.snapshot();
     const keep = (k) => !!cat.track(k);
     const fav = replace ? (library.favorites || []).filter(keep) : [...new Set([...cur.favorites, ...(library.favorites || []).filter(keep)])];
@@ -241,13 +252,13 @@ function confidentialite(body) {
       h('label.field', h('span', { text: 'Écris SUPPRIMER pour confirmer' }), typed),
       h('div.row-actions', h('button.btn.btn-danger', { type: 'button', text: 'Supprimer définitivement mon compte', onclick: async () => {
         if (typed.value.trim() !== 'SUPPRIMER') { toast('Écris SUPPRIMER en majuscules pour confirmer.'); typed.focus(); return; }
-        try { await act('au_moderation_v12', 'delete_self', { confirm: 'SUPPRIMER', reason: reason.value, details: details.value.trim() }); toast('Ton compte a été supprimé.'); const { signOut } = await import('../core/account.js?v=202612270005'); await signOut().catch(() => {}); go('/'); }
+        try { await act('au_moderation_v12', 'delete_self', { confirm: 'SUPPRIMER', reason: reason.value, details: details.value.trim() }); toast('Ton compte a été supprimé.'); const { signOut } = await import('../core/account.js?v=202612270300'); await signOut().catch(() => {}); go('/'); }
         catch (e) { toast(e.message); }
       } }))));
 }
 
 function updateHostBox() {
   const box = document.createElement('div');
-  import('./imported.js?v=202612270005' + new URL(import.meta.url).search).then((m) => { const host = m.updateHost(); if (host) box.replaceWith(host); });
+  import('./imported.js?v=202612270300').then((m) => { const host = m.updateHost(); if (host) box.replaceWith(host); });
   return box;
 }

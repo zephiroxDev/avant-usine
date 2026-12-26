@@ -1,10 +1,10 @@
 // Studio : outils du créateur et de la modération. Les droits sont vérifiés par le serveur à chaque appel ;
 // l'interface ne fait que masquer ce qui n'est pas utile. Un outil n'est chargé qu'à son ouverture.
-import { h } from '../../core/dom.js?v=202612270005';
-import { account, can } from '../../core/account.js?v=202612270005';
-import { on } from '../../core/bus.js?v=202612270005';
-import { act } from '../../core/api.js?v=202612270005';
-import { loadPrep, isSupported } from '../../core/prep.js?v=202612270005';
+import { h } from '../../core/dom.js?v=202612270300';
+import { account, can } from '../../core/account.js?v=202612270300';
+import { on } from '../../core/bus.js?v=202612270300';
+import { act } from '../../core/api.js?v=202612270300';
+import { loadPrep, isSupported } from '../../core/prep.js?v=202612270300';
 
 export const TOOLS = [
   // [id, groupe, titre, description, réservé au créateur ?]
@@ -45,8 +45,10 @@ export default async function studio(page, params, query) {
     if (!current) dashboard(); else open(current);
   };
   paint();
-  const off = on('account', paint);
-  return off;
+  // Seul un changement de personne ou de droits redessine : sinon l'outil ouvert repartait de zéro.
+  const rights = () => [account()?.id, can('creator'), can('moderator')].join();
+  let had = rights();
+  return on('account', () => { if (rights() === had) return; had = rights(); paint(); });
 
   // Outils 26.2 : affichés seulement quand le serveur a reçu la mise à jour correspondante.
   function visible() { return TOOLS.filter((t) => (can('creator') || !t[4]) && (!t[5] || isSupported())); }
@@ -86,7 +88,7 @@ export default async function studio(page, params, query) {
       h('button.btn.btn-soft.btn-sm', { type: 'button', style: { justifySelf: 'start' }, text: '‹ Tableau de bord', onclick: () => { current = ''; dashboard(); window.scrollTo(0, 0); } }),
       h('h2', { style: { fontSize: '30px' }, text: tool[2] }), h('p.note', { text: tool[3] }), panel));
     window.scrollTo(0, 0);
-    try { const m = await import('./tools.js?v=202612270005'); await m[toolName(id)](panel); }
+    try { const m = await import('./tools.js?v=202612270300'); if (current === id) await m[toolName(id)](panel); }
     catch (e) { panel.replaceChildren(h('p.empty', { text: e.message || 'Outil indisponible.' })); }
   }
 }

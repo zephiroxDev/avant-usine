@@ -1,7 +1,7 @@
 // Compte membre : session Supabase partagée avec l'ancien site, rôles, bibliothèque.
-import { client, rpc, friendly } from './api.js?v=202612270005';
-import { emit } from './bus.js?v=202612270005';
-import * as lib from './library.js?v=202612270005';
+import { client, rpc, friendly } from './api.js?v=202612270300';
+import { emit } from './bus.js?v=202612270300';
+import * as lib from './library.js?v=202612270300';
 
 let me = null;          // { id, email, name, avatar, confirmed, roles:{creator,moderator,supporter} }
 let ready = false;
@@ -13,7 +13,8 @@ export const can = (role) => !!me?.roles?.[role];
 async function adopt(session) {
   const u = session?.user || null;
   if (!u) {
-    me = null; lib.loadGuest(); emit('account'); return;
+    const was = !!me;
+    me = null; lib.loadGuest(); emit('account'); if (was) emit('member'); return;
   }
   if (me?.id === u.id) return;
   me = {
@@ -26,7 +27,8 @@ async function adopt(session) {
   };
   emit('account');
   lib.useAccount(u.id);
-  try { me.roles = (await rpc('au_account_access')) || {}; emit('account'); } catch { /* rôles indisponibles */ }
+  emit('member'); // 27.1 : la personne a changé (connexion, déconnexion) ; « account » part aussi pour un simple détail du profil
+  try { const roles = (await rpc('au_account_access')) || {}; if (me?.id !== u.id) return; me.roles = roles; emit('account'); } catch { /* rôles indisponibles */ }
   // Pseudo et avatar du profil public (plutôt que le début de l'adresse e-mail).
   try {
     const p = await rpc('au_social', { p_action: 'me', p: {} });
