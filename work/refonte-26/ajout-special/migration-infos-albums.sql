@@ -1,5 +1,5 @@
 -- Infos des albums officiels corrigées à la main par le créateur (titre, artiste, date, type, tracklist, CD). Lecture publique, écriture réservée au créateur.
--- À installer seulement avec l’accord d’Iloan. Sans elle, le site affiche les infos d’origine (v26/js/data/albums.js).
+-- Installée le 27 décembre 2026 avec l’accord d’Iloan (migration album_info_32).
 create table if not exists public.au_album_info_32 (
   slug text primary key check (slug ~ '^[a-z0-9-]{1,80}$'),
   data jsonb not null check (jsonb_typeof(data) = 'object' and pg_column_size(data) < 60000),
