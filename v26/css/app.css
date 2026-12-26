@@ -832,5 +832,6 @@ h1.eyebrow{font-family:var(--body);font-size:clamp(15px,1.6vw,18px);line-height:
 
 /* Albums officiels : onglet « Officiel » (six onglets en bas) */
 .tabs a span{max-width:100%;white-space:nowrap}
-@media (max-width:420px){.tabs a{font-size:10px;letter-spacing:-.02em}}
-@media (max-width:350px){.tabs a{font-size:8.5px;letter-spacing:-.035em}}
+/* « Communauté » touchait le bord de l'écran sur iPhone : texte à la largeur de l'écran, avec une marge de chaque côté. */
+.tabs{grid-template-columns:repeat(6,minmax(0,1fr))}
+@media (max-width:480px){.tabs a,:root[data-glass=on] .tabs a{font-size:clamp(7.2px,2.2vw,10px);letter-spacing:-.02em}}

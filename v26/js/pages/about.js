@@ -1,7 +1,8 @@
 // Pages « À propos » : guide, applications, soutenir, confidentialité.
-import { h, icon } from '../core/dom.js?v=202612261450';
-import { go } from '../router.js?v=202612261450';
-import { toast, sheet } from '../ui/overlay.js?v=202612261450';
+import { h, icon } from '../core/dom.js?v=202612261535';
+import { appNotice } from '../ui/app-notice.js?v=202612261535';
+import { go } from '../router.js?v=202612261535';
+import { toast, sheet } from '../ui/overlay.js?v=202612261535';
 
 const PAGES = {
   guide: ['Guide', guide],
@@ -87,6 +88,7 @@ async function applications(body) {
   const tests = h('div');
   body.append(
     h('p.lede', { text: 'Sur ordinateur, l’application Windows reprend tout le site et garde tes musiques importées pour toujours. Sur Android, l’application reprend tout le site, avec tes musiques importées. Sur iPhone, ajoute le site à ton écran d’accueil.' }),
+    appNotice(),
     h('div.tiles', win, ios, and), tests,
     h('div.tile', h('h3', { text: 'PS4' }), h('p', { text: 'La version PS4 est en pause pour le moment. Tes données et ton compte sont conservés.' })));
   let releases = [];

@@ -1,10 +1,12 @@
-import { h, icon, clock } from '../core/dom.js?v=202612261450';
-import { on } from '../core/bus.js?v=202612261450';
-import * as cat from '../core/catalog.js?v=202612261450';
-import * as player from '../core/player.js?v=202612261450';
-import { go } from '../router.js?v=202612261450';
-import * as albums from '../core/albums.js?v=202612261450';
-import { albumCard } from '../ui/album.js?v=202612261450';
+import { h, icon, clock } from '../core/dom.js?v=202612261535';
+import { on } from '../core/bus.js?v=202612261535';
+import * as cat from '../core/catalog.js?v=202612261535';
+import * as player from '../core/player.js?v=202612261535';
+import { app } from '../core/platform.js?v=202612261535';
+import { appNotice } from '../ui/app-notice.js?v=202612261535';
+import { go } from '../router.js?v=202612261535';
+import * as albums from '../core/albums.js?v=202612261535';
+import { albumCard } from '../ui/album.js?v=202612261535';
 
 export default function home(page) {
   const vols = cat.available();
@@ -17,6 +19,8 @@ export default function home(page) {
         h('button.btn.btn-main', { type: 'button', onclick: () => { const c = player.current(); if (c) { player.toggle(); window.AU26.openPlayer(); } else if (first) { player.playKey(first.key); window.AU26.openPlayer(); } } }, icon('play'), h('span', { text: 'Lancer l’écoute' })),
         h('button.btn.btn-line', { type: 'button', onclick: () => { const all = cat.allTracks(); const t = all[Math.floor(Math.random() * all.length)]; if (t) { player.playKey(t.key); window.AU26.openPlayer(); } } }, icon('shuffle'), h('span', { text: 'Un morceau au hasard' })))));
 
+  // Applis Windows et Android : message permanent, juste sous le haut de l'Accueil.
+  const aboutApp = app === 'desktop' || app === 'android' ? h('section.wrap', { style: { paddingBottom: '16px' } }, appNotice()) : '';
   const resumeSlot = h('div');
   const paintResume = () => {
     const t = player.current();
@@ -49,7 +53,7 @@ export default function home(page) {
       tile('Blind Test', 'Reconnais le morceau en quelques secondes d’écoute.', '/communaute/blind-test'),
       tile('Paroles expliquées', 'Les passages commentés par la communauté, morceau par morceau.', '/recherche')));
 
-  page.append(hero, resumeSlot, volumes, official, tiles);
+  page.append(hero, aboutApp, resumeSlot, volumes, official, tiles);
   return () => { off(); offCovers(); };
 
   function tile(title, text, to) {
