@@ -1,3 +1,10 @@
+## À METTRE DANS LES APPLIS (règle d'Iloan, 26 décembre 2026)
+À chaque mise à jour du site : ajouter ici ce qui a changé, puis rappeler à Iloan, à la fin de la réponse, ce qui attend pour les applis Windows et Android. Ne pas sortir les applis sans son accord. Vider la liste quand une version des applis est publiée avec ces changements.
+
+Dernières applis publiées : 27.1 (Windows 0.18.0, Android 0.11.0), site 202612261535. En attente depuis :
+- Barre du bas : texte plus petit, « Communauté » ne déborde plus (site 202612261730).
+- Albums officiels seulement dans l'onglet « Officiel » : enlevés de l'Accueil et de la recherche générale, recherche dans l'onglet (site 202612261730).
+
 ## Sources actives — livraison publique du 27 octobre 2026 (22.0)
 
 - Sites PC/mobile22.0 : work/experience-integration. Windows0.8.1 : work/desktop-app. iPhone/iPad2.2.0 build41 : work/experience-ios. Android et PS4 restent en pause.
