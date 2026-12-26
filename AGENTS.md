@@ -4,6 +4,7 @@
 Dernières applis publiées : 27.1 (Windows 0.18.0, Android 0.11.0), site 202612261535. En attente depuis :
 - Barre du bas : texte plus petit, « Communauté » ne déborde plus (site 202612261730).
 - Albums officiels seulement dans l'onglet « Officiel » : enlevés de l'Accueil et de la recherche générale, recherche dans l'onglet (site 202612261730).
+- « Liga One vol. 1 et 2 » enlevés des albums officiels : ce sont des albums communautaires, ne pas les remettre (site 202612261830).
 
 ## Sources actives — livraison publique du 27 octobre 2026 (22.0)
 

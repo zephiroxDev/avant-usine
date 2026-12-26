@@ -1,14 +1,14 @@
 // Panneau des nouveautés : s'ouvre une seule fois à l'ouverture du site. Une fois fermé, impossible de le revoir (choix d'Iloan).
 // Pour annoncer autre chose : changer l'identifiant ET le texte. Même identifiant = personne ne le revoit. Jamais d'outil privé du créateur ici.
-import { h } from '../core/dom.js?v=202612261730';
-import { app } from '../core/platform.js?v=202612261730';
-import { APP_TITLE, APP_TEXT } from './app-notice.js?v=202612261730';
-import { sheet } from './overlay.js?v=202612261730';
+import { h } from '../core/dom.js?v=202612261830';
+import { app } from '../core/platform.js?v=202612261830';
+import { APP_TITLE, APP_TEXT } from './app-notice.js?v=202612261830';
+import { sheet } from './overlay.js?v=202612261830';
 
 const NEWS = {
   id: '2026-12-26',
   points: [
-    'Un onglet « Officiel » réunit 46 disques de JuL, avec leurs pochettes et leurs tracklists.',
+    'Un onglet « Officiel » réunit 44 disques de JuL, avec leurs pochettes et leurs tracklists.',
     'Touche un titre pour lire ses paroles quand elles ont été ajoutées, ou pour les chercher sur Genius.',
     'L’audio des albums officiels sera là uniquement quand on pourra le mettre officiellement.',
     'Fais glisser ton doigt sur la barre du bas pour changer d’onglet.',
