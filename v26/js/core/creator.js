@@ -1,10 +1,10 @@
 // 27.0 : le créateur ne s'envoie plus ses propres propositions à vérifier : tout ce qu'il envoie est approuvé dans la foulée,
 // par les mêmes portes que la modération (rien n'est contourné côté serveur).
-import { act } from './api.js?v=202612261830';
-import { can } from './account.js?v=202612261830';
-import { forgetLyrics, getLyrics } from './lyrics.js?v=202612261830';
-import { forgetCredits } from './credits.js?v=202612261830';
-import { loadCatalog } from './catalog.js?v=202612261830';
+import { act } from './api.js?v=202612262010';
+import { can } from './account.js?v=202612262010';
+import { forgetLyrics, getLyrics } from './lyrics.js?v=202612262010';
+import { forgetCredits } from './credits.js?v=202612262010';
+import { loadCatalog } from './catalog.js?v=202612262010';
 
 export const isCreator = () => can('creator');
 export const SELF = ' (Tu es le créateur, donc c’est déjà approuvé.)';
