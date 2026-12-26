@@ -1,17 +1,17 @@
 // 27.0 : bouton « Actualiser ». Relit le catalogue, les paroles, les couplets et la page affichée, sans recharger le site
 // (la musique continue). Posé par l'aiguillage en haut des pages dont le contenu peut changer.
-import { h, icon } from '../core/dom.js?v=202612261535';
-import { emit } from '../core/bus.js?v=202612261535';
-import { reloadIfNewer } from '../core/fresh.js?v=202612261535';
-import * as player from '../core/player.js?v=202612261535';
-import { toast } from './overlay.js?v=202612261535';
+import { h, icon } from '../core/dom.js?v=202612261730';
+import { emit } from '../core/bus.js?v=202612261730';
+import { reloadIfNewer } from '../core/fresh.js?v=202612261730';
+import * as player from '../core/player.js?v=202612261730';
+import { toast } from './overlay.js?v=202612261730';
 
 /** Vide tout ce que le site garde en mémoire, puis relit le catalogue. Renvoie false hors ligne. */
 export async function refreshData() {
   if (player.el.paused && await reloadIfNewer()) return true; // nouvelle version du site : on la prend, sauf si la musique joue
   const [{ loadCatalog }, { forgetLyrics }, { forgetCredits }, { loadPrep }] = await Promise.all([
-    import('../core/catalog.js?v=202612261535'), import('../core/lyrics.js?v=202612261535'),
-    import('../core/credits.js?v=202612261535'), import('../core/prep.js?v=202612261535')]);
+    import('../core/catalog.js?v=202612261730'), import('../core/lyrics.js?v=202612261730'),
+    import('../core/credits.js?v=202612261730'), import('../core/prep.js?v=202612261730')]);
   forgetLyrics(); forgetCredits();
   const ok = await loadCatalog(true);
   loadPrep(true).catch(() => {});

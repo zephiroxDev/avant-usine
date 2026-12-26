@@ -1,11 +1,11 @@
 // 27.0 : aperçu réel d'une proposition. On l'affiche dans le vrai lecteur, avec la vraie musique, exactement comme elle
 // apparaîtra une fois approuvée ; une barre permet de publier, refuser ou quitter. Rien n'est enregistré avant la décision.
-import { h } from './dom.js?v=202612261535';
-import { emit } from './bus.js?v=202612261535';
-import { act } from './api.js?v=202612261535';
-import * as player from './player.js?v=202612261535';
-import { forgetLyrics, previewLyrics, isSung } from './lyrics.js?v=202612261535';
-import { toast } from '../ui/overlay.js?v=202612261535';
+import { h } from './dom.js?v=202612261730';
+import { emit } from './bus.js?v=202612261730';
+import { act } from './api.js?v=202612261730';
+import * as player from './player.js?v=202612261730';
+import { forgetLyrics, previewLyrics, isSung } from './lyrics.js?v=202612261730';
+import { toast } from '../ui/overlay.js?v=202612261730';
 
 let stop = null;
 
