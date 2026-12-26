@@ -51,5 +51,5 @@ else:
     for file in manifest.parent.iterdir():
         if file.is_file():shutil.copyfile(file,updates/file.name)
     env=os.environ.copy();env['RELEASE_COMMIT']=os.environ['GITHUB_SHA']
-    subprocess.run(['pwsh','-NoProfile','-File',str(folder/'scripts/publish-ci.ps1')],env=env,check=True)
+    subprocess.run(['pwsh','-NoProfile','-File',str(root/'.github/scripts/publish-desktop.ps1')],env=env,check=True)
 print('Verified V27.1.2 artifact published: '+platform)
