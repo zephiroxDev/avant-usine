@@ -1,9 +1,9 @@
 // Panneau des nouveautés : s'ouvre une seule fois à l'ouverture du site. Une fois fermé, impossible de le revoir (choix d'Iloan).
 // Pour annoncer autre chose : changer l'identifiant ET le texte. Même identifiant = personne ne le revoit. Jamais d'outil privé du créateur ici.
-import { h } from '../core/dom.js?v=202612262310';
-import { app } from '../core/platform.js?v=202612262310';
-import { APP_TITLE, APP_TEXT } from './app-notice.js?v=202612262310';
-import { sheet } from './overlay.js?v=202612262310';
+import { h } from '../core/dom.js?v=202612262330';
+import { app } from '../core/platform.js?v=202612262330';
+import { APP_TITLE, APP_TEXT } from './app-notice.js?v=202612262330';
+import { sheet } from './overlay.js?v=202612262330';
 
 const NEWS = {
   id: '2026-12-26',
