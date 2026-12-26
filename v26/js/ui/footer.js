@@ -1,6 +1,6 @@
 // Pied de page commun : pages d'information, réseaux officiels et compteur de visites.
-import { h } from '../core/dom.js?v=202612261432';
-import { rpc } from '../core/api.js?v=202612261432';
+import { h } from '../core/dom.js?v=202612261440';
+import { rpc } from '../core/api.js?v=202612261440';
 
 const OFFICIAL = [
   ['Instagram', 'https://www.instagram.com/juldetp/'], ['TikTok', 'https://www.tiktok.com/@juldetp'], ['Snapchat', 'https://www.snapchat.com/add/jul135city'],
@@ -26,7 +26,7 @@ export function buildFooter() {
   const el = h('footer.site-foot', h('div.wrap',
     h('div.foot-grid',
       h('div', { style: { display: 'grid', gap: '10px', alignContent: 'start' } }, h('a.brand', { href: '#/' }, 'Avant l’', h('b', 'usine')), h('p.note', { text: 'Les premiers sons de JuL, réunis par des fans. Projet non officiel.' })),
-      col('Le site', [['Guide', '#/a-propos/guide'], ['Nouveautés', '#/a-propos/nouveautes'], ['Applications', '#/a-propos/applications'], ['Soutenir', '#/a-propos/soutenir'], ['Confidentialité', '#/a-propos/confidentialite']]),
+      col('Le site', [['Guide', '#/a-propos/guide'], ['Applications', '#/a-propos/applications'], ['Soutenir', '#/a-propos/soutenir'], ['Confidentialité', '#/a-propos/confidentialite']]),
       col('JuL', OFFICIAL.slice(0, 6).map(([l, u]) => [l, u, true])),
       col('Écouter ailleurs', OFFICIAL.slice(6).map(([l, u]) => [l, u, true]))),
     h('div.foot-end', visits)));

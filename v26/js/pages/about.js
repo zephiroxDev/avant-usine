@@ -1,17 +1,17 @@
-// Pages « À propos » : guide, nouveautés, applications, soutenir, confidentialité.
-import { h, icon } from '../core/dom.js?v=202612261432';
-import { go } from '../router.js?v=202612261432';
-import { toast, sheet } from '../ui/overlay.js?v=202612261432';
+// Pages « À propos » : guide, applications, soutenir, confidentialité.
+import { h, icon } from '../core/dom.js?v=202612261440';
+import { go } from '../router.js?v=202612261440';
+import { toast, sheet } from '../ui/overlay.js?v=202612261440';
 
 const PAGES = {
   guide: ['Guide', guide],
-  nouveautes: ['Nouveautés', nouveautes],
   applications: ['Applications', applications],
   soutenir: ['Soutenir Avant l’usine', soutenir],
   confidentialite: ['Confidentialité', confidentialite],
 };
 
 export default function about(page, { section }) {
+  if (section === 'nouveautes') { go('/', { replace: true }); return; } // Patch Notes retirées du site : les anciens liens mènent à l'Accueil
   const entry = PAGES[section];
   if (!entry) { go('/introuvable', { replace: true }); return; }
   const body = h('div.wrap', { style: { display: 'grid', gap: '24px', maxWidth: '820px' } });
@@ -76,27 +76,6 @@ function guide(body) {
       return h('article.tile', h('h3', { text: title }), h('p', text + ' ' + before, h('span.au-guide-clue', { text: clue }), after));
     })),
     h('div.row-actions', more), rest);
-}
-
-/* ---------- Nouveautés ---------- */
-const PLATFORMS = [['web-pc', 'Site sur ordinateur'], ['web-mobile', 'Site sur téléphone'], ['ios', 'iPhone et iPad'], ['desktop-pc', 'Windows'], ['android', 'Android'], ['tv', 'Télé'], ['ps4', 'PS4 (en pause)']];
-async function nouveautes(body) {
-  body.append(h('div.loading', h('div.spin', { role: 'status', 'aria-label': 'Chargement' })));
-  if (!window.AU_PLATFORM_HISTORIES) await new Promise((ok) => { const s = document.createElement('script'); s.src = '../histories-17v01.js'; s.onload = ok; s.onerror = ok; document.head.append(s); });
-  const data = window.AU_PLATFORM_HISTORIES || {};
-  let current = 'web-pc';
-  const tabs = h('div.tablist', { role: 'tablist', 'aria-label': 'Plateforme' });
-  const list = h('div', { style: { display: 'grid', gap: '14px' } });
-  body.replaceChildren(h('p.lede', { text: 'Chaque plateforme a son propre historique de versions.' }), tabs, list);
-  paint();
-  function paint() {
-    tabs.replaceChildren(...PLATFORMS.map(([id, label]) => h('button.chip', { type: 'button', role: 'tab', 'aria-selected': String(id === current), text: label, onclick: () => { current = id; paint(); } })));
-    const rows = data[current] || [];
-    list.replaceChildren(...(rows.length ? rows.slice(0, 40).map(([version, date, summary, points]) => h('article.tile',
-      h('p.note', { text: date }), h('h3', { text: version + (summary ? ' · ' + summary.replace(/\.$/, '') : '') }),
-      Array.isArray(points) && points.length ? h('ul', { style: { display: 'grid', gap: '6px', paddingLeft: '20px', listStyle: 'disc' } }, points.map((p) => h('li', { text: p }))) : null))
-      : [h('p.empty', { text: 'Aucun historique pour cette plateforme.' })]));
-  }
 }
 
 /* ---------- Applications ---------- */
