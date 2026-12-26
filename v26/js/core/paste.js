@@ -1,6 +1,6 @@
 // 27.0 : paroles collées depuis un autre site. « [Refrain] x4 », « [Pré-couplet] (x5) », « (x2) » ou « (bis) » en fin de
 // ligne : les répétitions sont écrites en entier, tout de suite, et un message dit ce qui a été fait.
-import { toast } from '../ui/overlay.js?v=202612261326';
+import { toast } from '../ui/overlay.js?v=202612261348';
 
 const MAX = 20;
 const TIMES = String.raw`(?:[x×*]\s*(\d{1,2})|(\d{1,2})\s*(?:[x×]|fois))`;

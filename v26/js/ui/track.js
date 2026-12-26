@@ -1,11 +1,11 @@
 // Ligne de morceau réutilisée partout + actions communes (favori, playlist).
-import { h, icon } from '../core/dom.js?v=202612261326';
-import { popMenu, pourHeart } from './motion.js?v=202612261326';
-import * as player from '../core/player.js?v=202612261326';
-import * as lib from '../core/library.js?v=202612261326';
-import { sheet, toast } from './overlay.js?v=202612261326';
-import { go } from '../router.js?v=202612261326';
-import { credits } from '../core/credits.js?v=202612261326';
+import { h, icon } from '../core/dom.js?v=202612261348';
+import { popMenu, pourHeart } from './motion.js?v=202612261348';
+import * as player from '../core/player.js?v=202612261348';
+import * as lib from '../core/library.js?v=202612261348';
+import { sheet, toast } from './overlay.js?v=202612261348';
+import { go } from '../router.js?v=202612261348';
+import { credits } from '../core/credits.js?v=202612261348';
 
 export function favButton(t, cls = '.icon-btn') {
   const b = h('button' + cls, { type: 'button' });

@@ -1,11 +1,11 @@
-import { h, icon } from '../../core/dom.js?v=202612261326';
-import { rpc } from '../../core/api.js?v=202612261326';
-import * as cat from '../../core/catalog.js?v=202612261326';
-import * as player from '../../core/player.js?v=202612261326';
-import { account } from '../../core/account.js?v=202612261326';
-import { record } from '../../core/stats.js?v=202612261326';
-import * as local from '../../core/local.js?v=202612261326';
-import { localOnly } from '../../core/platform.js?v=202612261326';
+import { h, icon } from '../../core/dom.js?v=202612261348';
+import { rpc } from '../../core/api.js?v=202612261348';
+import * as cat from '../../core/catalog.js?v=202612261348';
+import * as player from '../../core/player.js?v=202612261348';
+import { account } from '../../core/account.js?v=202612261348';
+import { record } from '../../core/stats.js?v=202612261348';
+import * as local from '../../core/local.js?v=202612261348';
+import { localOnly } from '../../core/platform.js?v=202612261348';
 
 const LEVELS = [
   { id: 'easy', label: 'Tranquille', seconds: 10, hint: '10 secondes d’écoute' },
