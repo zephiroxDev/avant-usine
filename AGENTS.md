@@ -3,7 +3,7 @@
 
 Dernières applis publiées : 27.1.1 (Windows 0.18.1, Android 0.11.1), site 202612262045. En attente depuis :
 - Pochettes animées partout, même en petit (site 202612262310) : `v26/js/ui/live-cover.js` (une vidéo partagée par pochette, dessinée dans des canvas ; rien hors écran, sous le grand lecteur, animations réduites ou économie de données), grand lecteur animé pour les volumes. Versions légères 540 px : `v26/covers/apercu-*.mp4`.
-- Lacrizeomic : titre 19 « Dans ma paranoïa (Instrumentale) [Bonus Track] » ajouté, durée inconnue (site 202612262330).
+- Lacrizeomic : titre 19 « Dans ma paranoïa (Instrumentale) [Bonus Track] » ajouté, 2:41 comme l'original (site 202612262340).
 
 Pochettes animées officielles : quand Iloan en ajoute une dans le Studio, lancer `python3 work/refonte-26/apercus.py` (ses originales sont des 4K HEVC de 50 Mo) puis republier ; sans version légère, elle reste fixe en petit et peut être illisible sur PC. Y penser à chaque mise à jour du site.
 

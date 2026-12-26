@@ -1,7 +1,7 @@
 // Préférences locales (animations) + minuteur de sommeil.
-import { store, emit } from './bus.js?v=202612262330';
-import * as player from './player.js?v=202612262330';
-import { isApple } from './platform.js?v=202612262330';
+import { store, emit } from './bus.js?v=202612262340';
+import * as player from './player.js?v=202612262340';
+import { isApple } from './platform.js?v=202612262340';
 
 const KEY = 'au26-prefs';
 const defaults = { motion: 'on', glass: 'auto' }; // glass : effet verre, tout seul sur les appareils Apple.
