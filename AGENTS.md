@@ -1,5 +1,5 @@
 ## À METTRE DANS LES APPLIS (règle d'Iloan, 26 décembre 2026)
-À chaque mise à jour du site : ajouter ici ce qui a changé, puis rappeler à Iloan, à la fin de la réponse, ce qui attend pour les applis Windows et Android. Ne pas sortir les applis sans son accord. Vider la liste quand une version des applis est publiée avec ces changements.
+À chaque mise à jour du site : ajouter ici ce qui a changé, puis rappeler à Iloan, à la fin de la réponse, ce qui attend pour les applis Windows et Android. Lui proposer aussi de soi-même, dans certains messages (pas tous), de sortir les applis : quand plusieurs changements attendent, ou quand un bug gênant est corrigé sur le site et pas dans les applis. Ne pas sortir les applis sans son accord. Vider la liste quand une version des applis est publiée avec ces changements.
 
 Dernières applis publiées : 27.1 (Windows 0.18.0, Android 0.11.0), site 202612261535. En attente depuis :
 - Barre du bas : texte plus petit, « Communauté » ne déborde plus (site 202612261730).
