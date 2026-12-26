@@ -1,14 +1,14 @@
 // Mes musiques importées : import, écoute, paroles (surlignage estimé ou synchronisé dans l'Atelier),
 // pochettes classiques ou animées, Blind Test. Tout reste sur l'appareil.
-import { h, icon, clock } from '../core/dom.js?v=202612262045';
-import { on } from '../core/bus.js?v=202612262045';
-import * as local from '../core/local.js?v=202612262045';
-import * as player from '../core/player.js?v=202612262045';
-import { autoRepeat } from '../core/paste.js?v=202612262045';
-import { forgetLyrics } from '../core/lyrics.js?v=202612262045';
-import { app, inApp, localOnly, standalone, isIOS, isPhone } from '../core/platform.js?v=202612262045';
-import { sheet, toast, confirm } from '../ui/overlay.js?v=202612262045';
-import { markCurrent, spotlight } from '../ui/track.js?v=202612262045';
+import { h, icon, clock } from '../core/dom.js?v=202612262310';
+import { on } from '../core/bus.js?v=202612262310';
+import * as local from '../core/local.js?v=202612262310';
+import * as player from '../core/player.js?v=202612262310';
+import { autoRepeat } from '../core/paste.js?v=202612262310';
+import { forgetLyrics } from '../core/lyrics.js?v=202612262310';
+import { app, inApp, localOnly, standalone, isIOS, isPhone } from '../core/platform.js?v=202612262310';
+import { sheet, toast, confirm } from '../ui/overlay.js?v=202612262310';
+import { markCurrent, spotlight } from '../ui/track.js?v=202612262310';
 
 const pick = (accept, multiple = false) => new Promise((resolve) => {
   const input = h('input', { type: 'file', accept, multiple, style: { display: 'none' } });
@@ -120,8 +120,8 @@ export default function imported(body, query) {
         act('Écouter', 'play', () => player.playList(t.volume.tracks.map((x) => x.key), t.key)),
         act('Modifier les infos', 'edit', () => editInfo(t)),
         act('Paroles', 'lyrics', () => editLyrics(t)),
-        act('Synchroniser dans l’Atelier', 'lyrics', () => import('./community/studio.js?v=202612262045').then((m) => m.openStudio(t.key))),
-        act('Qui chante quoi ?', 'lyrics', () => import('./studio/couplets.js?v=202612262045').then((m) => m.openCouplets(t.key))),
+        act('Synchroniser dans l’Atelier', 'lyrics', () => import('./community/studio.js?v=202612262310').then((m) => m.openStudio(t.key))),
+        act('Qui chante quoi ?', 'lyrics', () => import('./studio/couplets.js?v=202612262310').then((m) => m.openCouplets(t.key))),
         act('Importer un fichier LRC', 'lyrics', () => importLrc(t)),
         act('Pochette (classique ou animée)', 'cover', () => coverSheet({ t })),
         local.albumOf(t.id) ? act('Séparer de l’album', 'close', () => detach(t)) : act('Ranger dans un album', 'disc', () => chooseAlbum(t)),
@@ -136,7 +136,7 @@ export default function imported(body, query) {
     if (file.size > 2e6) { toast('Ce fichier est trop gros pour être un fichier LRC.'); return; }
     let data;
     try {
-      const { fromLrc } = await import('../core/lrc.js?v=202612262045');
+      const { fromLrc } = await import('../core/lrc.js?v=202612262310');
       data = fromLrc(await file.text(), local.record(t.id)?.duration || t.duration || 0);
     } catch (e) { toast(e.message); return; }
     const r = local.record(t.id);
@@ -236,11 +236,12 @@ export function updateHost() {
 }
 
 /** Pochettes lues dans la base seulement quand leur ligne devient visible : grande image fixe (plus de 2 Mo)
- *  et pochette animée (vidéo). L'animation remplace l'image en tête d'album, et sur une ligne qui n'a pas d'image fixe. */
+ *  et pochette animée (vidéo). En tête d'album (ou sans image fixe), la vidéo remplace l'image ; sur une ligne, live-cover.js l'anime en petit. */
 let seen = null;
+const motionBig = (img) => img._cover.big;
 const animated = () => document.documentElement.dataset.motion !== 'off';
 function lazyCover(img, t, { motion = false } = {}) {
-  const wantMotion = animated() && t.hasMotion && (motion || !t.hasStill);
+  const wantMotion = animated() && t.hasMotion;
   if (!t.coverPending && !wantMotion) return img;
   seen ||= new IntersectionObserver((entries) => {
     for (const e of entries) {
@@ -250,7 +251,8 @@ function lazyCover(img, t, { motion = false } = {}) {
       tr.loadCovers({ motion: m }).then(() => {
         if (!e.target.isConnected) return;
         e.target.src = tr.volume.cover;
-        if (m && tr.volume.motion) {
+        if (m && tr.volume.motion && !motionBig(e.target)) e.target.dataset.live = tr.volume.motion; // ligne : aperçu animé partagé (live-cover.js)
+        else if (m && tr.volume.motion) {
           const v = coverNode(tr.volume.cover, tr.volume.motion, e.target.className);
           v.width = e.target.width; v.height = e.target.height;
           v.addEventListener('error', () => v.replaceWith(e.target), { once: true });
@@ -259,7 +261,7 @@ function lazyCover(img, t, { motion = false } = {}) {
       }).catch(() => {});
     }
   }, { rootMargin: '200px' });
-  img._cover = { tr: t, wantMotion };
+  img._cover = { tr: t, wantMotion, big: motion || !t.hasStill };
   seen.observe(img);
   return img;
 }

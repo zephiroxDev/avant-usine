@@ -1,8 +1,8 @@
 // Pages « À propos » : guide, applications, soutenir, confidentialité.
-import { h, icon } from '../core/dom.js?v=202612262045';
-import { appNotice } from '../ui/app-notice.js?v=202612262045';
-import { go } from '../router.js?v=202612262045';
-import { toast, sheet } from '../ui/overlay.js?v=202612262045';
+import { h, icon } from '../core/dom.js?v=202612262310';
+import { appNotice } from '../ui/app-notice.js?v=202612262310';
+import { go } from '../router.js?v=202612262310';
+import { toast, sheet } from '../ui/overlay.js?v=202612262310';
 
 const PAGES = {
   guide: ['Guide', guide],

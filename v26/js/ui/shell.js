@@ -1,15 +1,15 @@
 // En-tête, onglets, mini-lecteur et lecteur plein écran.
-import { h, icon, clock } from '../core/dom.js?v=202612262045';
-import { on } from '../core/bus.js?v=202612262045';
-import * as player from '../core/player.js?v=202612262045';
-import { getLyrics, locate, lineLetters, gapsOf, backSpan } from '../core/lyrics.js?v=202612262045';
-import { makeGap } from './gap-count.js?v=202612262045';
-import { credits } from '../core/credits.js?v=202612262045';
-import { go } from '../router.js?v=202612262045';
-import { favButton, addToPlaylist, markCurrent } from './track.js?v=202612262045';
-import { toast } from './overlay.js?v=202612262045';
-import { account } from '../core/account.js?v=202612262045';
-import { buildFooter } from './footer.js?v=202612262045';
+import { h, icon, clock } from '../core/dom.js?v=202612262310';
+import { on } from '../core/bus.js?v=202612262310';
+import * as player from '../core/player.js?v=202612262310';
+import { getLyrics, locate, lineLetters, gapsOf, backSpan } from '../core/lyrics.js?v=202612262310';
+import { makeGap } from './gap-count.js?v=202612262310';
+import { credits } from '../core/credits.js?v=202612262310';
+import { go } from '../router.js?v=202612262310';
+import { favButton, addToPlaylist, markCurrent } from './track.js?v=202612262310';
+import { toast } from './overlay.js?v=202612262310';
+import { account } from '../core/account.js?v=202612262310';
+import { buildFooter } from './footer.js?v=202612262310';
 
 const TABS = [
   ['accueil', 'Accueil', '/', 'home'],
@@ -29,7 +29,7 @@ export function buildShell(app) {
     e.preventDefault();
     clearTimeout(tapTimer);
     taps++;
-    if (taps === 7) { taps = 0; import('./apply.js?v=202612262045').then((m) => m.openApplication()); return; }
+    if (taps === 7) { taps = 0; import('./apply.js?v=202612262310').then((m) => m.openApplication()); return; }
     tapTimer = setTimeout(() => { taps = 0; go('/compte'); }, 600);
   });
   /** 27.0 : la loupe se déplie en champ ; Entrée cherche, Échap ou un clic ailleurs la replie. */
@@ -86,11 +86,13 @@ export function buildShell(app) {
         playBtn,
         h('button.icon-btn.side', { type: 'button', 'aria-label': 'Morceau suivant', onclick: player.next }, icon('next'))),
       h('div.mini-bar', bar));
+    const liveLocal = (t) => { const m = t.local && t.volume.motion; if (m) cover.dataset.live = m; else delete cover.dataset.live; }; // musique importée animée
     const paintTrack = () => {
       const t = player.current();
       el.hidden = !t;
       if (!t) return;
       cover.src = t.volume.cover;
+      liveLocal(t);
       title.textContent = t.title;
       sub.replaceChildren(t.feat ? credits(t, { after: ' · ' + t.volume.label }) : t.volume.label);
     };
@@ -100,7 +102,7 @@ export function buildShell(app) {
       playBtn.setAttribute('aria-label', playing ? 'Pause' : 'Lecture');
     };
     on('player', ({ detail }) => { if (detail.type === 'track') paintTrack(); paintState(); });
-    const refreshLocal = () => { const t = player.current(); if (t?.local) cover.src = t.volume.cover; };
+    const refreshLocal = () => { const t = player.current(); if (t?.local) { cover.src = t.volume.cover; liveLocal(t); } };
     on('local-cover', refreshLocal); // grande pochette d'une musique importée, lue à la demande
     on('local', refreshLocal); // pochette changée : l'objet du morceau en cours lit l'état à jour
     on('time', () => { const a = player.el; bar.style.width = a.duration ? (a.currentTime / a.duration) * 100 + '%' : '0'; });
@@ -203,6 +205,7 @@ export function buildShell(app) {
     function setView(v) {
       view = v;
       el.dataset.view = v;
+      paintMotion();
       coverView.hidden = v !== 'cover';
       lyricsView.hidden = v !== 'lyrics';
       queueView.hidden = v !== 'queue';
@@ -216,6 +219,18 @@ export function buildShell(app) {
 
     function paintSeek() { seek.style.setProperty('--p', (seek.value / 10) + '%'); }
 
+    // Pochette animée (volumes et musiques importées) : vidéo en boucle, sans son, à la place de l'image. Lue seulement quand on la voit.
+    function paintMotion() {
+      const t = player.current(), root = document.documentElement;
+      const motion = t && t.volume.motion && root.dataset.motion !== 'off' && !matchMedia('(prefers-reduced-motion: reduce)').matches && !navigator.connection?.saveData ? t.volume.motion : '';
+      if (!motion) { coverVid.hidden = true; coverImg.hidden = false; if (coverVid.getAttribute('src')) { coverVid.removeAttribute('src'); coverVid.load(); } return; }
+      if (!el.classList.contains('open') || view !== 'cover') { coverVid.pause(); return; }
+      if (coverVid.getAttribute('src') !== motion) { coverVid.poster = t.volume.cover; coverVid.src = motion; }
+      coverVid.hidden = false; coverImg.hidden = true;
+      coverVid.play().catch(() => {});
+    }
+    coverVid.addEventListener('error', () => { if (coverVid.getAttribute('src')) { coverVid.hidden = true; coverImg.hidden = false; } });
+
     function paintTrack() {
       const t = player.current();
       if (!t) return;
@@ -224,16 +239,13 @@ export function buildShell(app) {
       coverImg.src = t.volume.cover;
       if (bgA.getAttribute('src') !== t.volume.cover) { bgA.src = t.volume.cover; bgB.src = t.volume.cover; }
       idTitle.textContent = t.title;
-      // Pochette animée d'une musique importée : vidéo en boucle, sans son, à la place de l'image.
-      const motion = t.local && t.volume.motion && document.documentElement.dataset.motion !== 'off' ? t.volume.motion : '';
-      if (motion) { if (coverVid.getAttribute('src') !== motion) { coverVid.src = motion; coverVid.poster = t.volume.cover; } coverVid.hidden = false; coverImg.hidden = true; coverVid.play().catch(() => {}); }
-      else { coverVid.hidden = true; coverImg.hidden = false; if (coverVid.getAttribute('src')) { coverVid.removeAttribute('src'); coverVid.load(); } }
+      paintMotion();
       if (t.local) {
         // Musique importée : pas de page publique, de favori serveur ni de partage.
         idSub.textContent = [t.artist, t.volume.title].filter(Boolean).join(' · ');
         songLink.href = '#/ma-musique/sur-cet-appareil';
         songLink.textContent = 'Voir mes musiques importées';
-        actions.replaceChildren(toVolume(t), h('button.btn.btn-line.btn-sm', { type: 'button', onclick: () => { api.close(false); import('../pages/community/studio.js?v=202612262045').then((m) => m.openStudio(t.key)); } }, icon('lyrics'), h('span', { text: 'Synchroniser dans l’Atelier' })));
+        actions.replaceChildren(toVolume(t), h('button.btn.btn-line.btn-sm', { type: 'button', onclick: () => { api.close(false); import('../pages/community/studio.js?v=202612262310').then((m) => m.openStudio(t.key)); } }, icon('lyrics'), h('span', { text: 'Synchroniser dans l’Atelier' })));
         if (view === 'lyrics') loadLyrics();
         if (view === 'queue') paintQueue();
         return;
@@ -561,6 +573,7 @@ export function buildShell(app) {
           if (!fromPop && history.state?.auPlayer) { skipPop = true; history.back(); }
         }
         el.classList.remove('open', 'idle');
+        coverVid.pause();
         clearTimeout(idleTimer);
         el.setAttribute('aria-hidden', 'true'); el.inert = true;
         document.removeEventListener('keydown', onKey);

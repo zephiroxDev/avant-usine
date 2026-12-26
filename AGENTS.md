@@ -1,10 +1,10 @@
 ## À METTRE DANS LES APPLIS (règle d'Iloan, 26 décembre 2026)
 À chaque mise à jour du site : ajouter ici ce qui a changé, et mettre à la fin de CHAQUE message à Iloan (pas seulement après une mise à jour) la liste de ce qui reste à mettre dans les applis Windows et Android ; quand la liste est vide, écrire qu'il n'y a rien en attente. Lui proposer aussi de soi-même, dans certains messages (pas tous), de sortir les applis : quand plusieurs changements attendent, ou quand un bug gênant est corrigé sur le site et pas dans les applis. Ne pas sortir les applis sans son accord. Vider la liste quand une version des applis est publiée avec ces changements.
 
-Dernières applis publiées : 27.1.1 (Windows 0.18.1, Android 0.11.1), site 202612262045. En attente depuis : rien (sauf la demande ci-dessous).
+Dernières applis publiées : 27.1.1 (Windows 0.18.1, Android 0.11.1), site 202612262045. En attente depuis :
+- Pochettes animées partout, même en petit (site 202612262310) : `v26/js/ui/live-cover.js` (une vidéo partagée par pochette, dessinée dans des canvas ; rien hors écran, sous le grand lecteur, animations réduites ou économie de données), grand lecteur animé pour les volumes. Versions légères 540 px : `v26/covers/apercu-*.mp4`.
 
-### Demandé par Iloan pour la prochaine version des applis (après la 27.1.1), à coder
-- Pochettes animées partout où une pochette est affichée (Accueil, Volumes, listes, recherche, mini-lecteur, Officiel si une version animée existe), même quand on n'est pas dessus : aujourd'hui elles ne s'animent qu'à certains endroits. À surveiller : ne lire que celles visibles à l'écran, garder l'image fixe en attendant, respecter la réduction des animations. Demandé pour les applis.
+Pochettes animées officielles : quand Iloan en ajoute une dans le Studio, lancer `python3 work/refonte-26/apercus.py` (ses originales sont des 4K HEVC de 50 Mo) puis republier ; sans version légère, elle reste fixe en petit et peut être illisible sur PC. Y penser à chaque mise à jour du site.
 
 ## Sources actives — livraison publique du 27 octobre 2026 (22.0)
 
