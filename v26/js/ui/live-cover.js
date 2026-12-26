@@ -1,9 +1,9 @@
 // Pochettes animées partout où une pochette est affichée, même petite (demande d'Iloan, 26 décembre 2026).
 // Une seule vidéo par pochette, partagée : chaque aperçu visible en reçoit l'image dans un petit <canvas>. Une liste de 40 lignes du même volume ne lit donc qu'une vidéo.
 // Rien n'est lu hors de l'écran, sous le grand lecteur, onglet caché, animations réduites ou économie de données ; l'image fixe reste dessous et sert de secours.
-import { h } from '../core/dom.js?v=202612262340';
-import { on } from '../core/bus.js?v=202612262340';
-import * as cat from '../core/catalog.js?v=202612262340';
+import { h } from '../core/dom.js?v=202612270005';
+import { on } from '../core/bus.js?v=202612270005';
+import * as cat from '../core/catalog.js?v=202612270005';
 
 const MAX = matchMedia('(pointer:coarse)').matches ? 6 : 8; // vidéos différentes lues en même temps
 const SKIP = '.p-bg,.p-cover,.wr,.live-off';
@@ -57,7 +57,7 @@ function canvasOf(img) {
   const size = Math.min(540, Math.round(img.clientWidth * Math.min(2, devicePixelRatio || 1)));
   if (img._canvas) { if (size > img._canvas.width * 1.2) img._canvas.width = img._canvas.height = size; if (img._canvas.hidden) { img._canvas.hidden = false; img.style.visibility = 'hidden'; } return img._canvas; }
   if (!size) return null;
-  const c = h('canvas', { className: img.className, 'aria-hidden': 'true', width: size, height: size });
+  const c = h('canvas', { class: img.className, 'aria-hidden': 'true', width: size, height: size });
   c.style.borderRadius = getComputedStyle(img).borderRadius;
   const box = h('span.live-cover'); img.replaceWith(box); box.append(img, c);
   img.style.visibility = 'hidden';

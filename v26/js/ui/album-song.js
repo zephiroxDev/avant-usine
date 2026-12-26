@@ -1,9 +1,9 @@
 // Fenêtre d'un titre d'album officiel : ses paroles si le créateur les a collées, sinon la recherche Genius. Jamais de son.
-import { h } from '../core/dom.js?v=202612262340';
-import { act } from '../core/api.js?v=202612262340';
-import { can } from '../core/account.js?v=202612262340';
-import { sheet, toast, confirm } from './overlay.js?v=202612262340';
-import * as albums from '../core/albums.js?v=202612262340';
+import { h } from '../core/dom.js?v=202612270005';
+import { act } from '../core/api.js?v=202612270005';
+import { can } from '../core/account.js?v=202612270005';
+import { sheet, toast, confirm } from './overlay.js?v=202612270005';
+import * as albums from '../core/albums.js?v=202612270005';
 
 export const MAX = 12000;
 const cache = new Map(); // slug → Promise<{ titre : paroles } | null> ; null = partie serveur pas encore installée
@@ -16,6 +16,7 @@ function lyricsOf(a) {
   }
   return cache.get(a.slug);
 }
+export const forgetSongs = (slug) => cache.delete(slug); // titres renommés dans le Studio
 const genius = (a, t) => 'https://genius.com/search?q=' + encodeURIComponent((a.type === 'collab' ? (t[2] || a.title).split(',')[0] : 'JuL') + ' ' + t[0]);
 
 export function openSong(a, t) {

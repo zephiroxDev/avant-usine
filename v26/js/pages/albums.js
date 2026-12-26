@@ -1,7 +1,7 @@
-import { h, icon, clock } from '../core/dom.js?v=202612262340';
-import { on } from '../core/bus.js?v=202612262340';
-import * as albums from '../core/albums.js?v=202612262340';
-import { albumCard, still } from '../ui/album.js?v=202612262340';
+import { h, icon, clock } from '../core/dom.js?v=202612270005';
+import { on } from '../core/bus.js?v=202612270005';
+import * as albums from '../core/albums.js?v=202612270005';
+import { albumCard, still } from '../ui/album.js?v=202612270005';
 
 const FILTERS = [['tout', 'Tout', () => true], ['albums', 'Albums', (a) => a.type === 'album' || a.type === 'live'], ['gratuits', 'Albums gratuits', (a) => a.type === 'tape'], ['net-tapes', 'Net tapes', (a) => a.type === 'old'], ['collectifs', 'Collectifs', (a) => a.type === 'collab']];
 
@@ -24,7 +24,7 @@ export default function albumsPage(page) {
     h('section.wrap', { 'aria-label': 'Albums officiels' }, bar, found, grid));
   paint();
   albums.loadCovers();
-  return on('album-covers', paint);
+  return on('album-covers', () => { paint(); if (input.value.trim()) find(); });
 
   function find() {
     const q = input.value.trim(), rows = q ? albums.searchAlbums(q) : [];

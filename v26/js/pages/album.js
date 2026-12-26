@@ -1,10 +1,10 @@
-import { h, icon, clock } from '../core/dom.js?v=202612262340';
-import { on } from '../core/bus.js?v=202612262340';
-import * as albums from '../core/albums.js?v=202612262340';
-import { heroCover } from '../ui/album.js?v=202612262340';
-import { openSong } from '../ui/album-song.js?v=202612262340';
-import { can } from '../core/account.js?v=202612262340';
-import { go } from '../router.js?v=202612262340';
+import { h, icon, clock } from '../core/dom.js?v=202612270005';
+import { on } from '../core/bus.js?v=202612270005';
+import * as albums from '../core/albums.js?v=202612270005';
+import { heroCover } from '../ui/album.js?v=202612270005';
+import { openSong } from '../ui/album-song.js?v=202612270005';
+import { can } from '../core/account.js?v=202612270005';
+import { go } from '../router.js?v=202612270005';
 
 export default async function albumPage(page, { slug }, query) {
   if (!albums.album(slug)) await albums.loadExtra(); // album ajouté depuis le Studio, ouvert par un lien direct
@@ -31,18 +31,22 @@ function show(page, a, query) {
         h('p.facts', h('span', { text: albums.artist(a) }), h('span', { text: albums.KIND[a.type] }), a.soon ? h('span.badge', { text: 'Bientôt' }) : a.date ? h('span', { text: albums.dateText(a) }) : null),
         !a.tracks.length ? null : h('p.facts', h('span', { text: albums.countText(a) }), total ? h('span', { text: (hours ? hours + ' h ' : '') + (hours ? String(mins).padStart(2, '0') : mins) + (hours ? '' : ' min') }) : null),
         info,
-        can('creator') ? h('div.row-actions', h('a.btn.btn-line.btn-sm', { href: a.prep ? '#/compte/studio?outil=preparation&officiel=' + a.slug : '#/compte/studio?outil=pochettes&album=' + a.slug, text: a.prep ? 'Modifier cet album' : 'Modifier pochette et CD' })) : null)),
+        can('creator') ? h('div.row-actions', h('a.btn.btn-line.btn-sm', { href: a.prep ? '#/compte/studio?outil=preparation&officiel=' + a.slug : '#/compte/studio?outil=pochettes&album=' + a.slug, text: a.prep ? 'Modifier cet album' : 'Modifier infos et pochette' })) : null)),
     body,
     h('footer.wrap.album-foot', h('div.row-actions', near(list[at + 1], '‹ '), at > 0 ? h('a.btn.btn-line.btn-sm', { href: '#/album/' + list[at - 1].slug }, h('span', { text: list[at - 1].title + ' ›' })) : null),
-      h('p.note', { text: a.prep ? '' : a.type === 'old' ? 'Titres et ordre : relevés sur le site Ovnizik.' : 'Titres, durées et dates : Deezer et MusicBrainz.' })));
+      a.type === 'old' && !a.edited && !a.prep ? h('p.note', { text: 'Titres et ordre : relevés sur le site Ovnizik.' }) : null));
   const spot = query?.get('titre');
   if (spot) { const r = body.querySelector('[data-i="' + (Number(spot) || 0) + '"]'); if (r) { r.classList.add('spot'); requestAnimationFrame(() => r.scrollIntoView({ block: 'center' })); setTimeout(() => r.classList.remove('spot'), 3400); } }
   const art = () => { const c = albums.customOf(a); return c.still + '|' + c.motion; };
   let shown = art(), cut = albums.breaksOf(a).join();
+  let next = null;
+  const same = JSON.stringify(a);
   const off = on('album-covers', () => {
+    const now = albums.album(a.slug);
+    if (now && JSON.stringify(now) !== same) { off(); page.replaceChildren(); next = show(page, now, query); return; } // infos corrigées reçues : page refaite
     if (art() !== shown) { shown = art(); cover.replaceChildren(heroCover(a)); }
     if (albums.breaksOf(a).join() !== cut) { cut = albums.breaksOf(a).join(); body.replaceChildren(...blocks()); }
   });
   albums.loadCovers();
-  return off;
+  return () => { off(); next?.(); };
 }

@@ -1,13 +1,36 @@
 // « Ajout spécial » : albums officiels. Aucun son n'est hébergé ni relié ici : toucher un titre affiche NO_SOUND.
-import { ALBUMS } from '../data/albums.js?v=202612262340';
-import { rpc } from './api.js?v=202612262340';
-import { emit } from './bus.js?v=202612262340';
-import { fold } from './catalog.js?v=202612262340';
+import { ALBUMS } from '../data/albums.js?v=202612270005';
+import { rpc } from './api.js?v=202612270005';
+import { emit } from './bus.js?v=202612270005';
+import { fold } from './catalog.js?v=202612270005';
 
-let list = ALBUMS;
+/* Infos corrigées par le créateur (Studio › Albums officiels) : elles remplacent celles d'origine. Gardées sur l'appareil pour s'afficher tout de suite. */
+const INFO = 'au26-album-info';
+let info = {}, infoAsked = null, prepared = [];
+try { info = JSON.parse(localStorage.getItem(INFO) || '{}') || {}; } catch { info = {}; }
+const corrected = (a) => {
+  const d = info[a.slug];
+  if (!d?.tracks?.length) return a;
+  const rows = d.tracks.map((t) => [t.t, t.s || 0, t.f || '', t.o || '']), x = d.extra > 0 ? d.extra : rows.length;
+  return { slug: a.slug, title: d.title, artist: d.artist || '', date: d.date || '', type: KIND[d.type] ? d.type : a.type, cover: a.cover, tracks: rows.slice(0, x), extra: rows.slice(x), extraName: d.extraName || 'Réédition', cuts: d.discs || [], edited: true };
+};
+export const original = (slug) => ALBUMS.find((a) => a.slug === slug) || null;
+export const KIND = { album: 'Album', tape: 'Album gratuit', live: 'Live', collab: 'Album collectif', old: 'Net tape' };
+const rank = (a) => (a.soon ? '9' : '1') + (a.date || (a.soon ? '9' : '0'));
+let list = [];
+function rebuild() { list = [...prepared, ...ALBUMS.map(corrected)].sort((x, y) => (rank(x) < rank(y) ? 1 : rank(x) > rank(y) ? -1 : 0)); index = null; }
+export function loadInfo(fresh = false) {
+  if (fresh || !infoAsked) infoAsked = rpc('au_album_info_32', { p_action: 'list' }).then((r) => {
+    const text = JSON.stringify(r || {});
+    if (text === JSON.stringify(info)) return;
+    info = r || {}; rebuild();
+    try { localStorage.setItem(INFO, text); } catch { /* stockage plein : relu à la prochaine visite */ }
+    emit('album-covers');
+  }).catch((e) => { if (e?.cause?.code !== 'PGRST202') infoAsked = null; });
+  return infoAsked;
+}
 export const all = () => list;
 export const album = (slug) => list.find((a) => a.slug === slug) || null;
-export const KIND = { album: 'Album', tape: 'Album gratuit', live: 'Live', collab: 'Album collectif', old: 'Net tape' };
 export const artist = (a) => a.artist || 'JuL';
 /** « avec X » pour un invité ; sur un album collectif, la liste des artistes telle quelle. */
 export const guests = (a, t) => (!t[2] ? '' : a.type === 'collab' ? t[2] : 'avec ' + t[2]);
@@ -19,8 +42,9 @@ export const dateText = (a) => { if (!a.date) return ''; const [y, m, d] = a.dat
 
 /* Pochettes choisies par le créateur, servies telles quelles. Tant qu'il n'y en a pas : pochette d'origine. */
 let custom = {}, asked = null, index = null;
+rebuild();
 export function loadCovers(fresh = false) {
-  loadExtra();
+  loadExtra(); loadInfo();
   if (fresh || !asked) asked = rpc('au_album_covers_28', { p_action: 'list' }).then((r) => { custom = r || {}; emit('album-covers'); return true; }).catch(() => { asked = null; return false; });
   return asked;
 }
@@ -33,17 +57,15 @@ export function loadExtra(fresh = false) {
   return (extra = rpc('au_album_prep_public_29').then((rows) => {
     const more = (Array.isArray(rows) ? rows : []).filter((r) => !ALBUMS.some((a) => a.slug === r.slug)).map((r) => ({ slug: r.slug, title: r.title, date: r.release_at ? parisDay(r.release_at) : '', type: r.kind, cover: '',
       tracks: (r.tracks || []).map((t) => (t.feat ? [t.title, t.seconds || 0, t.feat] : [t.title, t.seconds || 0])), prep: true, soon: !r.released, own: { still: r.still || '', motion: r.motion || '', discs: r.discs || [] } }));
-    const rank = (a) => (a.soon ? '9' : '1') + (a.date || (a.soon ? '9' : '0'));
-    const had = list !== ALBUMS;
-    list = more.length ? [...more, ...ALBUMS].sort((x, y) => (rank(x) < rank(y) ? 1 : rank(x) > rank(y) ? -1 : 0)) : ALBUMS;
-    index = null;
+    const had = prepared.length > 0;
+    prepared = more; rebuild();
     if (more.length || had) emit('album-covers');
   }).catch((e) => { if (e?.cause?.code !== 'PGRST202') extra = null; }));
 }
 export const customOf = (a) => a.own || custom[a.slug] || { still: '', motion: '' };
 /** Rangs (à partir de 0) où commence un nouveau CD : choix du créateur, sinon découpage d'origine. */
 export const originalBreaks = (a) => (a.discs || []).slice(0, -1).reduce((l, n) => [...l, (l[l.length - 1] || 0) + n], []);
-export const breaksOf = (a) => (Array.isArray(customOf(a).discs) ? customOf(a).discs.filter((n) => n < rowsOf(a).length) : originalBreaks(a));
+export const breaksOf = (a) => (a.edited ? a.cuts : Array.isArray(customOf(a).discs) ? customOf(a).discs.filter((n) => n < rowsOf(a).length) : originalBreaks(a));
 export const rowsOf = (a) => [...a.tracks, ...(a.extra || [])];
 /** Découpe la liste : [{ title, from, rows }]. Les titres d'une réédition gardent leur intertitre, sauf si un CD commence là. */
 export function sections(a, breaks = breaksOf(a)) {
