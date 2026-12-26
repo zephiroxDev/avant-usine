@@ -1,5 +1,5 @@
 -- Paroles des albums officiels, collées à la main par le créateur, titre par titre. Lecture publique, écriture réservée au créateur.
--- À installer seulement avec l'accord d'Iloan.
+-- Installée le 26 décembre 2026 avec l’accord d’Iloan (migration album_lyrics_31).
 create table if not exists public.au_album_lyrics_31 (
   slug text not null check (slug ~ '^[a-z0-9-]{1,80}$'),
   song text not null check (length(song) between 1 and 160),
