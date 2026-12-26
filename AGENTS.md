@@ -5,7 +5,8 @@ Dernières applis publiées : 27.1 (Windows 0.18.0, Android 0.11.0), site 202612
 - Barre du bas : texte plus petit, « Communauté » ne déborde plus (site 202612261730).
 - Albums officiels seulement dans l'onglet « Officiel » : enlevés de l'Accueil et de la recherche générale, recherche dans l'onglet (site 202612261730).
 - « Liga One vol. 1 et 2 » et « Juliano » enlevés des albums officiels : ce sont des albums communautaires, ne pas les remettre (site 202612262010).
-- L'album « JuL » (19 mai 2015) s'appelle maintenant « Album gratuit vol. 0 », nom choisi par Iloan, rangé dans les net tapes ; adresse `jul-2015` gardée pour ses paroles et sa pochette (site 202612262030).
+- L'album « JuL » (19 mai 2015) s'appelle maintenant « Album gratuit vol. 0 », nom choisi par Iloan ; adresse `jul-2015` gardée pour ses paroles et sa pochette (site 202612262030).
+- Officiel : série « Album gratuit » (vol. 0 à 8) dans « Albums gratuits » (`type: tape`) ; « Net tapes » = seulement Lacrizeomicmek et J’laisse ma marque (`type: old`) ; plus de filtre « À l’ancienne » (site 202612262045).
 
 ## Sources actives — livraison publique du 27 octobre 2026 (22.0)
 

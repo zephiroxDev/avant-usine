@@ -1,13 +1,13 @@
 // « Ajout spécial » : albums officiels. Aucun son n'est hébergé ni relié ici : toucher un titre affiche NO_SOUND.
-import { ALBUMS } from '../data/albums.js?v=202612262030';
-import { rpc } from './api.js?v=202612262030';
-import { emit } from './bus.js?v=202612262030';
-import { fold } from './catalog.js?v=202612262030';
+import { ALBUMS } from '../data/albums.js?v=202612262045';
+import { rpc } from './api.js?v=202612262045';
+import { emit } from './bus.js?v=202612262045';
+import { fold } from './catalog.js?v=202612262045';
 
 let list = ALBUMS;
 export const all = () => list;
 export const album = (slug) => list.find((a) => a.slug === slug) || null;
-export const KIND = { album: 'Album', tape: 'Net tape gratuite', live: 'Live', collab: 'Album collectif', old: 'À l’ancienne' };
+export const KIND = { album: 'Album', tape: 'Album gratuit', live: 'Live', collab: 'Album collectif', old: 'Net tape' };
 export const artist = (a) => a.artist || 'JuL';
 /** « avec X » pour un invité ; sur un album collectif, la liste des artistes telle quelle. */
 export const guests = (a, t) => (!t[2] ? '' : a.type === 'collab' ? t[2] : 'avec ' + t[2]);

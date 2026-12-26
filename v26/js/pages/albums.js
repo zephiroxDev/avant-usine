@@ -1,9 +1,9 @@
-import { h, icon, clock } from '../core/dom.js?v=202612262030';
-import { on } from '../core/bus.js?v=202612262030';
-import * as albums from '../core/albums.js?v=202612262030';
-import { albumCard, still } from '../ui/album.js?v=202612262030';
+import { h, icon, clock } from '../core/dom.js?v=202612262045';
+import { on } from '../core/bus.js?v=202612262045';
+import * as albums from '../core/albums.js?v=202612262045';
+import { albumCard, still } from '../ui/album.js?v=202612262045';
 
-const FILTERS = [['tout', 'Tout', () => true], ['albums', 'Albums', (a) => a.type === 'album' || a.type === 'live'], ['net-tapes', 'Net tapes', (a) => a.type === 'tape'], ['collectifs', 'Collectifs', (a) => a.type === 'collab'], ['ancienne', 'À l’ancienne', (a) => a.type === 'old']];
+const FILTERS = [['tout', 'Tout', () => true], ['albums', 'Albums', (a) => a.type === 'album' || a.type === 'live'], ['gratuits', 'Albums gratuits', (a) => a.type === 'tape'], ['net-tapes', 'Net tapes', (a) => a.type === 'old'], ['collectifs', 'Collectifs', (a) => a.type === 'collab']];
 
 export default function albumsPage(page) {
   let filter = 'tout', oldest = false;
@@ -43,5 +43,5 @@ export default function albumsPage(page) {
 }
 
 const discRow = ({ a, i, t }) => h('a.trk.trk-album', { href: '#/album/' + a.slug + (i < 0 ? '' : '?titre=' + i) }, Object.assign(still(a), { className: 'trk-cover' }),
-  h('span.trk-main', h('span.trk-title', { text: t ? t[0] : a.title }), h('span.trk-sub', { text: t ? a.title + ' · ' + albums.year(a) + (t[2] ? ' · ' + albums.guests(a, t) : '') : [albums.KIND[a.type], albums.year(a), albums.countText(a)].filter(Boolean).join(' · ') })),
+  h('span.trk-main', h('span.trk-title', { text: t ? t[0] : a.title }), h('span.trk-sub', { text: t ? a.title + ' · ' + albums.year(a) + (t[2] ? ' · ' + albums.guests(a, t) : '') : [...new Set([albums.KIND[a.type], albums.year(a), albums.countText(a)])].filter(Boolean).join(' · ') })),
   h('span.trk-time', { text: t ? clock(t[1]) : '' }));
