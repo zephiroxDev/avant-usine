@@ -8,6 +8,9 @@ Dernières applis publiées : 27.1 (Windows 0.18.0, Android 0.11.0), site 202612
 - L'album « JuL » (19 mai 2015) s'appelle maintenant « Album gratuit vol. 0 », nom choisi par Iloan ; adresse `jul-2015` gardée pour ses paroles et sa pochette (site 202612262030).
 - Officiel : série « Album gratuit » (vol. 0 à 8) dans « Albums gratuits » (`type: tape`) ; « Net tapes » = seulement Lacrizeomicmek et J’laisse ma marque (`type: old`) ; plus de filtre « À l’ancienne » (site 202612262045).
 
+### Demandé par Iloan pour la prochaine version des applis (après la 27.1.1), à coder
+- Pochettes animées partout où une pochette est affichée (Accueil, Volumes, listes, recherche, mini-lecteur, Officiel si une version animée existe), même quand on n'est pas dessus : aujourd'hui elles ne s'animent qu'à certains endroits. À surveiller : ne lire que celles visibles à l'écran, garder l'image fixe en attendant, respecter la réduction des animations. Demandé pour les applis.
+
 ## Sources actives — livraison publique du 27 octobre 2026 (22.0)
 
 - Sites PC/mobile22.0 : work/experience-integration. Windows0.8.1 : work/desktop-app. iPhone/iPad2.2.0 build41 : work/experience-ios. Android et PS4 restent en pause.
