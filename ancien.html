@@ -164,7 +164,14 @@
 <script src="./release-download.js" defer></script>
 <script src="./mobile-player-18v07.js" defer></script><script src="./minor-notes.js" defer></script><script src="./experience.js" defer></script><script src="./listening-beta.js" defer></script><script src="./renewal-beta.js" defer></script><script src="./beat-reactivity.js" defer></script><script type="module" src="./album-download-21.mjs"></script><script src="./plain-static-22-2.js" defer></script><script src="./release-22-1.js" defer></script><script src="./gamepad-22-1.js" defer></script><script src="./composition-22-2.js" defer></script>
 <script src="./interface-23-1.js" defer></script>
-<script src="./local-palette-23-1.js" defer></script></body>
+<script src="./local-palette-23-1.js" defer></script><script>
+/* Patch Notes retirées partout (26 décembre 2026) : plus de bouton, et l'ancienne adresse mène à l'Accueil. */
+(()=>{const hide=()=>{for(const b of document.querySelectorAll('button,a'))if(b.dataset.go==='historique'||/^(les )?nouveautés$|^historique des mises à jour$/i.test(b.textContent.trim())){b.hidden=true;b.style.setProperty('display','none','important');}};
+let wait=0;const soon=()=>{if(!wait)wait=setTimeout(()=>{wait=0;hide();},150);};
+hide();new MutationObserver(soon).observe(document.body,{childList:true,subtree:true});
+const away=()=>{if(document.getElementById('historique')&&!document.getElementById('historique').hidden)document.querySelector('[data-go="accueil"]')?.click();};
+addEventListener('au:routechange',e=>{if(e.detail?.route==='historique')setTimeout(away);});setTimeout(away,1500);})();
+</script></body>
 </html>
 
 <!-- Livraison Web 18V04 : néon des pochettes. -->

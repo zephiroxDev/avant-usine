@@ -1,0 +1,25 @@
+// Panneau des nouveautés : s'ouvre une seule fois à l'ouverture du site. Une fois fermé, impossible de le revoir (choix d'Iloan).
+// Pour annoncer autre chose : changer l'identifiant ET le texte. Même identifiant = personne ne le revoit. Jamais d'outil privé du créateur ici.
+import { h } from '../core/dom.js?v=202612261450';
+import { sheet } from './overlay.js?v=202612261450';
+
+const NEWS = {
+  id: '2026-12-26',
+  points: [
+    'Un onglet « Officiel » réunit 46 disques de JuL, avec leurs pochettes et leurs tracklists.',
+    'Touche un titre pour lire ses paroles quand elles ont été ajoutées, ou pour les chercher sur Genius.',
+    'L’audio des albums officiels sera là uniquement quand on pourra le mettre officiellement.',
+    'Fais glisser ton doigt sur la barre du bas pour changer d’onglet.',
+  ],
+};
+const KEY = 'au26-news-seen';
+
+export function showNews() {
+  let seen;
+  try { seen = localStorage.getItem(KEY); } catch { return; } // mémoire bloquée : il reviendrait à chaque fois, donc on ne montre rien
+  if (seen === NEWS.id || document.querySelector('.sheet.open,.wr,.player.open')) return; // une autre fenêtre est ouverte : à la prochaine ouverture
+  sheet('Nouveautés', (b, s) => b.append(
+    h('ul', { style: { display: 'grid', gap: '10px', paddingLeft: '20px', listStyle: 'disc' } }, NEWS.points.map((text) => h('li', { text }))),
+    h('div.row-actions', { style: { marginTop: '18px' } }, h('button.btn.btn-main', { type: 'button', text: 'J’ai compris', onclick: () => s.close() }))),
+  { onClose: () => { try { localStorage.setItem(KEY, NEWS.id); } catch { /* rien */ } } });
+}

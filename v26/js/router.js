@@ -1,8 +1,8 @@
 // Aiguillage par adresse (#/volumes, #/morceau/1:1…). Une seule page vivante à la fois :
 // la précédente est retirée du document et ses écouteurs sont libérés.
-import { h } from './core/dom.js?v=202612261440';
-import { emit, on } from './core/bus.js?v=202612261440';
-import { reloadIfNewer } from './core/fresh.js?v=202612261440';
+import { h } from './core/dom.js?v=202612261450';
+import { emit, on } from './core/bus.js?v=202612261450';
+import { reloadIfNewer } from './core/fresh.js?v=202612261450';
 
 const routes = [];      // { re, keys, load, tab }
 let host = null;
@@ -43,7 +43,7 @@ export function restrictTo(list, home) { allowed = { list, home }; }
 
 /** Relit les données puis reconstruit la page affichée, à la même hauteur. */
 export async function refreshPage() {
-  const { refreshData } = await import('./ui/refresh.js?v=202612261440');
+  const { refreshData } = await import('./ui/refresh.js?v=202612261450');
   const ok = await refreshData();
   const y = window.scrollY;
   await render(true);
@@ -54,7 +54,7 @@ export async function refreshPage() {
 async function addRefresh(page, p) {
   const head = page.querySelector('.page-head,.vol-head,.song-head');
   if (!head || !FRESH.test(p) || head.querySelector('.refresh')) return;
-  const { refreshButton } = await import('./ui/refresh.js?v=202612261440');
+  const { refreshButton } = await import('./ui/refresh.js?v=202612261450');
   if (!head.isConnected || head.querySelector('.refresh')) return;
   head.classList.add('has-refresh');
   head.append(refreshButton(refreshPage));
