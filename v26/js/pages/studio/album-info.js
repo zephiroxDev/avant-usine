@@ -2,8 +2,8 @@
 // 27.12.2026 : champ « Lien audio (Archive.org) » par titre → le morceau devient jouable + système de paroles complet.
 import { h, clock } from '../../core/dom.js?v=202612271800';
 import { act } from '../../core/api.js?v=202612271800';
-import * as albums from '../../core/albums.js?v=202612271960';
-import { forgetSongs } from '../../ui/album-song.js?v=202612271960';
+import * as albums from '../../core/albums.js?v=202612271970';
+import { forgetSongs } from '../../ui/album-song.js?v=202612271970';
 import { toast, confirm, sheet } from '../../ui/overlay.js?v=202612271800';
 import { readTracks, writeTracks } from './official-prep.js?v=202612271800';
 
@@ -23,6 +23,7 @@ export function albumInfo(a, after) {
   const live = JSON.stringify(stateOf(a));
   let s = JSON.parse(live), opened = -1, back = false;
   try { const d = JSON.parse(localStorage.getItem(draftKey(a.slug)) || 'null'); if (d?.live === live && d.now?.rows?.length) { s = d.now; back = true; } } catch { /* brouillon illisible */ }
+  if (s.rows.some((r) => (r.src || '').trim())) albums.saveSrcs(a.slug, s.rows.map((r) => ({ src: (r.src || '').trim() })));
   const status = h('p.note', { role: 'status' }), save = h('button.btn.btn-main.btn-sm', { type: 'button', text: 'Enregistrer', onclick: send });
   const drop = h('button.btn.btn-line.btn-sm', { type: 'button', text: 'Abandonner mes changements', onclick: () => { s = JSON.parse(live); opened = -1; touch(); paint(); } });
   const rows = h('div.tracks');
@@ -104,12 +105,14 @@ export function albumInfo(a, after) {
     const kept = new Set(s.rows.filter((r) => r.from === r.t.trim()).map((r) => r.from));
     const x = s.rows.findIndex((r) => r.x);
     save.disabled = true;
+    // Toujours garder les liens audio en local (même si le serveur ignore encore le champ src)
+    albums.saveSrcs(a.slug, s.rows.map((r) => ({ src: (r.src || '').trim() })));
     try {
       await act('au_album_info_32', 'save', { slug: a.slug, title: s.title.trim(), artist: s.artist.trim() === 'JuL' ? '' : s.artist.trim(), date: s.date, type: s.type, extraName: s.extraName.trim(),
         tracks: s.rows.map((r) => ({ t: r.t.trim(), f: r.f.trim(), s: seconds(r.s), o: r.orig, src: (r.src || '').trim() })), discs: s.rows.flatMap((r, i) => (r.cd && i ? [i] : [])), extra: x > 0 ? x : null,
         renames: s.rows.filter((r) => r.from && r.from !== r.t.trim() && !kept.has(r.from)).map((r) => ({ from: r.from, to: r.t.trim() })) });
       await done('Infos enregistrées : elles sont en ligne.');
-    } catch (e) { toast(e?.cause?.code === 'PGRST202' ? 'La partie serveur n’est pas encore installée. Tes changements sont gardés sur cet appareil.' : e.message); save.disabled = false; }
+    } catch (e) { toast(e?.cause?.code === 'PGRST202' ? 'Liens audio gardés sur cet appareil. La partie serveur n’est pas encore installée pour le reste.' : e.message); save.disabled = false; }
   }
   async function reset() {
     if (!(await confirm('Remettre les infos d’origine ?', 'Tes corrections de « ' + a.title + ' » seront effacées. La pochette et les paroles restent.', { ok: 'Remettre l’origine', danger: true }))) return;
