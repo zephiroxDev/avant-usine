@@ -56,7 +56,7 @@ export async function pochettes(box) {
         try { await save(a, { [kind]: url }); } catch (e) { removeFile(BUCKET, url); throw e; }
       } catch (e) { toast(e.message); }
     });
-    const link = h('input.input', { type: 'url', placeholder: 'https://archive.org/download/…', 'aria-label': title + ' : lien Archive.org', value: /archive\.org/.test(now) ? now : '' });
+    const link = h('input.input', { type: 'url', placeholder: 'https://archive.org/download/…', 'aria-label': title + ' : lien Archive.org', value: /archive\.org/.test(now || '') ? now : '' });
     const keep = h('button.btn.btn-line.btn-sm', { type: 'button', text: 'Utiliser ce lien', onclick: async () => {
       const url = link.value.trim();
       if (!url) { toast('Colle d’abord un lien.'); return; }
