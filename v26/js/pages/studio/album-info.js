@@ -47,13 +47,13 @@ export function albumInfo(a, after) {
       h('p', { text: 'Touche un titre pour le corriger, le déplacer, coller un lien audio Archive.org ou le retirer.' }), rows,
       h('div.row-actions',
         h('button.btn.btn-line.btn-sm', { type: 'button', text: 'Ajouter un titre', disabled: s.rows.length >= 120, onclick: () => { s.rows.push({ t: '', f: '', s: '', src: '', from: '', orig: '', cd: false, x: false }); opened = s.rows.length - 1; touch(); list(true); } }),
-        h('button.btn.btn-line.btn-sm', { type: 'button', text: 'Coller une tracklist', onclick: pasteList })),
+        h('button.btn.btn-line.btn-sm', { type: 'button', text: 'Coller toute la tracklist', onclick: paste })),
       status, h('div.row-actions', save, drop, a.edited ? h('button.btn.btn-danger.btn-sm', { type: 'button', text: 'Remettre les infos d’origine', onclick: reset }) : null));
     list();
     touch();
   }
 
-  function list(scroll) {
+  function list(focus) {
     rows.replaceChildren(...s.rows.map((r, i) => {
       const open = opened === i;
       const head = h('button.trk', { type: 'button', onclick: () => { opened = open ? -1 : i; list(); } },
@@ -67,17 +67,23 @@ export function albumInfo(a, after) {
         field('Durée (3:21)', input(r.s, (v) => { r.s = v; touch(); }, { maxlength: '7', placeholder: '3:21' })),
         field('Lien audio Archive.org (vide = pas de son)', h('input.input', { value: r.src || '', type: 'url', maxlength: '500', placeholder: 'https://archive.org/download/…', spellcheck: 'false', oninput: (e) => { r.src = e.currentTarget.value; touch(); } })),
         h('div.row-actions',
-          h('button.btn.btn-line.btn-sm', { type: 'button', text: 'Monter', disabled: i === 0, onclick: () => { s.rows.splice(i - 1, 0, s.rows.splice(i, 1)[0]); opened = i - 1; touch(); list(); } }),
-          h('button.btn.btn-line.btn-sm', { type: 'button', text: 'Descendre', disabled: i === s.rows.length - 1, onclick: () => { s.rows.splice(i + 1, 0, s.rows.splice(i, 1)[0]); opened = i + 1; touch(); list(); } }),
+          h('button.btn.btn-line.btn-sm', { type: 'button', text: 'Monter', disabled: i === 0, onclick: () => move(i, -1) }),
+          h('button.btn.btn-line.btn-sm', { type: 'button', text: 'Descendre', disabled: i === s.rows.length - 1, onclick: () => move(i, 1) }),
           h('button.btn.btn-danger.btn-sm', { type: 'button', text: 'Retirer', onclick: () => { s.rows.splice(i, 1); opened = -1; touch(); list(); } }),
           h('label', { style: { display: 'flex', gap: '6px', alignItems: 'center' } }, h('input', { type: 'checkbox', checked: r.cd, onchange: (e) => { r.cd = e.currentTarget.checked; touch(); } }), 'Nouveau CD'),
           h('label', { style: { display: 'flex', gap: '6px', alignItems: 'center' } }, h('input', { type: 'checkbox', checked: r.x, onchange: (e) => { s.rows.forEach((x) => { x.x = false; }); r.x = e.currentTarget.checked; touch(); list(); } }), 'Début réédition'));
     }));
-    if (scroll && opened >= 0) rows.children[opened]?.scrollIntoView({ block: 'nearest' });
+    if (focus && opened >= 0) rows.children[opened]?.scrollIntoView({ block: 'nearest' });
   }
 
-  function pasteList() {
-    sheet('Coller une tracklist', (b, sclose) => {
+  function move(i, d) {
+    const j = i + d;
+    if (j < 0 || j >= s.rows.length) return;
+    const t = s.rows[i]; s.rows[i] = s.rows[j]; s.rows[j] = t; opened = j; touch(); list();
+  }
+
+  function paste() {
+    sheet('Coller une tracklist', (b, w) => {
       const area = h('textarea.input', { style: { minHeight: '200px' }, placeholder: '1. Titre (feat. X) 3:21' });
       area.value = writeTracks({ tracks: s.rows.map((r) => ({ title: r.t, feat: r.f, seconds: Math.max(0, seconds(r.s)) })), discs: s.rows.flatMap((r, i) => (r.cd && i ? [i] : [])) });
       b.append(h('form', { style: { display: 'grid', gap: '12px' }, onsubmit: (e) => {
@@ -88,7 +94,7 @@ export function albumInfo(a, after) {
         const main = s.rows.findIndex((r) => r.x);
         s.rows = t.tracks.map((r, i) => { const k = left.findIndex((o) => o.t.trim() === r.title), old = k < 0 ? null : left.splice(k, 1)[0];
           return { t: r.title, f: r.feat, s: r.seconds ? clock(r.seconds) : '', src: old?.src || '', from: old?.from || '', orig: old?.orig || '', cd: t.discs.includes(i), x: main > 0 && i === main }; });
-        opened = -1; touch(); list(); sclose.close(); toast('Tracklist collée.');
+        opened = -1; w.close(); touch(); paint();
       } }, area, h('button.btn.btn-main', { type: 'submit', text: 'Appliquer' })));
     });
   }
@@ -112,14 +118,7 @@ export function albumInfo(a, after) {
     const now = stateOf(a).rows;
     try { await act('au_album_info_32', 'reset', { slug: a.slug, renames: now.filter((r) => r.orig && r.orig !== r.t).map((r) => ({ from: r.t, to: r.orig })) }); await done('Infos d’origine remises.'); } catch (e) { toast(e.message); }
   }
-  async function done(text) {
-    store(draftKey(a.slug), '');
-    forgetSongs(a.slug);
-    albums.saveSrcs(a.slug, s.rows.map((r) => ({ src: (r.src || '').trim() })));
-    await albums.loadInfo(true);
-    toast(text);
-    after();
-  }
+  async function done(text) { store(draftKey(a.slug), ''); forgetSongs(a.slug); albums.saveSrcs(a.slug, s.rows.map((r) => ({ src: (r.src || '').trim() }))); await albums.loadInfo(true); toast(text); after(); }
 
   paint();
   return tile;
