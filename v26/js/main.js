@@ -32,20 +32,18 @@ route('/compte/:section', () => import('./pages/account.js?v=202612271800'), 'co
 route('/a-propos/:section', () => import('./pages/about.js?v=202612271800'), 'apropos');
 route('/introuvable', () => import('./pages/notfound.js?v=202612271800'), 'notfound');
 
-const app = document.getElementById('app');
-buildShell(app);
-startMotion();
+const root = document.getElementById('app');
+buildShell(root);
+const page = document.getElementById('page');
 
-(async () => {
+(async function boot() {
+  startMotion(root);
   await initAccount();
   await loadCatalog().catch(() => {});
   // Musiques importées : chargées avant la reprise si le dernier morceau écouté en fait partie.
   const resume = (() => { try { return JSON.parse(localStorage.getItem('au26-resume') || 'null'); } catch { return null; } })();
   if (localOnly || String(resume?.key || '').startsWith('local:')) await local.ready().catch(() => {});
   else local.ready().catch(() => {});
-
-  start(document.getElementById('page'));
-  app.removeAttribute('aria-busy');
 
   // Lien de partage (?share=<id>, même format que l'ancien site) : ouvre la page du morceau.
   const shareId = new URLSearchParams(location.search).get('share');
@@ -56,11 +54,17 @@ startMotion();
     }).catch(() => import('./ui/overlay.js?v=202612271800').then(({ toast }) => toast('Ce lien de partage n’est plus valide.')));
   }
 
+  start(page);
+  root.removeAttribute('aria-busy');
+
   if (isApple === null && prefs.get('glass') === 'auto') import('./ui/overlay.js?v=202612271800').then(({ sheet }) => sheet('Ton appareil', (b, s) => {
-    /* … */
+    b.append(h('p', { text: 'Pour le style « verre », dis-nous si tu es sur iPhone / iPad ou non.' }),
+      h('div.row-actions',
+        h('button.btn.btn-main', { type: 'button', text: 'Oui, Apple', onclick: () => { prefs.set('glass', 'on'); s.close(); location.reload(); } }),
+        h('button.btn.btn-line', { type: 'button', text: 'Non', onclick: () => { prefs.set('glass', 'off'); s.close(); } })));
   }));
 
-  import('./ui/live-cover.js?v=202612271800').then((m) => m.startLiveCovers()).catch(() => {});
+  import('./ui/live-cover.js?v=202612271800').then((m) => m.startLiveCovers()).catch(() => {}); // pochettes animées partout
 
   if (!localOnly) import('./core/bus.js?v=202612271800').then(({ on }) => {
     on('account', () => {
@@ -76,6 +80,11 @@ startMotion();
   // Ferme d'abord une fenêtre ou le lecteur, puis revient à la page précédente ; renvoie false pour quitter l'appli.
   if (typeof AndroidBridge !== 'undefined') {
     import('./core/android-media.js?v=202612271800').then((m) => m.startAndroidMedia()).catch(() => {});
+  }
+
+  // Reprise de lecture
+  if (resume?.key) {
+    try { player.restore(resume); } catch { /* ignore */ }
   }
 
   import('./core/api.js?v=202612271800').then(({ act }) => act('au_maintenance_19', 'read')).then((r) => {
