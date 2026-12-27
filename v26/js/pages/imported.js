@@ -2,7 +2,7 @@
 // pochettes classiques ou animées, Blind Test. Tout reste sur l'appareil.
 import { h, icon, clock } from '../core/dom.js?v=202612271930';
 import { on } from '../core/bus.js?v=202612271930';
-import * as local from '../core/local.js?v=202612271930';
+import * as local from '../core/local.js?v=202612271931';
 import * as player from '../core/player.js?v=202612271930';
 import { autoRepeat } from '../core/paste.js?v=202612271930';
 import { forgetLyrics } from '../core/lyrics.js?v=202612271930';
