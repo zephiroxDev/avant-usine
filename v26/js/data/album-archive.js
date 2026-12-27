@@ -1,0 +1,48 @@
+// Dépôts Archive.org transmis par le créateur.
+// CD1 avant CD2 ; édition standard avant bonus/réédition.
+// Le dépôt "album-gratuit-vol-5" correspond au volume 6 dans son classement.
+export const ALBUM_ARCHIVE = {
+  'rien-a-prouver': ['jul-rien-a-prouver'],
+  'oubliez-moi': ['jul-oubliez-moi'],
+  'tp-sur-tp': ['tp-sur-tp'],
+  'album-gratuit-vol-8': ['album-gratuit-vol-8'],
+  'd-et-p-a-vie': ['jul-dp-a-vie'],
+  'inarretable': ['INARRETABLE'],
+  '13-organise-2': ['13organise2'],
+  'mise-a-jour': ['jul-mise-a-jour'],
+  'decennie': ['jul-decennie'],
+  'la-route-est-longue': ['la-route-est-longue-cd'],
+  'cest-quand-quil-seteint': ['Jul-cest-quand-quil-seteint', 'jul-cest-quand-quil-seteint-bonus'],
+  'album-gratuit-vol-7': ['album-gratuit-vol-7'],
+  'coeur-blanc': ['jul-coeur_blanc'],
+  'extraterrestre': ['jul-extraterrestre', 'jul-extraterrestre-edition-velodrome'],
+  'live-au-velodrome': ['Live-au-velodrome'],
+  'independance': ['Indepeandance'],
+  'le-classico-organise': ['le-classico-organise'],
+  'demain-ca-ira': ['jul-demain-ca-ira'],
+  'album-gratuit-vol-6': ['album-gratuit-vol-5'],
+  'loin-du-monde': ['Jul-Loin-du-monde-Album'],
+  '13-organise': ['13organise'],
+  'la-machine': ['la-machine'],
+  'cest-pas-des-lol': ['JuL-Cest-Pas-Des-Lol-CD1', 'cest-pas-des-lol-cd2'],
+  'rien-100-rien': ['Jul-R100R', 'Jul-R100R-Reedition'],
+  'album-gratuit-vol-5': ['jul-album-gratuit-vol-5'],
+  'la-zone-en-personne': ['la-zone-en-personne'],
+  'inspi-dailleurs': ['inspi-d-ailleurs'],
+  'la-tete-dans-les-nuages': ['jul-la-tete-dans-les-nuages'],
+  'album-gratuit-vol-4': ['jul-album-gratuit-vol-4'],
+  'je-ne-me-vois-pas-briller': ['jul-je-ne-me-vois-pas-briller'],
+  'album-gratuit-vol-3': ['jul-album-gratuit-vol-3'],
+  'lovni': ['jul-lovni'],
+  'album-gratuit-vol-2': ['album-gratuit-vol-2'],
+  'emotions': ['jul-emotions'],
+  'album-gratuit': ['jul-album-gratuit'],
+  'my-world': ['jul-my-world', 'jul-my-world-edition-collector'],
+  'je-trouve-pas-le-sommeil': ['je-trouve-pas-le-sommeil'],
+  'lacrizeomic': ['jul-lacrizeomic'],
+  'dans-ma-paranoia': ['dans-ma-paranoia'],
+  'lacrizeomicmek': ['jul-lacrizeomicmek-2011'],
+  'j-laisse-ma-marque': ['J-laisse-ma-marque']
+};
+// "jul-jul" n'est pas rattaché automatiquement : aucune fiche "Jul" autonome
+// ne permet de confirmer sa correspondance dans le catalogue v26.
