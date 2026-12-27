@@ -5,6 +5,7 @@
 // Rien n'est envoyé au serveur.
 import { emit } from './bus.js?v=202612271930';
 import { registerExtra } from './catalog.js?v=202612271930';
+import { trackForKey as albumTrack } from './albums.js?v=202612271931';
 
 const DB_NAME = 'au-personal-library-18';
 const STORES = ['tracks', 'albums', 'playlists'];
@@ -263,7 +264,7 @@ function rebuild() {
   objects.clear();
   for (const r of state.tracks) objects.set('local:' + r.id, toTrack(r));
 }
-registerExtra((key) => (key.startsWith('local:') ? objects.get(key) || null : null));
+registerExtra((key) => { const k = String(key); return k.startsWith('local:') ? objects.get(k) || null : albumTrack(k); });
 
 async function reload() {
   const [tracks, albums, playlists] = await Promise.all(STORES.map(readMeta));
