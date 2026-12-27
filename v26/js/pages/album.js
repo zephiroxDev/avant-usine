@@ -1,27 +1,20 @@
-import { h, icon, clock } from '../core/dom.js?v=202612271930';
-import { on } from '../core/bus.js?v=202612271930';
-import * as albums from '../core/albums.js?v=202612271705';
-import { heroCover } from '../ui/album.js?v=202612271705';
-import { openSong } from '../ui/album-song.js?v=202612271705';
-import { can } from '../core/account.js?v=202612271930';
-import * as player from '../core/player.js?v=202612271930';
-import { go } from '../router.js?v=202612271930';
+import { h, icon, clock } from '../core/dom.js?v=202612272300';
+import { on } from '../core/bus.js?v=202612272300';
+import * as albums from '../core/albums.js?v=202612272300';
+import { heroCover } from '../ui/album.js?v=202612272300';
+import { openSong } from '../ui/album-song.js?v=202612272300';
+import { can } from '../core/account.js?v=202612272300';
+import { go } from '../router.js?v=202612272300';
 
 export default async function albumPage(page, { slug }, query) {
   if (!albums.album(slug)) await albums.loadExtra(); // album ajouté depuis le Studio, ouvert par un lien direct
   if (!albums.album(slug)) { go('/albums', { replace: true }); return undefined; }
-  const cleanup = show(page, albums.album(slug), query);
-  // La page est déjà affichée : la recherche distante ne retarde jamais son rendu.
-  albums.loadArchiveAudio(slug).catch(() => {});
-  return cleanup;
+  return show(page, albums.album(slug), query);
 }
 
 function show(page, a, query) {
   const list = albums.all(), at = list.indexOf(a);
-  const playable = albums.audioKeys(a);
-  const info = a.soon ? h('p.locked-note', icon('lock'), h('span', { text: a.date ? 'Sortie le ' + albums.dateText(a) + '.' : 'Bientôt.' })) : playable.length
-    ? h('p.note', { style: { maxWidth: '56ch' }, text: 'Lecture audio disponible pour ' + playable.length + ' titre' + (playable.length > 1 ? 's' : '') + '.' })
-    : h('p.note', { style: { maxWidth: '56ch' }, text: albums.NO_SOUND });
+  const info = a.soon ? h('p.locked-note', icon('lock'), h('span', { text: a.date ? 'Sortie le ' + albums.dateText(a) + '.' : 'Bientôt.' })) : h('p.note', { style: { maxWidth: '56ch' }, text: albums.NO_SOUND });
   const cover = h('div.album-cover', heroCover(a));
   const total = a.tracks.every((t) => t[1]) ? a.tracks.reduce((s, t) => s + t[1], 0) : 0, hours = Math.floor(total / 3600), mins = Math.round((total % 3600) / 60);
   const row = (t, n, i) => h('div.trk', { dataset: { i } }, h('span.trk-n', { text: String(n).padStart(2, '0') }),
@@ -38,7 +31,6 @@ function show(page, a, query) {
         h('p.facts', h('span', { text: albums.artist(a) }), h('span', { text: albums.KIND[a.type] }), a.soon ? h('span.badge', { text: 'Bientôt' }) : a.date ? h('span', { text: albums.dateText(a) }) : null),
         !a.tracks.length ? null : h('p.facts', h('span', { text: albums.countText(a) }), total ? h('span', { text: (hours ? hours + ' h ' : '') + (hours ? String(mins).padStart(2, '0') : mins) + (hours ? '' : ' min') }) : null),
         info,
-        playable.length ? h('div.row-actions', h('button.btn.btn-main.btn-sm', { type: 'button', text: 'Lire l’album', onclick: () => player.playList(playable, playable[0]) })) : null,
         can('creator') ? h('div.row-actions', h('a.btn.btn-line.btn-sm', { href: a.prep ? '#/compte/studio?outil=preparation&officiel=' + a.slug : '#/compte/studio?outil=pochettes&album=' + a.slug, text: a.prep ? 'Modifier cet album' : 'Modifier infos et pochette' })) : null)),
     body,
     h('footer.wrap.album-foot', h('div.row-actions', near(list[at + 1], '‹ '), at > 0 ? h('a.btn.btn-line.btn-sm', { href: '#/album/' + list[at - 1].slug }, h('span', { text: list[at - 1].title + ' ›' })) : null),
@@ -49,14 +41,6 @@ function show(page, a, query) {
   let shown = art(), cut = albums.breaksOf(a).join();
   let next = null;
   const same = JSON.stringify(a);
-  let offAudio = on('album-audio', () => {
-    offAudio();
-    const now = albums.album(a.slug);
-    if (now && albums.audioKeys(now).length > playable.length) {
-      page.replaceChildren();
-      next = show(page, now, query);
-    }
-  });
   const off = on('album-covers', () => {
     const now = albums.album(a.slug);
     if (now && JSON.stringify(now) !== same) { off(); page.replaceChildren(); next = show(page, now, query); return; } // infos corrigées reçues : page refaite
@@ -64,5 +48,5 @@ function show(page, a, query) {
     if (albums.breaksOf(a).join() !== cut) { cut = albums.breaksOf(a).join(); body.replaceChildren(...blocks()); }
   });
   albums.loadCovers();
-  return () => { off(); offAudio(); next?.(); };
+  return () => { off(); next?.(); };
 }

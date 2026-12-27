@@ -1,10 +1,9 @@
-// Fenêtre d'un titre d'album officiel : paroles et lecture audio lorsqu'un lien est disponible.
-import { h } from '../core/dom.js?v=202612271930';
-import { act } from '../core/api.js?v=202612271930';
-import { can } from '../core/account.js?v=202612271930';
-import { sheet, toast, confirm } from './overlay.js?v=202612271930';
-import * as albums from '../core/albums.js?v=202612271705';
-import * as player from '../core/player.js?v=202612271930';
+// Fenêtre d'un titre d'album officiel : ses paroles si le créateur les a collées, sinon la recherche Genius. Jamais de son.
+import { h } from '../core/dom.js?v=202612272300';
+import { act } from '../core/api.js?v=202612272300';
+import { can } from '../core/account.js?v=202612272300';
+import { sheet, toast, confirm } from './overlay.js?v=202612272300';
+import * as albums from '../core/albums.js?v=202612272300';
 
 export const MAX = 12000;
 const cache = new Map(); // slug → Promise<{ titre : paroles } | null> ; null = partie serveur pas encore installée
@@ -31,24 +30,20 @@ function openTwin(t, twin) {
 export function openSong(a, t) {
   const twin = albums.twinOf(a, t);
   if (twin) { openTwin(t, twin); return; }
-  const key = albums.audioKey(a, t);
-  const queue = albums.audioKeys(a);
   sheet(t[0], async (b, s) => {
     const words = h('div'), tools = h('div.row-actions');
     const paint = (text, editable) => {
       words.replaceChildren(text ? h('p', { style: { whiteSpace: 'pre-line', lineHeight: '1.7', overflowWrap: 'anywhere' }, text }) : h('p.note', { text: 'Pas encore de paroles pour ce titre.' }));
-      tools.replaceChildren(...[
-        key ? h('button.btn.btn-main', { type: 'button', text: 'Écouter', onclick: () => player.playList(queue, key) }) : null,
-        text ? null : h('a.btn.btn-line', { href: genius(a, t), target: '_blank', rel: 'noopener noreferrer', text: 'Voir les paroles sur Genius' }),
-        editable && can('creator') ? h('button.btn.btn-soft', { type: 'button', text: text ? 'Modifier les paroles' : 'Coller les paroles', onclick: () => editSong(a, t, text) }) : null,
-      ].filter(Boolean));
+      tools.replaceChildren(...[text ? null : h('a.btn.btn-line', { href: genius(a, t), target: '_blank', rel: 'noopener noreferrer', text: 'Voir les paroles sur Genius' }),
+        editable && can('creator') ? h('button.btn.btn-soft', { type: 'button', text: text ? 'Modifier les paroles' : 'Coller les paroles', onclick: () => editSong(a, t, text) }) : null].filter(Boolean));
     };
-    b.append(h('div', { style: { display: 'grid', gap: '18px' } }, words, tools, key ? null : h('p.note', { text: albums.NO_SOUND })));
+    b.append(h('div', { style: { display: 'grid', gap: '18px' } }, words, tools, h('p.note', { text: albums.NO_SOUND })));
     paint('', false);
     words.replaceChildren();
     try { const all = await lyricsOf(a); paint(all?.[keyOf(t)] || '', Boolean(all)); } catch { paint('', false); }
   });
 }
+
 function editSong(a, t, before) {
   const area = h('textarea.input', { rows: '14', maxlength: String(MAX), spellcheck: 'false', 'aria-label': 'Paroles de ' + t[0], placeholder: 'Colle le texte ici', text: before });
   const count = h('p.note', { role: 'status' });

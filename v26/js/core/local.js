@@ -3,9 +3,8 @@
 // tables tracks / albums / playlists, fichiers découpés et vérifiés par SHA-256) :
 // les musiques déjà importées dans les applis restent disponibles après le passage à la v26.
 // Rien n'est envoyé au serveur.
-import { emit } from './bus.js?v=202612271930';
-import { registerExtra } from './catalog.js?v=202612271930';
-import { trackForKey as albumTrack } from './albums.js?v=202612271705';
+import { emit } from './bus.js?v=202612272300';
+import { registerExtra } from './catalog.js?v=202612272300';
 
 const DB_NAME = 'au-personal-library-18';
 const STORES = ['tracks', 'albums', 'playlists'];
@@ -264,7 +263,7 @@ function rebuild() {
   objects.clear();
   for (const r of state.tracks) objects.set('local:' + r.id, toTrack(r));
 }
-registerExtra((key) => { const k = String(key); return k.startsWith('local:') ? objects.get(k) || null : albumTrack(k); });
+registerExtra((key) => (key.startsWith('local:') ? objects.get(key) || null : null));
 
 async function reload() {
   const [tracks, albums, playlists] = await Promise.all(STORES.map(readMeta));
