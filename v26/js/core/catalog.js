@@ -1,6 +1,6 @@
 // Catalogue : version publiée sur le serveur (au_catalog_read), avec repli sur le fichier local du site.
-import { rpc } from './api.js?v=202612271600';
-import { store, emit } from './bus.js?v=202612271600';
+import { rpc } from './api.js?v=202612271700';
+import { store, emit } from './bus.js?v=202612271700';
 
 const CACHE = 'au26-catalog';
 let volumes = [];
@@ -12,6 +12,9 @@ const asset = (p) => (p && p.startsWith('./') ? '../' + p.slice(2) : p || '');
 /** 26.5.1 : sur le serveur, les morceaux 2 à 9 du volume 3 pointent vers « 2 - Révolution.mp3 » alors que le fichier
  *  d'Archive.org s'appelle « 02 - Révolution.mp3 » (erreur 404 : le son ne se chargeait jamais). On remet le zéro. */
 const fixSrc = (s) => (typeof s === 'string' ? s.replace(/(archive\.org\/download\/[^/]+\/)(\d)(%20-%20)/, '$10$2$3') : s);
+
+/** « Ça m'a mis dedans » (vol. 3) : l'invité est Nono, pas « Nino » (faute dans le catalogue ; le nom du fichier audio ne change pas). */
+const fixTitle = (s) => (/^Ça m.a mis dedans/.test(s || '') ? s.replace('Nino', 'Nono') : s);
 
 /** "Soleil ( feat.Kalif Hardcore & Soso Maness )" → titre propre + invités séparés. */
 function splitTitle(raw) {
@@ -36,12 +39,12 @@ function normalise(list) {
       tracks: [],
     };
     for (const t of raw.tracks || []) {
-      const { title, feat } = splitTitle(t.title);
+      const { title, feat } = splitTitle(fixTitle(t.title));
       const track = {
         key: n + ':' + t.number,
         number: Number(t.number),
         title, feat,
-        fullTitle: t.title,
+        fullTitle: fixTitle(t.title),
         artist: t.artist || 'JuL',
         src: fixSrc(t.src),
         filename: t.filename || '',

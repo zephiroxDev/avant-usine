@@ -1,6 +1,6 @@
-import { h, icon } from '../../core/dom.js?v=202612271600';
-import { toast } from '../../ui/overlay.js?v=202612271600';
-import { listPosts, postCard, composer, deletePost } from './posts.js?v=202612271600';
+import { h, icon } from '../../core/dom.js?v=202612271700';
+import { toast } from '../../ui/overlay.js?v=202612271700';
+import { listPosts, postCard, composer, deletePost } from './posts.js?v=202612271700';
 
 export default function feed(body) {
   const list = h('div', { style: { display: 'grid', gap: '14px' } });

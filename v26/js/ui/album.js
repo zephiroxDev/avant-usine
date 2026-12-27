@@ -1,7 +1,7 @@
 // Pochettes et cartes des albums officiels.
-import { h, icon } from '../core/dom.js?v=202612271600';
-import { lightOf } from '../data/apercus.js?v=202612271600';
-import * as albums from '../core/albums.js?v=202612271600';
+import { h, icon } from '../core/dom.js?v=202612271700';
+import { lightOf } from '../data/apercus.js?v=202612271700';
+import * as albums from '../core/albums.js?v=202612271700';
 
 /** Pochette fixe : celle du créateur, sinon l'originale, sinon un disque dessiné. */
 export function still(a, { big = false, lazy = true, alt = '' } = {}) {
