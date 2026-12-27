@@ -2,8 +2,8 @@
 // 27.12.2026 : champ « Lien audio (Archive.org) » par titre → le morceau devient jouable + système de paroles complet.
 import { h, clock } from '../../core/dom.js?v=202612271800';
 import { act } from '../../core/api.js?v=202612271800';
-import * as albums from '../../core/albums.js?v=202612271940';
-import { forgetSongs } from '../../ui/album-song.js?v=202612271940';
+import * as albums from '../../core/albums.js?v=202612271960';
+import { forgetSongs } from '../../ui/album-song.js?v=202612271960';
 import { toast, confirm, sheet } from '../../ui/overlay.js?v=202612271800';
 import { readTracks, writeTracks } from './official-prep.js?v=202612271800';
 
@@ -29,10 +29,8 @@ export function albumInfo(a, after) {
   const touch = () => {
     const now = JSON.stringify(s), changed = now !== live;
     store(draftKey(a.slug), changed ? JSON.stringify({ live, now: s }) : '');
-    const dirty = changed || back;
-    status.textContent = back && changed ? 'Brouillon repris.' : changed ? 'Pas encore enregistré.' : back ? 'Brouillon repris.' : '';
+    status.textContent = back && changed ? 'Brouillon repris · non enregistré' : changed ? 'Modifications non enregistrées' : '';
     save.disabled = drop.hidden = !changed; if (!changed) save.disabled = true;
-    if (!dirty) status.textContent = 'Rien à enregistrer.';
   };
   const field = (label, el) => h('label.field', h('span', { text: label }), el);
   const input = (value, on, more = {}) => h('input.input', { value, autocomplete: 'off', oninput: (e) => on(e.currentTarget.value), ...more });
@@ -89,15 +87,14 @@ export function albumInfo(a, after) {
     area.value = writeTracks({ tracks: s.rows.map((r) => ({ title: r.t, feat: r.f, seconds: Math.max(0, seconds(r.s)) })), discs: cuts });
     sheet('Tracklist de « ' + a.title + ' »', (b, w) => b.append(h('div', { style: { display: 'grid', gap: '14px' } },
       h('p.note', { text: 'Un titre par ligne : « Titre (feat. Invité) 3:21 ». Une ligne « CD 2 » commence un nouveau CD.' }), area,
-      h('div.row-actions', h('button.btn.btn-main', { type: 'button', text: 'Remplacer la tracklist', onclick: () => {
+      h('div.row-actions', h('button.btn.btn-main', { type: 'button', text: 'Utiliser cette liste', onclick: () => {
         const t = readTracks(area.value);
         if (!t.tracks.length) { toast('Colle d’abord les titres.'); return; }
-        const left = s.rows.map((r) => ({ ...r }));
-        const main = s.rows.findIndex((r) => r.x);
+        const left = [...s.rows], main = s.rows.findIndex((r) => r.x);
         s.rows = t.tracks.map((r, i) => { const k = left.findIndex((o) => o.t.trim() === r.title), old = k < 0 ? null : left.splice(k, 1)[0];
           return { t: r.title, f: r.feat, s: r.seconds ? clock(r.seconds) : '', src: old?.src || '', from: old?.from || '', orig: old?.orig || '', cd: t.discs.includes(i), x: main > 0 && i === main }; });
         opened = -1; w.close(); touch(); paint();
-      } }))));
+      } })))));
   }
 
   async function send() {
