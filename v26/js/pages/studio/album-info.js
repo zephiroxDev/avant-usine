@@ -1,10 +1,11 @@
 // Studio › Albums officiels : corriger à la main le titre, la date, le type et la tracklist d'un album. Rien n'est public avant « Enregistrer ».
-import { h, clock } from '../../core/dom.js?v=202612271800';
-import { act } from '../../core/api.js?v=202612271800';
-import * as albums from '../../core/albums.js?v=202612271800';
-import { forgetSongs } from '../../ui/album-song.js?v=202612271800';
-import { toast, confirm, sheet } from '../../ui/overlay.js?v=202612271800';
-import { readTracks, writeTracks } from './official-prep.js?v=202612271800';
+// 27.12.2026 : champ « Lien audio (Archive.org) » par titre → le morceau devient jouable + système de paroles complet.
+import { h, clock } from '../../core/dom.js?v=202612271900';
+import { act } from '../../core/api.js?v=202612271900';
+import * as albums from '../../core/albums.js?v=202612271900';
+import { forgetSongs } from '../../ui/album-song.js?v=202612271900';
+import { toast, confirm, sheet } from '../../ui/overlay.js?v=202612271900';
+import { readTracks, writeTracks } from './official-prep.js?v=202612271900';
 
 const draftKey = (slug) => 'au26-album-draft-' + slug;
 const store = (k, v) => { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch { /* brouillon facultatif */ } };
@@ -14,7 +15,7 @@ const seconds = (s) => { const v = s.trim(); if (!v) return 0; const m = v.match
 function stateOf(a) {
   const cuts = albums.breaksOf(a), x = a.extra?.length ? a.tracks.length : -1, base = albums.original(a.slug);
   return { title: a.title, artist: a.artist || '', date: a.date || '', type: a.type, extraName: a.extraName || '',
-    rows: albums.rowsOf(a).map((t, i) => ({ t: t[0], f: t[2] || '', s: t[1] ? clock(t[1]) : '', from: t[0], orig: t[3] ?? (a === base ? t[0] : ''), cd: cuts.includes(i), x: i === x })) };
+    rows: albums.rowsOf(a).map((t, i) => ({ t: t[0], f: t[2] || '', s: t[1] ? clock(t[1]) : '', src: albums.srcOf(t) || '', from: t[0], orig: t[3] ?? (a === base ? t[0] : ''), cd: cuts.includes(i), x: i === x })) };
 }
 
 export function albumInfo(a, after) {
@@ -41,9 +42,9 @@ export function albumInfo(a, after) {
       field('Date de sortie (vide si inconnue)', input(s.date, (v) => { s.date = v; }, { type: 'date' })),
       field('Type', h('select.input', { onchange: (e) => { s.type = e.currentTarget.value; touch(); } }, Object.entries(albums.KIND).map(([k, v]) => h('option', { value: k, text: v, selected: k === s.type })))),
       h('h3', { style: { marginTop: '10px' }, text: 'Tracklist' }),
-      h('p', { text: 'Touche un titre pour le corriger, le déplacer ou le retirer.' }), rows,
+      h('p', { text: 'Touche un titre pour le corriger, le déplacer, coller un lien audio Archive.org ou le retirer.' }), rows,
       h('div.row-actions',
-        h('button.btn.btn-line.btn-sm', { type: 'button', text: 'Ajouter un titre', disabled: s.rows.length >= 120, onclick: () => { s.rows.push({ t: '', f: '', s: '', from: '', orig: '', cd: false, x: false }); opened = s.rows.length - 1; touch(); list(true); } }),
+        h('button.btn.btn-line.btn-sm', { type: 'button', text: 'Ajouter un titre', disabled: s.rows.length >= 120, onclick: () => { s.rows.push({ t: '', f: '', s: '', src: '', from: '', orig: '', cd: false, x: false }); opened = s.rows.length - 1; touch(); list(true); } }),
         h('button.btn.btn-line.btn-sm', { type: 'button', text: 'Coller toute la tracklist', onclick: paste })),
       status, h('div.row-actions', save, drop, a.edited ? h('button.btn.btn-danger.btn-sm', { type: 'button', text: 'Remettre les infos d’origine', onclick: reset }) : null));
     list(); touch();
@@ -64,6 +65,7 @@ export function albumInfo(a, after) {
         field('Titre', h('input.input', { value: r.t, maxlength: '160', autocomplete: 'off', class: 'at-first', oninput: (e) => { r.t = e.currentTarget.value; name.textContent = r.t || 'Nouveau titre'; touch(); } })),
         field('Invités (vide si aucun)', h('input.input', { value: r.f, maxlength: '200', autocomplete: 'off', oninput: (e) => { r.f = e.currentTarget.value; sub.textContent = r.f; sub.hidden = !r.f; touch(); } })),
         field('Durée, par exemple 3:21', h('input.input', { value: r.s, maxlength: '7', autocomplete: 'off', oninput: (e) => { r.s = e.currentTarget.value; time.textContent = r.s; touch(); } })),
+        field('Lien audio Archive.org (vide = pas de son)', h('input.input', { value: r.src || '', type: 'url', maxlength: '500', placeholder: 'https://archive.org/download/…', spellcheck: 'false', oninput: (e) => { r.src = e.currentTarget.value; touch(); } })),
         h('div.row-actions', tool('Monter', i === 0, () => move(i, -1)), tool('Descendre', i === s.rows.length - 1, () => move(i, 1)),
           i ? tool(r.cd ? 'Ne plus commencer un CD ici' : 'Nouveau CD ici', false, () => { r.cd = !r.cd; }) : null,
           i ? tool(r.x ? 'Plus de partie « en plus »' : 'Titres en plus à partir d’ici', false, () => { const v = !r.x; s.rows.forEach((o) => { o.x = false; }); r.x = v; }) : null,
@@ -91,7 +93,7 @@ export function albumInfo(a, after) {
         if (!t.tracks.length) { toast('Colle d’abord les titres.'); return; }
         const left = [...s.rows], main = s.rows.findIndex((r) => r.x);
         s.rows = t.tracks.map((r, i) => { const k = left.findIndex((o) => o.t.trim() === r.title), old = k < 0 ? null : left.splice(k, 1)[0];
-          return { t: r.title, f: r.feat, s: r.seconds ? clock(r.seconds) : '', from: old?.from || '', orig: old?.orig || '', cd: t.discs.includes(i), x: main > 0 && i === main }; });
+          return { t: r.title, f: r.feat, s: r.seconds ? clock(r.seconds) : '', src: old?.src || '', from: old?.from || '', orig: old?.orig || '', cd: t.discs.includes(i), x: main > 0 && i === main }; });
         opened = -1; w.close(); touch(); paint();
       } })))));
   }
@@ -105,7 +107,7 @@ export function albumInfo(a, after) {
     save.disabled = true;
     try {
       await act('au_album_info_32', 'save', { slug: a.slug, title: s.title.trim(), artist: s.artist.trim() === 'JuL' ? '' : s.artist.trim(), date: s.date, type: s.type, extraName: s.extraName.trim(),
-        tracks: s.rows.map((r) => ({ t: r.t.trim(), f: r.f.trim(), s: seconds(r.s), o: r.orig })), discs: s.rows.flatMap((r, i) => (r.cd && i ? [i] : [])), extra: x > 0 ? x : null,
+        tracks: s.rows.map((r) => ({ t: r.t.trim(), f: r.f.trim(), s: seconds(r.s), o: r.orig, src: (r.src || '').trim() })), discs: s.rows.flatMap((r, i) => (r.cd && i ? [i] : [])), extra: x > 0 ? x : null,
         renames: s.rows.filter((r) => r.from && r.from !== r.t.trim() && !kept.has(r.from)).map((r) => ({ from: r.from, to: r.t.trim() })) });
       await done('Infos enregistrées : elles sont en ligne.');
     } catch (e) { toast(e?.cause?.code === 'PGRST202' ? 'La partie serveur n’est pas encore installée. Tes changements sont gardés sur cet appareil.' : e.message); save.disabled = false; }
