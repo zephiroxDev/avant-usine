@@ -28,7 +28,7 @@ const archiveRequests = new Map();
 
 const archiveAudioName = (name) => {
   let value = String(name || '').split('/').pop().replace(/\.(mp3|m4a|aac|flac|ogg|opus|wav)$/i, '');
-  value = value.replace(/^\s*(?:(?:cd|disc|disque)\s*\\d+\s*[-._ ]*)?\\d{1,3}\s*[-._) ]+\s*/i, '');
+  value = value.replace(/^\s*(?:(?:cd|disc|disque)\s*\d+\s*[-._ ]*)?\d{1,3}\s*[-._) ]+\s*/i, '');
   value = fold(value).replace(/^jul\s+/, '');
   return value.replace(/œ/g, 'oe').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 };
