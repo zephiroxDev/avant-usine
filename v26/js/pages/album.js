@@ -1,10 +1,10 @@
-import { h, icon, clock } from '../core/dom.js?v=202612271800';
-import { on } from '../core/bus.js?v=202612271800';
-import * as albums from '../core/albums.js?v=202612271800';
-import { heroCover } from '../ui/album.js?v=202612271800';
-import { openSong } from '../ui/album-song.js?v=202612271800';
-import { can } from '../core/account.js?v=202612271800';
-import { go } from '../router.js?v=202612271800';
+import { h, icon, clock } from '../core/dom.js?v=202612271900';
+import { on } from '../core/bus.js?v=202612271900';
+import * as albums from '../core/albums.js?v=202612271900';
+import { heroCover } from '../ui/album.js?v=202612271900';
+import { openSong } from '../ui/album-song.js?v=202612271900';
+import { can } from '../core/account.js?v=202612271900';
+import { go } from '../router.js?v=202612271900';
 
 export default async function albumPage(page, { slug }, query) {
   if (!albums.album(slug)) await albums.loadExtra(); // album ajouté depuis le Studio, ouvert par un lien direct
@@ -14,7 +14,12 @@ export default async function albumPage(page, { slug }, query) {
 
 function show(page, a, query) {
   const list = albums.all(), at = list.indexOf(a);
-  const info = a.soon ? h('p.locked-note', icon('lock'), h('span', { text: a.date ? 'Sortie le ' + albums.dateText(a) + '.' : 'Bientôt.' })) : h('p.note', { style: { maxWidth: '56ch' }, text: albums.NO_SOUND });
+  const hasAudio = albums.rowsOf(a).some((t) => albums.srcOf(t));
+  const info = a.soon
+    ? h('p.locked-note', icon('lock'), h('span', { text: a.date ? 'Sortie le ' + albums.dateText(a) + '.' : 'Bientôt.' }))
+    : hasAudio
+      ? h('p.note', { style: { maxWidth: '56ch' }, text: 'Certains titres ont un lien audio (Archive.org). Touche un titre pour l’écouter et voir les paroles.' })
+      : h('p.note', { style: { maxWidth: '56ch' }, text: albums.NO_SOUND });
   const cover = h('div.album-cover', heroCover(a));
   const total = a.tracks.every((t) => t[1]) ? a.tracks.reduce((s, t) => s + t[1], 0) : 0, hours = Math.floor(total / 3600), mins = Math.round((total % 3600) / 60);
   const row = (t, n, i) => h('div.trk', { dataset: { i } }, h('span.trk-n', { text: String(n).padStart(2, '0') }),
