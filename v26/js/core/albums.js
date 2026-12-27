@@ -1,9 +1,9 @@
 // « Ajout spécial » : albums officiels. Aucun son n'est hébergé ni relié ici : toucher un titre affiche NO_SOUND.
-import { ALBUMS } from '../data/albums.js?v=202612271700';
-import { rpc } from './api.js?v=202612271700';
-import { emit } from './bus.js?v=202612271700';
-import { fold, track } from './catalog.js?v=202612271700';
-import { DOUBLES } from '../data/doubles.js?v=202612271700';
+import { ALBUMS } from '../data/albums.js?v=202612271800';
+import { rpc } from './api.js?v=202612271800';
+import { emit } from './bus.js?v=202612271800';
+import { fold, track } from './catalog.js?v=202612271800';
+import { DOUBLES } from '../data/doubles.js?v=202612271800';
 
 /* Infos corrigées par le créateur (Studio › Albums officiels) : elles remplacent celles d'origine. Gardées sur l'appareil pour s'afficher tout de suite. */
 const INFO = 'au26-album-info';
