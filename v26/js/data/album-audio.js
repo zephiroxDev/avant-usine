@@ -39,4 +39,4 @@ export const ALBUM_AUDIO = {
     { title: "Bandit", src: "https://archive.org/download/album-gratuit-vol-5/13%20-%20Bandit.mp3" },
     { title: "Vite faistre", src: "https://archive.org/download/album-gratuit-vol-5/14%20-%20Vite%20faistre.mp3" }
   ],
-
+};
