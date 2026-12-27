@@ -35,7 +35,8 @@ route('/introuvable', () => import('./pages/notfound.js?v=202612271930'), 'notfo
 async function boot() {
   const app = document.getElementById('app');
   app.replaceChildren(h('div.loading', h('div.spin', { role: 'status', 'aria-label': 'Chargement' })));
-  await loadCatalog().catch(() => {});
+  // Ne jamais laisser le démarrage de l'interface dépendre d'une réponse réseau sans délai.
+  await Promise.race([loadCatalog().catch(() => {}), new Promise((resolve) => setTimeout(resolve, 2500))]);
   // Musiques importées : chargées avant la reprise si le dernier morceau écouté en fait partie.
   const resume = (() => { try { return JSON.parse(localStorage.getItem('au26-resume') || 'null'); } catch { return null; } })();
   if (localOnly || String(resume?.key || '').startsWith('local:')) await local.ready().catch(() => {});
