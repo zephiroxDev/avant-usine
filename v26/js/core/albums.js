@@ -100,7 +100,7 @@ function rebuild() {
   albumTrackMap.clear();
   for (const a of list) {
     const rows = [...(a.tracks || []), ...(a.extra || [])];
-    const byTitle = new Map([...(ALBUM_AUDIO[a.slug] || []), ...(archiveAudio[a.slug] || [])].map((entry) => [fold(entry.title), entry.src]));
+    const byTitle = new Map([...(archiveAudio[a.slug] || []), ...(ALBUM_AUDIO[a.slug] || [])].map((entry) => [fold(entry.title), entry.src]));
     const volume = { title: a.title, cover: a.own?.still || defaultCover(a, true) || '../icon-512.png', tracks: [] };
     rows.forEach((t, i) => {
       const src = byTitle.get(fold(t[0]));
