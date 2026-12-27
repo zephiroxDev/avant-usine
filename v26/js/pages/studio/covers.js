@@ -63,25 +63,27 @@ export async function pochettes(box) {
       keep.disabled = true;
       try { if (!(await loads(url))) throw new Error('Ce lien ne s’ouvre pas. Prends le lien direct du fichier, de la forme https://archive.org/download/…'); await save(a, { [kind]: url }); } catch (e) { toast(e.message); } finally { keep.disabled = false; }
     } });
-    return h('div.tile', { style: { gap: '12px' } },
-      h('h4', { text: title }), h('p.note', { text }),
-      now ? h('p.note', { text: 'Actuel : ' + now.slice(0, 80) + (now.length > 80 ? '…' : '') }) : null,
-      h('div.row-actions', pick, file),
-      h('label.field', h('span', { text: 'Ou lien direct Archive.org' }), link),
-      h('div.row-actions', keep));
+    return h('div.tile', { style: { gap: '12px' } }, h('h3', { text: title }), h('p', { text }),
+      h('p.note', { text: now ? (/archive\.org/.test(now) ? 'En place : lien Archive.org.' : 'En place : ton fichier.') : 'Rien pour le moment.' }),
+      h('div.row-actions', pick, file, now ? h('button.btn.btn-line.btn-sm', { type: 'button', text: 'Retirer', onclick: async () => { try { await save(a, { [kind]: '' }); } catch (e) { toast(e.message); } } }) : null),
+      h('div.cover-link', link, keep));
   }
 
+  /** Enregistre, puis efface l'ancien fichier devenu inutile (la place est limitée). */
   async function save(a, change) {
     const old = { ...albums.customOf(a) }, next = { ...old, ...change };
-    await act('au_album_covers_28', 'save', { slug: a.slug, still: next.still || '', motion: next.motion || '' });
-    for (const k of ['still', 'motion']) {
-      const was = old[k], now = next[k];
-      if (was && was !== now && was.includes('/' + BUCKET + '/')) try { await removeFile(BUCKET, was); } catch { /* déjà parti */ }
-    }
+    await act('au_album_covers_28', 'save', { slug: a.slug, still: next.still, motion: next.motion });
+    for (const k of ['still', 'motion']) if (old[k] && old[k] !== next[k] && old[k].includes('/' + BUCKET + '/')) removeFile(BUCKET, old[k]);
     await albums.loadCovers(true); toast('Pochette mise à jour.'); one(a);
   }
 }
 
-export async function loads(url) {
-  try { await fetch(url, { method: 'HEAD', mode: 'no-cors' }); return true; } catch { return false; }
+export function loads(url) {
+  return new Promise((ok) => {
+    const video = /\.(mp4|webm)$/i.test(url), el = document.createElement(video ? 'video' : 'img');
+    const timer = setTimeout(() => ok(false), 25000), end = (v) => { clearTimeout(timer); el.removeAttribute('src'); ok(v); };
+    el.addEventListener(video ? 'loadedmetadata' : 'load', () => end(true), { once: true }); el.addEventListener('error', () => end(false), { once: true });
+    if (video) { el.muted = true; el.preload = 'metadata'; }
+    el.src = url;
+  });
 }
