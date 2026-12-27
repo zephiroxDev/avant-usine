@@ -38,22 +38,13 @@ export async function pochettes(box) {
       c.still || c.motion ? h('button.btn.btn-danger.btn-sm', { type: 'button', style: { justifySelf: 'start' }, text: 'Remettre la pochette originale', onclick: async () => {
         if (!(await confirm('Remettre la pochette originale ?', 'Ta pochette et sa version animée seront retirées de « ' + a.title + ' ».', { ok: 'Remettre l’originale', danger: true }))) return;
         try { await save(a, { still: '', motion: '' }); } catch (e) { toast(e.message); }
-      } }) : null);
+      } }) : '');
   }
 
   function part(a, kind, title, text) {
-    const link = h('input.input', { type: 'url', value: albums.customOf(a)[kind] || '', placeholder: 'https://archive.org/download/…', spellcheck: 'false', 'aria-label': title + ' : lien' });
+    const now = albums.customOf(a)[kind];
     const file = h('input', { type: 'file', accept: Object.keys(TYPES[kind]).join(','), hidden: true });
-    const view = h('div', { style: { width: '96px' } });
-    const show = () => {
-      const u = link.value.trim();
-      view.replaceChildren(!u ? '' : /\.(mp4|webm)$/i.test(u)
-        ? Object.assign(h('video.cover', { src: u, loop: true, playsinline: true, autoplay: true }), { muted: true })
-        : h('img.cover', { src: u, alt: '', referrerpolicy: 'no-referrer' }));
-    };
-    show();
-    link.addEventListener('change', show);
-    const pick = h('button.btn.btn-line.btn-sm', { type: 'button', text: 'Choisir un fichier', onclick: () => file.click() });
+    const pick = h('button.btn.btn-main.btn-sm', { type: 'button', text: 'Choisir un fichier', onclick: () => file.click() });
     file.addEventListener('change', async () => {
       const f = file.files[0]; file.value = '';
       if (!f) return;
@@ -61,15 +52,23 @@ export async function pochettes(box) {
       if (!ext) { toast('Ce format n’est pas accepté ici.'); return; }
       if (f.size > MAX) { toast('Ce fichier fait ' + mb(f.size) + ', la limite est de 50 Mo. Mets-le sur Archive.org puis colle son lien.'); return; }
       try {
-        const url = await progressButton(pick, (report) => upload(BUCKET, a.slug + '/' + kind + '.' + ext, f, report), 'Envoyé');
-        link.value = url; show();
-        await save(a, { [kind]: url });
+        const url = await progressButton(pick, (report) => upload(BUCKET, a.slug + '/' + kind + '-' + Date.now() + '.' + ext, f, report), 'Envoyé');
+        try { await save(a, { [kind]: url }); } catch (e) { removeFile(BUCKET, url); throw e; }
       } catch (e) { toast(e.message); }
     });
-    const saveBtn = h('button.btn.btn-main.btn-sm', { type: 'button', text: 'Enregistrer le lien', onclick: async () => {
-      try { await save(a, { [kind]: link.value.trim() }); } catch (e) { toast(e.message); }
+    const link = h('input.input', { type: 'url', placeholder: 'https://archive.org/download/…', 'aria-label': title + ' : lien Archive.org', value: /archive\.org/.test(now) ? now : '' });
+    const keep = h('button.btn.btn-line.btn-sm', { type: 'button', text: 'Utiliser ce lien', onclick: async () => {
+      const url = link.value.trim();
+      if (!url) { toast('Colle d’abord un lien.'); return; }
+      keep.disabled = true;
+      try { if (!(await loads(url))) throw new Error('Ce lien ne s’ouvre pas. Prends le lien direct du fichier, de la forme https://archive.org/download/…'); await save(a, { [kind]: url }); } catch (e) { toast(e.message); } finally { keep.disabled = false; }
     } });
-    return h('div.field', h('span', { text: title }), h('p.note', { text }), link, h('div.row-actions', pick, file, saveBtn), view);
+    return h('div.tile', { style: { gap: '12px' } },
+      h('h4', { text: title }), h('p.note', { text }),
+      now ? h('p.note', { text: 'Actuel : ' + now.slice(0, 80) + (now.length > 80 ? '…' : '') }) : null,
+      h('div.row-actions', pick, file),
+      h('label.field', h('span', { text: 'Ou lien direct Archive.org' }), link),
+      h('div.row-actions', keep));
   }
 
   async function save(a, change) {
