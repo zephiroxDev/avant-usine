@@ -1,25 +1,33 @@
-// « Ajout spécial » : albums officiels. Aucun son n'est hébergé ni relié ici : toucher un titre affiche NO_SOUND.
-import { ALBUMS } from '../data/albums.js?v=202612271800';
-import { rpc } from './api.js?v=202612271800';
-import { emit } from './bus.js?v=202612271800';
-import { fold, track } from './catalog.js?v=202612271800';
-import { DOUBLES } from '../data/doubles.js?v=202612271800';
+// « Ajout spécial » : albums officiels. Liens audio Archive.org autorisés (collés dans le Studio).
+// Quand un titre a un src, il devient jouable et utilise le système de paroles complet (sync Atelier).
+import { ALBUMS } from '../data/albums.js?v=202612271900';
+import { rpc } from './api.js?v=202612271900';
+import { emit } from './bus.js?v=202612271900';
+import { fold, track, registerExtra } from './catalog.js?v=202612271900';
+import { DOUBLES } from '../data/doubles.js?v=202612271900';
 
 /* Infos corrigées par le créateur (Studio › Albums officiels) : elles remplacent celles d'origine. Gardées sur l'appareil pour s'afficher tout de suite. */
 const INFO = 'au26-album-info';
 let info = {}, infoAsked = null, prepared = [];
 try { info = JSON.parse(localStorage.getItem(INFO) || '{}') || {}; } catch { info = {}; }
+
+/** Track row : [title, seconds, feat, origTitle, src?] */
 const corrected = (a) => {
   const d = info[a.slug];
   if (!d?.tracks?.length) return a;
-  const rows = d.tracks.map((t) => [t.t, t.s || 0, t.f || '', t.o || '']), x = d.extra > 0 ? d.extra : rows.length;
+  const rows = d.tracks.map((t) => [t.t, t.s || 0, t.f || '', t.o || '', t.src || '']);
+  const x = d.extra > 0 ? d.extra : rows.length;
   return { slug: a.slug, title: d.title, artist: d.artist || '', date: d.date || '', type: KIND[d.type] ? d.type : a.type, cover: a.cover, tracks: rows.slice(0, x), extra: rows.slice(x), extraName: d.extraName || 'Réédition', cuts: d.discs || [], edited: true };
 };
 export const original = (slug) => ALBUMS.find((a) => a.slug === slug) || null;
 export const KIND = { album: 'Album', tape: 'Album gratuit', live: 'Live', collab: 'Album collectif', old: 'Net tape' };
 const rank = (a) => (a.soon ? '9' : '1') + (a.date || (a.soon ? '9' : '0'));
 let list = [];
-function rebuild() { list = [...prepared, ...ALBUMS.map(corrected)].sort((x, y) => (rank(x) < rank(y) ? 1 : rank(x) > rank(y) ? -1 : 0)); index = null; }
+function rebuild() {
+  list = [...prepared, ...ALBUMS.map(corrected)].sort((x, y) => (rank(x) < rank(y) ? 1 : rank(x) > rank(y) ? -1 : 0));
+  index = null;
+  rebuildOfficialTracks();
+}
 export function loadInfo(fresh = false) {
   if (fresh || !infoAsked) infoAsked = rpc('au_album_info_32', { p_action: 'list' }).then((r) => {
     const text = JSON.stringify(r || {});
@@ -40,6 +48,46 @@ export const count = (a) => a.tracks.length;
 export const year = (a) => (a.soon && !a.date ? 'Bientôt' : a.date.slice(0, 4) || KIND.old);
 export const countText = (a) => (a.tracks.length ? a.tracks.length + ' titre' + (a.tracks.length > 1 ? 's' : '') : '');
 export const dateText = (a) => { if (!a.date) return ''; const [y, m, d] = a.date.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }).replace(/^1 /, '1er '); };
+
+/* ---------- Liens audio Archive.org + clés pour le lecteur / paroles ---------- */
+const officialObjects = new Map(); // key → track object
+/** Clé stable pour un titre officiel (utilisée par le lecteur, les paroles sync, etc.). */
+export const officialKey = (a, i) => 'officiel:' + a.slug + ':' + i;
+/** src d’un titre (index 4 de la row, ou info serveur). */
+export const srcOf = (t) => (typeof t[4] === 'string' ? t[4].trim() : '') || '';
+
+function rebuildOfficialTracks() {
+  officialObjects.clear();
+  for (const a of list) {
+    if (a.soon) continue;
+    const rows = rowsOf(a);
+    const siblings = [];
+    rows.forEach((t, i) => {
+      const src = srcOf(t);
+      if (!src) return;
+      const key = officialKey(a, i);
+      siblings.push(key);
+      const vol = {
+        number: null, official: true, slug: a.slug,
+        label: a.title, title: a.title,
+        get cover() { return defaultCover(a, false) || ''; },
+        get motion() { return customOf(a).motion || ''; },
+        get tracks() { return siblings.map((k) => officialObjects.get(k)).filter(Boolean); },
+      };
+      officialObjects.set(key, {
+        key, official: true, number: i + 1,
+        title: t[0], feat: t[2] || '', artist: artist(a),
+        fullTitle: t[0] + (t[2] ? ' (feat. ' + t[2] + ')' : ''),
+        src, duration: t[1] || 0,
+        volume: vol,
+      });
+    });
+  }
+}
+registerExtra((key) => (key.startsWith('officiel:') ? officialObjects.get(key) || null : null));
+
+/** Track object jouable pour un titre officiel (ou null s’il n’a pas de lien audio). */
+export const officialTrack = (a, i) => officialObjects.get(officialKey(a, i)) || null;
 
 /* Pochettes choisies par le créateur, servies telles quelles. Tant qu'il n'y en a pas : pochette d'origine. */
 let custom = {}, asked = null, index = null;
