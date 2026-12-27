@@ -29,65 +29,67 @@ export function albumInfo(a, after) {
   const touch = () => {
     const now = JSON.stringify(s), changed = now !== live;
     store(draftKey(a.slug), changed ? JSON.stringify({ live, now: s }) : '');
-    status.textContent = back && changed ? 'Brouillon repris · non enregistré' : changed ? 'Modifications non enregistrées' : '';
+    const dirty = changed || back;
+    status.textContent = back && changed ? 'Brouillon repris.' : changed ? 'Pas encore enregistré.' : back ? 'Brouillon repris.' : '';
     save.disabled = drop.hidden = !changed; if (!changed) save.disabled = true;
-    if (!changed && !back) status.textContent = '';
+    if (!dirty) status.textContent = 'Rien à enregistrer.';
   };
-  const field = (label, el) => h('label.field', { style: { display: 'grid', gap: '6px' } }, h('span.note', { text: label }), el);
-  const input = (get, set, attrs) => h('input.input', { value: get, autocomplete: 'off', ...attrs, oninput: (e) => { set(e.currentTarget.value); touch(); } });
+  const field = (label, el) => h('label.field', h('span', { text: label }), el);
+  const input = (value, on, more = {}) => h('input.input', { value, autocomplete: 'off', oninput: (e) => on(e.currentTarget.value), ...more });
 
   function paint() {
-    tile.replaceChildren(h('h3', { text: 'Infos de l’album' }),
-      field('Titre de l’album', input(s.title, (v) => { s.title = v; }, { maxlength: '120' })),
-      field('Artiste', input(s.artist || 'JuL', (v) => { s.artist = v; }, { maxlength: '80' })),
-      field('Date (AAAA-MM-JJ)', input(s.date, (v) => { s.date = v; }, { maxlength: '10', placeholder: '2014-12-01' })),
-      field('Type', (() => { const sel = h('select.input'); ['album', 'tape', 'live', 'collab', 'old'].forEach((k) => sel.append(h('option', { value: k, text: albums.KIND[k], selected: s.type === k }))); sel.onchange = () => { s.type = sel.value; touch(); }; return sel; })()),
-      field('Nom de la réédition / bonus', input(s.extraName, (v) => { s.extraName = v; }, { maxlength: '40' })),
-      h('h3', { text: 'Tracklist' }),
-      h('p', { text: 'Touche un titre pour le corriger, le déplacer, coller un lien audio Archive.org ou le retirer.' }), rows,
-      h('div.row-actions',
-        h('button.btn.btn-line.btn-sm', { type: 'button', text: 'Ajouter un titre', disabled: s.rows.length >= 120, onclick: () => { s.rows.push({ t: '', f: '', s: '', src: '', from: '', orig: '', cd: false, x: false }); opened = s.rows.length - 1; touch(); list(true); } }),
+    tile.replaceChildren(
+      h('h3', { text: 'Infos et tracklist' }),
+      field('Titre', input(s.title, (v) => { s.title = v; touch(); }, { maxlength: '120' })),
+      field('Artiste (vide = JuL)', input(s.artist, (v) => { s.artist = v; touch(); }, { maxlength: '80', placeholder: 'JuL' })),
+      field('Date (AAAA-MM-JJ)', input(s.date, (v) => { s.date = v; touch(); }, { maxlength: '10', placeholder: '2014-12-01' })),
+      field('Type', (() => { const sel = h('select.input'); Object.entries(albums.KIND).forEach(([k, label]) => sel.append(h('option', { value: k, text: label, selected: s.type === k }))); sel.onchange = () => { s.type = sel.value; touch(); }; return sel; })()),
+      h('div.row-actions', h('button.btn.btn-line.btn-sm', { type: 'button', text: 'Ajouter un titre', disabled: s.rows.length >= 120, onclick: () => { s.rows.push({ t: '', f: '', s: '', src: '', from: '', orig: '', cd: false, x: false }); opened = s.rows.length - 1; touch(); list(true); } }),
         h('button.btn.btn-line.btn-sm', { type: 'button', text: 'Coller toute la tracklist', onclick: paste })),
+      rows,
       status, h('div.row-actions', save, drop, a.edited ? h('button.btn.btn-danger.btn-sm', { type: 'button', text: 'Remettre les infos d’origine', onclick: reset }) : null));
-    list();
-    touch();
+    list(); touch();
   }
 
   function list(focus) {
-    rows.replaceChildren(...s.rows.map((r, i) => {
-      const open = opened === i;
-      const head = h('button.trk', { type: 'button', onclick: () => { opened = open ? -1 : i; list(); } },
-        h('span.trk-n', { text: String(i + 1).padStart(2, '0') }),
-        h('span.trk-main', h('span.trk-title', { text: r.t || '(sans titre)' }), r.f ? h('span.trk-sub', { text: r.f }) : null),
-        r.src ? h('span.trk-time', { text: '♪' }) : (r.s ? h('span.trk-time', { text: r.s }) : null));
-      if (!open) return head;
-      return h('div.tile', { style: { gap: '10px', padding: '12px' } }, head,
-        field('Titre', input(r.t, (v) => { r.t = v; touch(); list(); }, { maxlength: '160' })),
-        field('Featuring', input(r.f, (v) => { r.f = v; touch(); }, { maxlength: '120' })),
-        field('Durée (3:21)', input(r.s, (v) => { r.s = v; touch(); }, { maxlength: '7', placeholder: '3:21' })),
+    let n = 0, cd = 1;
+    const cds = s.rows.some((r) => r.cd);
+    rows.replaceChildren(...s.rows.flatMap((r, i) => {
+      if (r.cd || r.x) n = 0;
+      n++;
+      const head = r.cd ? 'CD ' + (++cd) : r.x ? 'Titres en plus' : i === 0 && cds ? 'CD 1' : '';
+      const name = h('span.trk-title', { text: r.t || 'Nouveau titre' }), sub = h('span.trk-sub', { text: r.f, hidden: !r.f }), time = h('span.trk-time', { text: r.s });
+      const on = opened === i;
+      const line = h('div.trk', h('span.trk-n', { text: String(n).padStart(2, '0') }), h('button.trk-main', { type: 'button', 'aria-expanded': String(on), 'aria-label': 'Modifier ' + (r.t || 'le nouveau titre'), onclick: () => { opened = on ? -1 : i; list(!on); } }, name, sub), time);
+      const tool = (label, off, fn, kind = '.btn-line') => h('button.btn.btn-sm' + kind, { type: 'button', text: label, disabled: off, onclick: () => { fn(); touch(); list(); } });
+      return [head ? h('h4.disc-title', { style: { margin: '10px 0 0' }, text: head }) : null, line, on ? h('div', { style: { display: 'grid', gap: '10px', padding: '4px 0 18px' } },
+        field('Titre', h('input.input', { value: r.t, maxlength: '160', autocomplete: 'off', class: 'at-first', oninput: (e) => { r.t = e.currentTarget.value; name.textContent = r.t || 'Nouveau titre'; touch(); } })),
+        field('Invités (vide si aucun)', h('input.input', { value: r.f, maxlength: '200', autocomplete: 'off', oninput: (e) => { r.f = e.currentTarget.value; sub.textContent = r.f; sub.hidden = !r.f; touch(); } })),
+        field('Durée, par exemple 3:21', h('input.input', { value: r.s, maxlength: '7', autocomplete: 'off', oninput: (e) => { r.s = e.currentTarget.value; time.textContent = r.s; touch(); } })),
         field('Lien audio Archive.org (vide = pas de son)', h('input.input', { value: r.src || '', type: 'url', maxlength: '500', placeholder: 'https://archive.org/download/…', spellcheck: 'false', oninput: (e) => { r.src = e.currentTarget.value; touch(); } })),
-        h('div.row-actions',
-          h('button.btn.btn-line.btn-sm', { type: 'button', text: 'Monter', disabled: i === 0, onclick: () => move(i, -1) }),
-          h('button.btn.btn-line.btn-sm', { type: 'button', text: 'Descendre', disabled: i === s.rows.length - 1, onclick: () => move(i, 1) }),
-          h('button.btn.btn-danger.btn-sm', { type: 'button', text: 'Retirer', onclick: () => { s.rows.splice(i, 1); opened = -1; touch(); list(); } }),
-          h('label', { style: { display: 'flex', gap: '6px', alignItems: 'center' } }, h('input', { type: 'checkbox', checked: r.cd, onchange: (e) => { r.cd = e.currentTarget.checked; touch(); } }), 'Nouveau CD'),
-          h('label', { style: { display: 'flex', gap: '6px', alignItems: 'center' } }, h('input', { type: 'checkbox', checked: r.x, onchange: (e) => { s.rows.forEach((x) => { x.x = false; }); r.x = e.currentTarget.checked; touch(); list(); } }), 'Début réédition'));
+        h('div.row-actions', tool('Monter', i === 0, () => move(i, -1)), tool('Descendre', i === s.rows.length - 1, () => move(i, 1)),
+          i ? tool(r.cd ? 'Ne plus commencer un CD ici' : 'Nouveau CD ici', false, () => { r.cd = !r.cd; }) : null,
+          i ? tool(r.x ? 'Plus de partie « en plus »' : 'Titres en plus à partir d’ici', false, () => { const v = !r.x; s.rows.forEach((o) => { o.x = false; }); r.x = v; }) : null,
+          tool('Retirer', s.rows.length === 1, () => { const next = s.rows[i + 1]; if (next && i) { next.cd ||= r.cd; next.x ||= r.x; } s.rows.splice(i, 1); if (s.rows[0]) s.rows[0].cd = s.rows[0].x = false; opened = -1; }, '.btn-danger')),
+        r.x ? field('Nom de l’édition', input(s.extraName, (v) => { s.extraName = v; }, { maxlength: '60', placeholder: 'Réédition' })) : null) : null].filter(Boolean);
     }));
-    if (focus && opened >= 0) rows.children[opened]?.scrollIntoView({ block: 'nearest' });
+    if (focus) rows.querySelector('.at-first')?.focus();
   }
 
+  /** Les séparations de CD restent à leur place : seuls les titres bougent. */
   function move(i, d) {
-    const j = i + d;
-    if (j < 0 || j >= s.rows.length) return;
-    const t = s.rows[i]; s.rows[i] = s.rows[j]; s.rows[j] = t; opened = j; touch(); list();
+    const p = s.rows[i], q = s.rows[i + d];
+    [p.cd, q.cd] = [q.cd, p.cd]; [p.x, q.x] = [q.x, p.x];
+    s.rows[i] = q; s.rows[i + d] = p; opened = i + d;
   }
 
   function paste() {
-    sheet('Coller une tracklist', (b, w) => {
-      const area = h('textarea.input', { style: { minHeight: '200px' }, placeholder: '1. Titre (feat. X) 3:21' });
-      area.value = writeTracks({ tracks: s.rows.map((r) => ({ title: r.t, feat: r.f, seconds: Math.max(0, seconds(r.s)) })), discs: s.rows.flatMap((r, i) => (r.cd && i ? [i] : [])) });
-      b.append(h('form', { style: { display: 'grid', gap: '12px' }, onsubmit: (e) => {
-        e.preventDefault();
+    const cuts = s.rows.flatMap((r, i) => (r.cd ? [i] : []));
+    const area = h('textarea.input', { rows: '14', spellcheck: 'false', 'aria-label': 'Tracklist' });
+    area.value = writeTracks({ tracks: s.rows.map((r) => ({ title: r.t, feat: r.f, seconds: Math.max(0, seconds(r.s)) })), discs: cuts });
+    sheet('Tracklist de « ' + a.title + ' »', (b, w) => b.append(h('div', { style: { display: 'grid', gap: '14px' } },
+      h('p.note', { text: 'Un titre par ligne : « Titre (feat. Invité) 3:21 ». Une ligne « CD 2 » commence un nouveau CD.' }), area,
+      h('div.row-actions', h('button.btn.btn-main', { type: 'button', text: 'Remplacer la tracklist', onclick: () => {
         const t = readTracks(area.value);
         if (!t.tracks.length) { toast('Colle d’abord les titres.'); return; }
         const left = s.rows.map((r) => ({ ...r }));
@@ -95,8 +97,7 @@ export function albumInfo(a, after) {
         s.rows = t.tracks.map((r, i) => { const k = left.findIndex((o) => o.t.trim() === r.title), old = k < 0 ? null : left.splice(k, 1)[0];
           return { t: r.title, f: r.feat, s: r.seconds ? clock(r.seconds) : '', src: old?.src || '', from: old?.from || '', orig: old?.orig || '', cd: t.discs.includes(i), x: main > 0 && i === main }; });
         opened = -1; w.close(); touch(); paint();
-      } }, area, h('button.btn.btn-main', { type: 'submit', text: 'Appliquer' })));
-    });
+      } }))));
   }
 
   async function send() {
