@@ -45,5 +45,5 @@ export const ALBUM_ARCHIVE = {
   'lacrizeomicmek': ['jul-lacrizeomicmek-2011'],
   'j-laisse-ma-marque': ['J-laisse-ma-marque']
 };
-// "jul-jul" n'est pas rattaché automatiquement : aucune fiche "Jul" autonome
-// ne permet de confirmer sa correspondance dans le catalogue v26.
+// "jul-jul" est testé contre la fiche 2015 du catalogue ; seuls les titres
+// dont les noms correspondent exactement sont associés.
