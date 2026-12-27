@@ -4,6 +4,7 @@ import { rpc } from './api.js?v=202612271930';
 import { emit } from './bus.js?v=202612271930';
 import { fold, track } from './catalog.js?v=202612271930';
 import { DOUBLES } from '../data/doubles.js?v=202612271930';
+import { ALBUM_AUDIO } from '../data/album-audio.js?v=202612271931';
 
 /* Infos corrigées par le créateur (Studio › Albums officiels) : elles remplacent celles d'origine. Gardées sur l'appareil pour s'afficher tout de suite. */
 const INFO = 'au26-album-info';
@@ -19,7 +20,24 @@ export const original = (slug) => ALBUMS.find((a) => a.slug === slug) || null;
 export const KIND = { album: 'Album', tape: 'Album gratuit', live: 'Live', collab: 'Album collectif', old: 'Net tape' };
 const rank = (a) => (a.soon ? '9' : '1') + (a.date || (a.soon ? '9' : '0'));
 let list = [];
-function rebuild() { list = [...prepared, ...ALBUMS.map(corrected)].sort((x, y) => (rank(x) < rank(y) ? 1 : rank(x) > rank(y) ? -1 : 0)); index = null; }
+const albumTrackMap = new Map();
+function rebuild() {
+  list = [...prepared, ...ALBUMS.map(corrected)].sort((x, y) => (rank(x) < rank(y) ? 1 : rank(x) > rank(y) ? -1 : 0));
+  index = null;
+  albumTrackMap.clear();
+  for (const a of list) {
+    const rows = [...(a.tracks || []), ...(a.extra || [])];
+    const byTitle = new Map((ALBUM_AUDIO[a.slug] || []).map((entry) => [fold(entry.title), entry.src]));
+    const volume = { title: a.title, cover: a.own?.still || defaultCover(a, true) || '../icon-512.png', tracks: [] };
+    rows.forEach((t, i) => {
+      const src = byTitle.get(fold(t[0]));
+      if (!src) return;
+      const key = 'album:' + a.slug + ':' + i;
+      albumTrackMap.set(key, { key, number: i + 1, title: t[0], feat: t[2] || '', artist: a.artist || 'JuL', src, filename: '', genius: null, lyrics: '', volume });
+    });
+    volume.tracks = [...albumTrackMap.values()].filter((t) => t.key.startsWith('album:' + a.slug + ':'));
+  }
+}
 export function loadInfo(fresh = false) {
   if (fresh || !infoAsked) infoAsked = rpc('au_album_info_32', { p_action: 'list' }).then((r) => {
     const text = JSON.stringify(r || {});
@@ -33,6 +51,13 @@ export function loadInfo(fresh = false) {
 export const all = () => list;
 export const album = (slug) => list.find((a) => a.slug === slug) || null;
 export const artist = (a) => a.artist || 'JuL';
+export const trackForKey = (key) => albumTrackMap.get(String(key)) || null;
+export const audioKey = (a, t) => {
+  const i = rowsOf(a).indexOf(t);
+  const key = i < 0 ? '' : 'album:' + a.slug + ':' + i;
+  return albumTrackMap.has(key) ? key : '';
+};
+export const audioKeys = (a) => rowsOf(a).map((_, i) => 'album:' + a.slug + ':' + i).filter((key) => albumTrackMap.has(key));
 /** « avec X » pour un invité ; sur un album collectif, la liste des artistes telle quelle. */
 export const guests = (a, t) => (!t[2] ? '' : a.type === 'collab' ? t[2] : 'avec ' + t[2]);
 export const NO_SOUND = 'En attendant d’avoir l’autorisation officielle, le site hébergera seulement la pochette, la tracklist et les paroles. L’audio sera là uniquement quand on pourra le mettre officiellement.';
@@ -76,8 +101,12 @@ export function sections(a, breaks = breaksOf(a)) {
   return starts.map((from, i) => ({ from, rows: rows.slice(from, starts[i + 1]),
     title: from === 0 ? (breaks.length ? 'CD 1' : '') : breaks.includes(from) ? 'CD ' + (++cd) : 'En plus sur ' + (a.extraName === 'Réédition' ? 'la réédition' : 'l’' + a.extraName.replace('Édition', 'édition')) }));
 }
-export const defaultCover = (a, big) => (!a.cover ? '' : a.cover.startsWith('site:') ? new URL('../../covers/' + a.cover.slice(5) + '.webp', import.meta.url).href : a.cover.startsWith('rg:') ? 'https://coverartarchive.org/release-group/' + a.cover.slice(3) + '/front-500'
-  : 'https://cdn-images.dzcdn.net/images/cover/' + a.cover + (big ? '/1000x1000-000000-90-0-0.jpg' : '/500x500-000000-80-0-0.jpg'));
+export function defaultCover(a, big) {
+  if (!a.cover) return '';
+  if (a.cover.startsWith('site:')) return new URL('../../covers/' + a.cover.slice(5) + '.webp', import.meta.url).href;
+  if (a.cover.startsWith('rg:')) return 'https://coverartarchive.org/release-group/' + a.cover.slice(3) + '/front-500';
+  return 'https://cdn-images.dzcdn.net/images/cover/' + a.cover + (big ? '/1000x1000-000000-90-0-0.jpg' : '/500x500-000000-80-0-0.jpg');
+}
 
 const loose = (s) => fold(s).replace(/œ/g, 'oe').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 /** Le même morceau dans les volumes d'Avant l'usine, s'il y est (et s'il est bien sorti). */
