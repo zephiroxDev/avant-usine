@@ -1,6 +1,6 @@
 import { h, icon, clock } from '../core/dom.js?v=202612271930';
 import { on } from '../core/bus.js?v=202612271930';
-import * as albums from '../core/albums.js?v=202612271931';
+import * as albums from '../core/albums.js?v=202612272030';
 import { heroCover } from '../ui/album.js?v=202612271930';
 import { openSong } from '../ui/album-song.js?v=202612271931';
 import { can } from '../core/account.js?v=202612271930';
@@ -10,6 +10,7 @@ import { go } from '../router.js?v=202612271930';
 export default async function albumPage(page, { slug }, query) {
   if (!albums.album(slug)) await albums.loadExtra(); // album ajouté depuis le Studio, ouvert par un lien direct
   if (!albums.album(slug)) { go('/albums', { replace: true }); return undefined; }
+  await albums.loadArchiveAudio(slug).catch(() => {});
   return show(page, albums.album(slug), query);
 }
 
