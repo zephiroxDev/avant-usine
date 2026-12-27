@@ -1,4 +1,4 @@
-// « Ajout spécial » : albums officiels. Aucun son n'est hébergé ni relié ici : toucher un titre affiche NO_SOUND.
+// Catalogue des albums officiels, avec liens audio lorsqu'ils sont disponibles.
 import { ALBUMS } from '../data/albums.js?v=202612271930';
 import { rpc } from './api.js?v=202612271930';
 import { emit } from './bus.js?v=202612271930';
@@ -60,7 +60,7 @@ export const audioKey = (a, t) => {
 export const audioKeys = (a) => rowsOf(a).map((_, i) => 'album:' + a.slug + ':' + i).filter((key) => albumTrackMap.has(key));
 /** « avec X » pour un invité ; sur un album collectif, la liste des artistes telle quelle. */
 export const guests = (a, t) => (!t[2] ? '' : a.type === 'collab' ? t[2] : 'avec ' + t[2]);
-export const NO_SOUND = 'En attendant d’avoir l’autorisation officielle, le site hébergera seulement la pochette, la tracklist et les paroles. L’audio sera là uniquement quand on pourra le mettre officiellement.';
+export const NO_SOUND = 'L’audio n’est pas encore relié à ce titre. Les pochettes, la tracklist et les paroles restent disponibles.';
 export const count = (a) => a.tracks.length;
 export const year = (a) => (a.soon && !a.date ? 'Bientôt' : a.date.slice(0, 4) || KIND.old);
 export const countText = (a) => (a.tracks.length ? a.tracks.length + ' titre' + (a.tracks.length > 1 ? 's' : '') : '');
