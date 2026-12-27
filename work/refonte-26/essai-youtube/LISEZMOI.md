@@ -6,3 +6,4 @@
 - 27 décembre : playlists de la chaîne Liga One Industry (ancien label) trouvées par Iloan : JTPLS, Lacrizeomic, JuL (vol. 0). 937 titres sur 985. `bloque: true` = lecture refusée hors de YouTube.
 - Playlist Lacrizeomicmek (PLZUDvs0V9kp6ZvcsLiyy6cYTEMFqfDoEv) : seuls « Marre de tout » (Liga One) et « Appelle-nous » (chaîne de A-Deal) gardés ; « 135 City » et « La jalousie » sans crédits ; les autres à vérifier.
 - Titres bonus de D&P à vie (18, 19, 20) : la chaîne « Jul - Top sons » (@Doretdeplatinee, avec un e en trop) est une imitation, non retenue.
+- « L'Hiver au quartier » (SKYZO MUSIC) : pas de version officielle trouvée ; la description dit « Toute réutilisation sans autorisation se verra supprimée ». Affichée par le lecteur YouTube seulement ; à retirer si son auteur le demande.
