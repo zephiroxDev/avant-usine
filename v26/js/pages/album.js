@@ -10,7 +10,10 @@ import { go } from '../router.js?v=202612271930';
 export default async function albumPage(page, { slug }, query) {
   if (!albums.album(slug)) await albums.loadExtra(); // album ajouté depuis le Studio, ouvert par un lien direct
   if (!albums.album(slug)) { go('/albums', { replace: true }); return undefined; }
-  return show(page, albums.album(slug), query);
+  const cleanup = show(page, albums.album(slug), query);
+  // La page est déjà affichée : la recherche Archive.org ne doit jamais la bloquer.
+  albums.loadArchiveAudio(slug).catch(() => {});
+  return cleanup;
 }
 
 function show(page, a, query) {
@@ -52,6 +55,11 @@ function show(page, a, query) {
     if (art() !== shown) { shown = art(); cover.replaceChildren(heroCover(a)); }
     if (albums.breaksOf(a).join() !== cut) { cut = albums.breaksOf(a).join(); body.replaceChildren(...blocks()); }
   });
+  let offAudio = on('album-audio', () => {
+    offAudio();
+    const now = albums.album(a.slug);
+    if (now) { page.replaceChildren(); next = show(page, now, query); }
+  });
   albums.loadCovers();
-  return () => { off(); next?.(); };
+  return () => { off(); offAudio(); next?.(); };
 }
