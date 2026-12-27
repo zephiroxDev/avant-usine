@@ -2,7 +2,7 @@
 // Pas de lien audio ici : les albums officiels n'ont pas de son.
 import { h, clock } from '../../core/dom.js?v=202612271930';
 import { act, upload, removeFile } from '../../core/api.js?v=202612271930';
-import * as albums from '../../core/albums.js?v=202612271930';
+import * as albums from '../../core/albums.js?v=202612271931';
 import { progressButton } from '../../ui/motion.js?v=202612271930';
 import { sheet, toast, confirm } from '../../ui/overlay.js?v=202612271930';
 import { BUCKET, MAX, TYPES, mb, loads } from './covers.js?v=202612271930';
