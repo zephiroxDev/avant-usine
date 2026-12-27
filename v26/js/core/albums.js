@@ -8,8 +8,11 @@ import { DOUBLES } from '../data/doubles.js?v=202612271800';
 
 /* Infos corrigées par le créateur (Studio › Albums officiels) : elles remplacent celles d'origine. Gardées sur l'appareil pour s'afficher tout de suite. */
 const INFO = 'au26-album-info';
+const SRCS = 'au26-album-srcs'; // { slug: { "0": "https://…", "3": "…" } } — survit si le serveur ignore encore le champ src
 let info = {}, infoAsked = null, prepared = [];
+let localSrcs = {};
 try { info = JSON.parse(localStorage.getItem(INFO) || '{}') || {}; } catch { info = {}; }
+try { localSrcs = JSON.parse(localStorage.getItem(SRCS) || '{}') || {}; } catch { localSrcs = {}; }
 
 export const original = (slug) => ALBUMS.find((a) => a.slug === slug) || null;
 export const KIND = { album: 'Album', tape: 'Album gratuit', live: 'Live', collab: 'Album collectif', old: 'Net tape' };
@@ -22,21 +25,53 @@ export const customOf = (a) => a.own || custom[a.slug] || { still: '', motion: '
 export const defaultCover = (a, big) => (!a.cover ? '' : a.cover.startsWith('site:') ? new URL('../../covers/' + a.cover.slice(5) + '.webp', import.meta.url).href : a.cover.startsWith('rg:') ? 'https://coverartarchive.org/release-group/' + a.cover.slice(3) + '/front-500'
   : 'https://cdn-images.dzcdn.net/images/cover/' + a.cover + (big ? '/1000x1000-000000-90-0-0.jpg' : '/500x500-000000-80-0-0.jpg'));
 
+/** Applique les src locaux (et serveur) sur une row [title, sec, feat, orig, src?]. */
+function withSrc(slug, t, i) {
+  const fromServer = (typeof t[4] === 'string' ? t[4].trim() : '') || '';
+  const fromLocal = (localSrcs[slug] && localSrcs[slug][String(i)]) || '';
+  const src = fromServer || fromLocal || '';
+  if (!src && t.length < 5) return t;
+  const row = t.slice(0, 4);
+  while (row.length < 4) row.push('');
+  row[4] = src;
+  return row;
+}
+
 /** Track row : [title, seconds, feat, origTitle, src?] */
 const corrected = (a) => {
   const d = info[a.slug];
-  if (!d?.tracks?.length) return a;
-  const rows = d.tracks.map((t) => [t.t, t.s || 0, t.f || '', t.o || '', t.src || '']);
-  const x = d.extra > 0 ? d.extra : rows.length;
-  return { slug: a.slug, title: d.title, artist: d.artist || '', date: d.date || '', type: KIND[d.type] ? d.type : a.type, cover: a.cover, tracks: rows.slice(0, x), extra: rows.slice(x), extraName: d.extraName || 'Réédition', cuts: d.discs || [], edited: true };
+  let base = a;
+  if (d?.tracks?.length) {
+    const rows = d.tracks.map((t) => [t.t, t.s || 0, t.f || '', t.o || '', t.src || '']);
+    const x = d.extra > 0 ? d.extra : rows.length;
+    base = { slug: a.slug, title: d.title, artist: d.artist || '', date: d.date || '', type: KIND[d.type] ? d.type : a.type, cover: a.cover, tracks: rows.slice(0, x), extra: rows.slice(x), extraName: d.extraName || 'Réédition', cuts: d.discs || [], edited: true };
+  }
+  // Fusionner les liens audio locaux même si le serveur ne les renvoie pas encore
+  const tracks = (base.tracks || []).map((t, i) => withSrc(base.slug, t, i));
+  const extra = (base.extra || []).map((t, i) => withSrc(base.slug, t, tracks.length + i));
+  return { ...base, tracks, extra };
 };
 
 /* ---------- Liens audio Archive.org + clés pour le lecteur / paroles ---------- */
 const officialObjects = new Map(); // key → track object
 /** Clé stable pour un titre officiel (utilisée par le lecteur, les paroles sync, etc.). */
 export const officialKey = (a, i) => 'officiel:' + a.slug + ':' + i;
-/** src d’un titre (index 4 de la row, ou info serveur). */
+/** src d’un titre (index 4 de la row, ou cache local). */
 export const srcOf = (t) => (typeof t[4] === 'string' ? t[4].trim() : '') || '';
+
+/** Enregistre les liens audio d’un album (Studio). Persiste même si le RPC ignore le champ. */
+export function saveSrcs(slug, tracks) {
+  const map = {};
+  (tracks || []).forEach((t, i) => {
+    const src = (typeof t === 'string' ? t : (t.src || t[4] || '')).trim();
+    if (src) map[String(i)] = src;
+  });
+  if (Object.keys(map).length) localSrcs[slug] = map;
+  else delete localSrcs[slug];
+  try { localStorage.setItem(SRCS, JSON.stringify(localSrcs)); } catch { /* plein */ }
+  rebuild();
+  emit('album-covers');
+}
 
 function rebuildOfficialTracks() {
   officialObjects.clear();
@@ -76,11 +111,11 @@ function rebuild() {
 export function loadInfo(fresh = false) {
   if (fresh || !infoAsked) infoAsked = rpc('au_album_info_32', { p_action: 'list' }).then((r) => {
     const text = JSON.stringify(r || {});
-    if (text === JSON.stringify(info)) return;
+    if (text === JSON.stringify(info)) { rebuild(); return; } // rebuild quand même pour re-fusionner les src locaux
     info = r || {}; rebuild();
     try { localStorage.setItem(INFO, text); } catch { /* stockage plein : relu à la prochaine visite */ }
     emit('album-covers');
-  }).catch((e) => { if (e?.cause?.code !== 'PGRST202') infoAsked = null; });
+  }).catch((e) => { if (e?.cause?.code !== 'PGRST202') infoAsked = null; rebuild(); });
   return infoAsked;
 }
 export const all = () => list;
