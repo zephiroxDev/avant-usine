@@ -18,8 +18,8 @@ if (localOnly) restrictTo(['/ma-musique/sur-cet-appareil', '/communaute/blind-te
 route('/', () => import('./pages/home.js?v=202612271800'), 'accueil');
 route('/volumes', () => import('./pages/volumes.js?v=202612271800'), 'volumes');
 route('/volume/:n', () => import('./pages/volume.js?v=202612271800'), 'volumes');
-route('/albums', () => import('./pages/albums.js?v=202612271980'), 'officiel');
-route('/album/:slug', () => import('./pages/album.js?v=202612271980'), 'officiel');
+route('/albums', () => import('./pages/albums.js?v=202612271800'), 'officiel');
+route('/album/:slug', () => import('./pages/album.js?v=202612271800'), 'officiel');
 route('/morceau/:key', () => import('./pages/track.js?v=202612271800'), 'volumes');
 route('/recherche', () => import('./pages/search.js?v=202612271800'), 'recherche');
 route('/ma-musique', () => import('./pages/music.js?v=202612271800'), 'musique');
@@ -38,13 +38,11 @@ async function boot() {
   startMotion(root);
   await initAccount();
   await loadCatalog().catch(() => {});
-  // Musiques importées : chargées avant la reprise si le dernier morceau écouté en fait partie.
   const resume = (() => { try { return JSON.parse(localStorage.getItem('au26-resume') || 'null'); } catch { return null; } })();
   if (localOnly || String(resume?.key || '').startsWith('local:')) await local.ready().catch(() => {});
   else local.ready().catch(() => {});
   player.restore();
 
-  // Lien de partage (?share=<id>, même format que l'ancien site) : ouvre la page du morceau.
   const shareId = new URLSearchParams(location.search).get('share');
   if (shareId) {
     import('./core/api.js?v=202612271800').then(({ act }) => act('au_track_share_17v06', 'resolve', { id: shareId })).then((s) => {
@@ -84,7 +82,6 @@ async function boot() {
     if (r?.on) import('./ui/overlay.js?v=202612271800').then(({ toast }) => toast(r.message || 'Maintenance en cours.'));
   }).catch(() => {});
 
-  // Raccourcis clavier
   document.addEventListener('keydown', (e) => {
     if (e.target.closest('input,textarea,select,[contenteditable]')) return;
     if (e.key === ' ' && !e.target.closest('button,a')) { e.preventDefault(); player.toggle(); }
