@@ -1,4 +1,4 @@
-// Fenêtre d'un titre d'album officiel : ses paroles si le créateur les a collées, sinon la recherche Genius. Jamais de son.
+// Fenêtre d'un titre d'album officiel : paroles et lecture audio lorsqu'un lien est disponible.
 import { h } from '../core/dom.js?v=202612271930';
 import { act } from '../core/api.js?v=202612271930';
 import { can } from '../core/account.js?v=202612271930';
