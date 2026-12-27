@@ -1,10 +1,10 @@
 // Studio : infos (album-info.js) et pochettes des albums officiels. Les fichiers partent tels quels, sans aucune compression.
 import { h } from '../../core/dom.js?v=202612271800';
 import { act, upload, removeFile } from '../../core/api.js?v=202612271800';
-import * as albums from '../../core/albums.js?v=202612271940';
+import * as albums from '../../core/albums.js?v=202612271950';
 import { still, heroCover } from '../../ui/album.js?v=202612271800';
 import { progressButton } from '../../ui/motion.js?v=202612271800';
-import { albumInfo } from './album-info.js?v=202612271940';
+import { albumInfo } from './album-info.js?v=202612271950';
 import { toast, confirm } from '../../ui/overlay.js?v=202612271800';
 
 export const BUCKET = 'au-album-covers', MAX = 50 * 1024 * 1024;
