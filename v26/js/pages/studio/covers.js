@@ -1,11 +1,11 @@
 // Studio : infos (album-info.js) et pochettes des albums officiels. Les fichiers partent tels quels, sans aucune compression.
-import { h } from '../../core/dom.js?v=202612271800';
-import { act, upload, removeFile } from '../../core/api.js?v=202612271800';
-import * as albums from '../../core/albums.js?v=202612271970';
-import { still, heroCover } from '../../ui/album.js?v=202612271800';
-import { progressButton } from '../../ui/motion.js?v=202612271800';
-import { albumInfo } from './album-info.js?v=202612271970';
-import { toast, confirm } from '../../ui/overlay.js?v=202612271800';
+import { h } from '../../core/dom.js?v=202612271930';
+import { act, upload, removeFile } from '../../core/api.js?v=202612271930';
+import * as albums from '../../core/albums.js?v=202612271930';
+import { still, heroCover } from '../../ui/album.js?v=202612271930';
+import { progressButton } from '../../ui/motion.js?v=202612271930';
+import { albumInfo } from './album-info.js?v=202612271930';
+import { toast, confirm } from '../../ui/overlay.js?v=202612271930';
 
 export const BUCKET = 'au-album-covers', MAX = 50 * 1024 * 1024;
 export const TYPES = { still: { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/avif': 'avif', 'image/gif': 'gif' }, motion: { 'video/mp4': 'mp4', 'video/webm': 'webm', 'image/gif': 'gif', 'image/webp': 'webp', 'image/avif': 'avif' } };
@@ -38,7 +38,8 @@ export async function pochettes(box) {
       c.still || c.motion ? h('button.btn.btn-danger.btn-sm', { type: 'button', style: { justifySelf: 'start' }, text: 'Remettre la pochette originale', onclick: async () => {
         if (!(await confirm('Remettre la pochette originale ?', 'Ta pochette et sa version animée seront retirées de « ' + a.title + ' ».', { ok: 'Remettre l’originale', danger: true }))) return;
         try { await save(a, { still: '', motion: '' }); } catch (e) { toast(e.message); }
-      } }) : '');
+      } }) : '',
+      );
   }
 
   function part(a, kind, title, text) {
@@ -56,7 +57,7 @@ export async function pochettes(box) {
         try { await save(a, { [kind]: url }); } catch (e) { removeFile(BUCKET, url); throw e; }
       } catch (e) { toast(e.message); }
     });
-    const link = h('input.input', { type: 'url', placeholder: 'https://archive.org/download/…', 'aria-label': title + ' : lien Archive.org', value: /archive\.org/.test(now || '') ? now : '' });
+    const link = h('input.input', { type: 'url', placeholder: 'https://archive.org/download/…', 'aria-label': title + ' : lien Archive.org', value: /archive\.org/.test(now) ? now : '' });
     const keep = h('button.btn.btn-line.btn-sm', { type: 'button', text: 'Utiliser ce lien', onclick: async () => {
       const url = link.value.trim();
       if (!url) { toast('Colle d’abord un lien.'); return; }
