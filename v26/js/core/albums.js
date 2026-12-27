@@ -25,23 +25,28 @@ const albumTrackMap = new Map();
 const archiveAudio = Object.create(null);
 const archiveRequests = new Map();
 const archiveAudioName = (name) => {
-  let value = String(name || '').split('/').pop().replace(/\\.(mp3|m4a|aac|flac|ogg|opus|wav|mp4)$/i, '');
-  value = value.replace(/^\\s*(?:(?:cd|disc|disque)\\s*\\d+\\s*[-._ ]*)?\\d{1,3}\\s*[-._) ]+\\s*/i, '');
-  return fold(value).replace(/œ/g, 'oe').replace(/[^\\p{L}\\p{N}]+/gu, ' ').trim();
+  let value = String(name || '').split('/').pop().replace(/\.(mp3|m4a|aac|flac|ogg|opus|wav|mp4)$/i, '');
+  value = value.replace(/^\s*(?:(?:cd|disc|disque)\s*\d+\s*[-._ ]*)?\d{1,3}\s*[-._) ]+\s*/i, '');
+  value = fold(value).replace(/^jul\s+/, '');
+  return value.replace(/œ/g, 'oe').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 };
 function findArchiveFile(title, files) {
   const wanted = archiveAudioName(title);
   if (!wanted) return null;
   const exact = files.filter((file) => archiveAudioName(file.name) === wanted);
   if (exact.length === 1) return exact[0];
-  if (exact.length > 1) return null;
+  if (exact.length > 1) {
+    const mp3 = exact.filter((file) => /\.mp3$/i.test(file.name));
+    return mp3.length === 1 ? mp3[0] : null;
+  }
   const close = files.filter((file) => {
     const candidate = archiveAudioName(file.name);
-    return candidate.startsWith(wanted + ' ') || candidate.endsWith(' ' + wanted);
+    return candidate.endsWith(' ' + wanted) || [' feat ', ' featuring ', ' ft ', ' avec '].some((suffix) => candidate.startsWith(wanted + suffix));
   });
   return close.length === 1 ? close[0] : null;
 }
-/** Récupère les noms réels des fichiers du dépôt, puis ne lie que les titres identifiés sans ambiguïté. */
+/** Récupère les vrais noms de fichiers, en privilégiant le premier dépôt (CD/édition standard),
+ * puis complète avec les dépôts suivants (CD2, bonus, réédition) sans mélanger les pistes. */
 export function loadArchiveAudio(slug) {
   const ids = ALBUM_ARCHIVE[slug];
   if (!ids?.length) return Promise.resolve(0);
@@ -51,17 +56,21 @@ export function loadArchiveAudio(slug) {
     if (!response.ok) throw Error('Archive.org indisponible (' + response.status + ').');
     const data = await response.json();
     if (!Array.isArray(data.files)) throw Error('Liste de fichiers absente pour ' + id + '.');
-    return data.files
-      .filter((file) => /\\.(mp3|m4a|aac|flac|ogg|opus|wav|mp4)$/i.test(file.name || '') && file.source !== 'metadata')
+    const files = data.files
+      .filter((file) => /\.(mp3|m4a|aac|flac|ogg|opus|wav|mp4)$/i.test(file.name || '') && (!file.source || file.source === 'original'))
       .map((file) => ({ id, name: file.name }));
+    return { id, files };
   })).then((groups) => {
     const a = album(slug);
     if (!a) return 0;
-    const files = groups.flat();
     const rows = [...(a.tracks || []), ...(a.extra || [])];
     const resolved = [];
     for (const trackRow of rows) {
-      const match = findArchiveFile(trackRow[0], files);
+      let match = null;
+      for (const group of groups) {
+        match = findArchiveFile(trackRow[0], group.files);
+        if (match) break;
+      }
       if (!match) continue;
       const path = String(match.name).split('/').map(encodeURIComponent).join('/');
       resolved.push({ title: trackRow[0], src: 'https://archive.org/download/' + encodeURIComponent(match.id) + '/' + path });
