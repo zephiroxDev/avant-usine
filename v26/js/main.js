@@ -19,7 +19,7 @@ route('/', () => import('./pages/home.js?v=202612271930'), 'accueil');
 route('/volumes', () => import('./pages/volumes.js?v=202612271930'), 'volumes');
 route('/volume/:n', () => import('./pages/volume.js?v=202612271930'), 'volumes');
 route('/albums', () => import('./pages/albums.js?v=202612271930'), 'officiel');
-route('/album/:slug', () => import('./pages/album.js?v=202612271931'), 'officiel');
+route('/album/:slug', () => import('./pages/album.js?v=202612272030'), 'officiel');
 route('/morceau/:key', () => import('./pages/track.js?v=202612271930'), 'volumes');
 route('/recherche', () => import('./pages/search.js?v=202612271930'), 'recherche');
 route('/ma-musique', () => import('./pages/music.js?v=202612271930'), 'musique');
