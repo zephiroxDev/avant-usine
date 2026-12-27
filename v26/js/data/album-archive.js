@@ -38,6 +38,7 @@ export const ALBUM_ARCHIVE = {
   'emotions': ['jul-emotions'],
   'album-gratuit': ['jul-album-gratuit'],
   'my-world': ['jul-my-world', 'jul-my-world-edition-collector'],
+  'jul-2015': ['jul-jul'],
   'je-trouve-pas-le-sommeil': ['je-trouve-pas-le-sommeil'],
   'lacrizeomic': ['jul-lacrizeomic'],
   'dans-ma-paranoia': ['dans-ma-paranoia'],
