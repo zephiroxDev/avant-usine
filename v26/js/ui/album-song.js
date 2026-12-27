@@ -1,14 +1,14 @@
 // Fenêtre d'un titre d'album officiel.
 // Si un lien Archive.org est collé → lecture + système de paroles complet (comme les volumes).
 // Sinon → paroles simples collées + message NO_SOUND.
-import { h } from '../core/dom.js?v=202612271900';
-import { act } from '../core/api.js?v=202612271900';
-import { can } from '../core/account.js?v=202612271900';
-import { sheet, toast, confirm } from './overlay.js?v=202612271900';
-import * as albums from '../core/albums.js?v=202612271900';
-import * as player from '../core/player.js?v=202612271900';
-import { getLyrics, splitBacks, isSung } from '../core/lyrics.js?v=202612271900';
-import { fr } from '../core/dom.js?v=202612271900';
+import { h } from '../core/dom.js?v=202612271800';
+import { act } from '../core/api.js?v=202612271800';
+import { can } from '../core/account.js?v=202612271800';
+import { sheet, toast, confirm } from './overlay.js?v=202612271800';
+import * as albums from '../core/albums.js?v=202612271940';
+import * as player from '../core/player.js?v=202612271800';
+import { getLyrics, splitBacks, isSung } from '../core/lyrics.js?v=202612271800';
+import { fr } from '../core/dom.js?v=202612271800';
 
 export const MAX = 12000;
 const cache = new Map(); // slug → Promise<{ titre : paroles } | null> ; null = partie serveur pas encore installée
@@ -38,16 +38,21 @@ export function openSong(a, t) {
 
   // Index du titre dans la tracklist complète
   const rows = albums.rowsOf(a);
-  const idx = rows.findIndex((r) => r[0] === t[0] && (r[2] || '') === (t[2] || ''));
-  const playable = idx >= 0 ? albums.officialTrack(a, idx) : null;
+  let idx = rows.findIndex((r) => r[0] === t[0] && (r[2] || '') === (t[2] || ''));
+  if (idx < 0) idx = rows.findIndex((r) => r[0] === t[0]);
+  let playable = idx >= 0 ? albums.officialTrack(a, idx) : null;
+  const directSrc = albums.srcOf(t) || (idx >= 0 ? albums.srcOf(rows[idx]) : '');
 
-  // Cas 1 : lien audio présent → lecture + paroles complètes
-  if (playable?.src) {
-    openWithAudio(a, t, playable, idx);
-    return;
+  // Cas 1 : lien audio présent → lecture + paroles complètes (jamais le message d’autorisation)
+  if (directSrc || playable?.src) {
+    if (!playable && idx >= 0) playable = albums.officialTrack(a, idx);
+    if (playable?.src) {
+      openWithAudio(a, t, playable, idx);
+      return;
+    }
   }
 
-  // Cas 2 : pas de son → ancien comportement (paroles simples)
+  // Cas 2 : pas de son → paroles simples + message d’attente
   sheet(t[0], async (b, s) => {
     const words = h('div'), tools = h('div.row-actions');
     const paint = (text, editable) => {
@@ -95,44 +100,42 @@ function openWithAudio(a, t, playable, idx) {
           const parts = splitBacks(line);
           if (parts.mainText) p.append(fr(parts.mainText));
           if (parts.backText) p.append(h('span.back', { text: parts.backText }));
+          if (!parts.mainText && !parts.backText && isSung(line)) p.append(fr(line));
+          else if (!parts.mainText && !parts.backText) p.append(fr(line));
           wrap.append(p);
         }
         words.replaceChildren(wrap);
-        if (data.synced) tools.append(h('p.note', { text: 'Paroles synchronisées : elles défilent au rythme du chant dans le lecteur.' }));
-        else tools.append(h('p.note', { text: 'Pas encore synchronisé : le lecteur fait défiler ce texte au rythme estimé.' }));
       } else {
-        // Fallback : anciennes paroles collées
+        // Fallback : paroles simples collées dans le Studio
         const all = await lyricsOf(a).catch(() => null);
         const text = all?.[keyOf(t)] || '';
-        if (text) {
-          words.replaceChildren(h('p', { style: { whiteSpace: 'pre-line', lineHeight: '1.7', overflowWrap: 'anywhere' }, text }));
-        } else {
-          words.replaceChildren(h('p.note', { text: 'Pas encore de paroles pour ce titre.' }),
-            h('a.btn.btn-line', { href: genius(a, t), target: '_blank', rel: 'noopener noreferrer', text: 'Voir les paroles sur Genius' }));
-        }
-        if (can('creator')) tools.append(h('button.btn.btn-soft', { type: 'button', text: text ? 'Modifier les paroles (simple)' : 'Coller les paroles (simple)', onclick: () => editSong(a, t, text) }));
+        words.replaceChildren(text
+          ? h('p', { style: { whiteSpace: 'pre-line', lineHeight: '1.7', overflowWrap: 'anywhere' }, text })
+          : h('p.note', { text: 'Pas encore de paroles pour ce titre.' }));
+        if (can('creator')) tools.append(h('button.btn.btn-soft', { type: 'button', text: text ? 'Modifier les paroles' : 'Coller les paroles', onclick: () => editSong(a, t, text) }));
       }
     } catch {
-      words.replaceChildren(h('p.note', { text: 'Les paroles n’ont pas pu être chargées.' }));
+      words.replaceChildren(h('p.note', { text: 'Paroles indisponibles pour le moment.' }));
     }
   });
 }
 
 function editSong(a, t, before) {
-  const area = h('textarea.input', { rows: '14', maxlength: String(MAX), spellcheck: 'false', 'aria-label': 'Paroles de ' + t[0], placeholder: 'Colle le texte ici', text: before });
-  const count = h('p.note', { role: 'status' });
-  const show = () => { count.textContent = area.value.length.toLocaleString('fr-FR') + ' / ' + MAX.toLocaleString('fr-FR') + ' signes'; };
-  area.addEventListener('input', show); show();
-  let done = false;
-  const leave = h('button.btn.btn-line', { type: 'button', hidden: true, text: 'Fermer sans enregistrer', onclick: () => { done = true; openSong(a, t); } });
-  sheet('Paroles de « ' + t[0] + ' »', (b) => {
+  sheet(t[0], (b, s) => {
+    let done = false;
+    const area = h('textarea.input', { style: { minHeight: '240px' }, maxlength: String(MAX), spellcheck: 'true' });
+    area.value = before || '';
+    const count = h('p.note', { text: (before || '').length + ' / ' + MAX });
+    area.addEventListener('input', () => { count.textContent = area.value.length + ' / ' + MAX; });
+    const leave = h('button.btn.btn-line', { type: 'button', hidden: true, text: 'Fermer sans enregistrer', onclick: () => { done = true; openSong(a, t); } });
+    area.addEventListener('input', () => { leave.hidden = area.value === (before || ''); });
     const send = async (body, button) => {
       button.disabled = true;
       try { await act('au_album_lyrics_31', 'save', { slug: a.slug, song: keyOf(t), body }); done = true; cache.delete(a.slug); toast(body ? 'Paroles enregistrées.' : 'Paroles retirées.'); openSong(a, t); } catch (e) { toast(e.message); button.disabled = false; }
     };
     b.append(h('div', { style: { display: 'grid', gap: '14px' } }, area, count,
       h('div.row-actions',
-        h('button.btn.btn-main', { type: 'button', text: 'Enregistrer', onclick: (e) => { const v = area.value.trim(); if (!v && !before) { toast('Colle d’abord le texte.'); return; } send(v, e.currentTarget); } }),
+        h('button.btn.btn-main', { type: 'button', text: 'Enregistrer', onclick: (e) => send(area.value.trim(), e.currentTarget) }),
         before ? h('button.btn.btn-danger', { type: 'button', text: 'Retirer', onclick: async (e) => { const button = e.currentTarget; if (await confirm('Retirer ces paroles ?', 'Elles ne seront plus affichées pour « ' + t[0] + ' ».', { ok: 'Retirer', danger: true })) send('', button); else openSong(a, t); } }) : null, leave)));
-  }, { beforeClose: () => { if (done || area.value.trim() === before.trim()) return true; leave.hidden = false; count.textContent = 'Tes paroles ne sont pas enregistrées.'; return false; } });
+  }, { onClose: () => { if (!done) openSong(a, t); } });
 }
