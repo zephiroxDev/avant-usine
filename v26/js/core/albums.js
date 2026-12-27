@@ -5,7 +5,6 @@ import { emit } from './bus.js?v=202612271930';
 import { fold, track } from './catalog.js?v=202612271930';
 import { DOUBLES } from '../data/doubles.js?v=202612271930';
 import { ALBUM_AUDIO } from '../data/album-audio.js?v=202612271931';
-import { ALBUM_ARCHIVE } from '../data/album-archive.js?v=202612272030';
 
 /* Infos corrigées par le créateur (Studio › Albums officiels) : elles remplacent celles d'origine. Gardées sur l'appareil pour s'afficher tout de suite. */
 const INFO = 'au26-album-info';
@@ -22,76 +21,13 @@ export const KIND = { album: 'Album', tape: 'Album gratuit', live: 'Live', colla
 const rank = (a) => (a.soon ? '9' : '1') + (a.date || (a.soon ? '9' : '0'));
 let list = [];
 const albumTrackMap = new Map();
-const archiveAudio = Object.create(null);
-const archiveRequests = new Map();
-const archiveAudioName = (name) => {
-  let value = String(name || '').split('/').pop().replace(/\.(mp3|m4a|aac|flac|ogg|opus|wav|mp4)$/i, '');
-  value = value.replace(/^\s*(?:(?:cd|disc|disque)\s*\d+\s*[-._ ]*)?\d{1,3}\s*[-._) ]+\s*/i, '');
-  value = fold(value).replace(/^jul\s+/, '');
-  return value.replace(/œ/g, 'oe').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
-};
-function findArchiveFile(title, files) {
-  const wanted = archiveAudioName(title);
-  if (!wanted) return null;
-  const exact = files.filter((file) => archiveAudioName(file.name) === wanted);
-  if (exact.length === 1) return exact[0];
-  if (exact.length > 1) {
-    const mp3 = exact.filter((file) => /\.mp3$/i.test(file.name));
-    return mp3.length === 1 ? mp3[0] : null;
-  }
-  const close = files.filter((file) => {
-    const candidate = archiveAudioName(file.name);
-    return candidate.endsWith(' ' + wanted) || [' feat ', ' featuring ', ' ft ', ' avec '].some((suffix) => candidate.startsWith(wanted + suffix));
-  });
-  return close.length === 1 ? close[0] : null;
-}
-/** Récupère les vrais noms de fichiers, en privilégiant le premier dépôt (CD/édition standard),
- * puis complète avec les dépôts suivants (CD2, bonus, réédition) sans mélanger les pistes. */
-export function loadArchiveAudio(slug) {
-  const ids = ALBUM_ARCHIVE[slug];
-  if (!ids?.length) return Promise.resolve(0);
-  if (archiveRequests.has(slug)) return archiveRequests.get(slug);
-  const job = Promise.all(ids.map(async (id) => {
-    const response = await fetch('https://archive.org/metadata/' + encodeURIComponent(id), { mode: 'cors', credentials: 'omit' });
-    if (!response.ok) throw Error('Archive.org indisponible (' + response.status + ').');
-    const data = await response.json();
-    if (!Array.isArray(data.files)) throw Error('Liste de fichiers absente pour ' + id + '.');
-    const files = data.files
-      .filter((file) => /\.(mp3|m4a|aac|flac|ogg|opus|wav|mp4)$/i.test(file.name || '') && (!file.source || file.source === 'original'))
-      .map((file) => ({ id, name: file.name }));
-    return { id, files };
-  })).then((groups) => {
-    const a = album(slug);
-    if (!a) return 0;
-    const rows = [...(a.tracks || []), ...(a.extra || [])];
-    const resolved = [];
-    for (const trackRow of rows) {
-      let match = null;
-      for (const group of groups) {
-        match = findArchiveFile(trackRow[0], group.files);
-        if (match) break;
-      }
-      if (!match) continue;
-      const path = String(match.name).split('/').map(encodeURIComponent).join('/');
-      resolved.push({ title: trackRow[0], src: 'https://archive.org/download/' + encodeURIComponent(match.id) + '/' + path });
-    }
-    archiveAudio[slug] = resolved;
-    rebuild();
-    return resolved.length;
-  }).catch((error) => {
-    archiveRequests.delete(slug);
-    throw error;
-  });
-  archiveRequests.set(slug, job);
-  return job;
-}
 function rebuild() {
   list = [...prepared, ...ALBUMS.map(corrected)].sort((x, y) => (rank(x) < rank(y) ? 1 : rank(x) > rank(y) ? -1 : 0));
   index = null;
   albumTrackMap.clear();
   for (const a of list) {
     const rows = [...(a.tracks || []), ...(a.extra || [])];
-    const byTitle = new Map([...(archiveAudio[a.slug] || []), ...(ALBUM_AUDIO[a.slug] || [])].map((entry) => [fold(entry.title), entry.src]));
+    const byTitle = new Map((ALBUM_AUDIO[a.slug] || []).map((entry) => [fold(entry.title), entry.src]));
     const volume = { title: a.title, cover: a.own?.still || defaultCover(a, true) || '../icon-512.png', tracks: [] };
     rows.forEach((t, i) => {
       const src = byTitle.get(fold(t[0]));
