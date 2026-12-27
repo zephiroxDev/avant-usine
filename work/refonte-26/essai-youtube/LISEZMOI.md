@@ -10,3 +10,4 @@
 - « M'a mis dedans » : vidéo « Jul nono - on est dedans » (dvxRvCdQW7M) retenue sur indices (Nono, trois voix selon Iloan, 3:32) ; présence d'Alkpote et titre exact non confirmés.
 - Titre exact : « Ça m'a mis dedans » (confirmé par Iloan, piste 7 du vol. 3, 2:37). La vidéo dvxRvCdQW7M (3:32) est retirée : durées trop différentes. 981 titres.
 - Corazon (_YajU0wLpsI) non retenu : la page n'affiche que « Personnes mentionnées » (déduit du titre), pas la partie « Musique ».
+- Corazon : version officielle Jul - Topic (sJ20mflxa1k). « Que des promesses » et « Je veux plus te voir » : réservés à YouTube Premium selon Iloan ; liens officiels Deezer possibles : https://www.deezer.com/track/3514958441 et https://www.deezer.com/track/3514958451 (édition 27 titres).
