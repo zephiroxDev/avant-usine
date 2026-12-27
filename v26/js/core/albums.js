@@ -4,7 +4,7 @@ import { rpc } from './api.js?v=202612271930';
 import { emit } from './bus.js?v=202612271930';
 import { fold, track } from './catalog.js?v=202612271930';
 import { DOUBLES } from '../data/doubles.js?v=202612271930';
-import { ALBUM_AUDIO } from '../data/album-audio.js?v=202612271931';
+import { ALBUM_AUDIO } from '../data/album-audio.js?v=202612271705';
 
 /* Infos corrigées par le créateur (Studio › Albums officiels) : elles remplacent celles d'origine. Gardées sur l'appareil pour s'afficher tout de suite. */
 const INFO = 'au26-album-info';
