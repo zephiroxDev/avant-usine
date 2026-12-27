@@ -25,10 +25,10 @@ const albumTrackMap = new Map();
 const archiveAudio = Object.create(null);
 const archiveRequests = new Map();
 const archiveAudioName = (name) => {
-  let value = String(name || '').split('/').pop().replace(/\\.(mp3|m4a|aac|flac|ogg|opus|wav|mp4)$/i, '');
-  value = value.replace(/^\\s*(?:(?:cd|disc|disque)\\s*\\d+\\s*[-._ ]*)?\\d{1,3}\\s*[-._) ]+\\s*/i, '');
-  value = fold(value).replace(/^jul\\s+/, '');
-  return value.replace(/œ/g, 'oe').replace(/[^\\p{L}\\p{N}]+/gu, ' ').trim();
+  let value = String(name || '').split('/').pop().replace(/\.(mp3|m4a|aac|flac|ogg|opus|wav|mp4)$/i, '');
+  value = value.replace(/^\s*(?:(?:cd|disc|disque)\s*\d+\s*[-._ ]*)?\d{1,3}\s*[-._) ]+\s*/i, '');
+  value = fold(value).replace(/^jul\s+/, '');
+  return value.replace(/œ/g, 'oe').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 };
 function findArchiveFile(title, files) {
   const wanted = archiveAudioName(title);
@@ -36,7 +36,7 @@ function findArchiveFile(title, files) {
   const exact = files.filter((file) => archiveAudioName(file.name) === wanted);
   if (exact.length === 1) return exact[0];
   if (exact.length > 1) {
-    const mp3 = exact.filter((file) => /\\.mp3$/i.test(file.name));
+    const mp3 = exact.filter((file) => /\.mp3$/i.test(file.name));
     return mp3.length === 1 ? mp3[0] : null;
   }
   const close = files.filter((file) => {
@@ -61,7 +61,7 @@ export function loadArchiveAudio(slug) {
       const data = await response.json();
       if (!Array.isArray(data.files)) throw Error('Liste de fichiers absente pour ' + id + '.');
       return data.files
-        .filter((file) => /\\.(mp3|m4a|aac|flac|ogg|opus|wav|mp4)$/i.test(file.name || '') && (!file.source || file.source === 'original'))
+        .filter((file) => /\.(mp3|m4a|aac|flac|ogg|opus|wav|mp4)$/i.test(file.name || '') && (!file.source || file.source === 'original'))
         .map((file) => ({ id, name: file.name }));
     } finally { clearTimeout(timeout); }
   }).map((request) => request.catch(() => []))).then((groups) => {
