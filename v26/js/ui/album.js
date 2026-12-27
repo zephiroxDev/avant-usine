@@ -1,7 +1,6 @@
 // Pochettes et cartes des albums officiels.
-import { h, icon } from '../core/dom.js?v=202612272300';
-import { lightOf } from '../data/apercus.js?v=202612272300';
-import * as albums from '../core/albums.js?v=202612272300';
+import { h, icon } from '../core/dom.js?v=202612272345';
+import * as albums from '../core/albums.js?v=202612272345';
 
 /** Pochette fixe : celle du créateur, sinon l'originale, sinon un disque dessiné. */
 export function still(a, { big = false, lazy = true, alt = '' } = {}) {
@@ -9,8 +8,8 @@ export function still(a, { big = false, lazy = true, alt = '' } = {}) {
   const none = () => h('span.cover.cover-none', { 'aria-hidden': 'true' }, icon('disc'));
   if (!own && !base) return none();
   const img = h('img.cover', { src: own || base, alt, loading: lazy ? 'lazy' : 'eager', width: '300', height: '300', referrerpolicy: 'no-referrer' });
-  const light = lightOf(mine.motion);
-  if (light) img.dataset.live = light; // animée aussi en petit (live-cover.js)
+  // Animée aussi en petit (live-cover.js) : la vidéo d'origine du créateur, sans version légère (choix d'Iloan).
+  if (/\.(mp4|webm)$/i.test(mine.motion || '')) img.dataset.live = mine.motion;
   let step = own ? 0 : 1;
   img.addEventListener('error', () => { if (step++ === 0 && base) { img.src = base; return; } img.replaceWith(none()); });
   return img;
@@ -25,9 +24,8 @@ export function heroCover(a) {
   const quiet = matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.motion === 'off';
   const v = h('video.cover', { src, poster: albums.customOf(a).still || albums.defaultCover(a, true), loop: true, playsinline: true, autoplay: !quiet, preload: quiet ? 'none' : 'auto', 'aria-hidden': 'true', width: '300', height: '300' });
   v.muted = true;
-  // Format illisible ici (HEVC 4K sur beaucoup de PC) : la version légère prend le relais, puis l'image fixe.
-  const light = lightOf(src);
-  v.addEventListener('error', () => { if (light && v.src !== light) { v.src = light; if (!quiet) v.play().catch(() => {}); } else v.replaceWith(fixed()); });
+  // Format illisible ici (HEVC 4K sur certains PC) : image fixe.
+  v.addEventListener('error', () => v.replaceWith(fixed()));
   return v;
 }
 

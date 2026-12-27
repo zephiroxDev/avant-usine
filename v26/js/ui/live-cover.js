@@ -1,11 +1,13 @@
 // Pochettes animées partout où une pochette est affichée, même petite (demande d'Iloan, 26 décembre 2026).
 // Une seule vidéo par pochette, partagée : chaque aperçu visible en reçoit l'image dans un petit <canvas>. Une liste de 40 lignes du même volume ne lit donc qu'une vidéo.
 // Rien n'est lu hors de l'écran, sous le grand lecteur, onglet caché, animations réduites ou économie de données ; l'image fixe reste dessous et sert de secours.
-import { h } from '../core/dom.js?v=202612272300';
-import { on } from '../core/bus.js?v=202612272300';
-import * as cat from '../core/catalog.js?v=202612272300';
+import { h } from '../core/dom.js?v=202612272345';
+import { on } from '../core/bus.js?v=202612272345';
+import * as cat from '../core/catalog.js?v=202612272345';
 
 const MAX = matchMedia('(pointer:coarse)').matches ? 6 : 8; // vidéos différentes lues en même temps
+const HEAVY = matchMedia('(pointer:coarse)').matches ? 4 : 6; // vidéos d'origine (jusqu'à 4K et 50 Mo) lues en même temps : au-delà, l'image fixe attend son tour
+const isHeavy = (url) => new URL(url, location.href).hostname === 'archive.org';
 const SKIP = '.p-bg,.p-cover,.wr,.live-off';
 const shown = new Set(); // aperçus visibles
 const reels = new Map(); // adresse de la vidéo → { v, bad, last }
@@ -38,10 +40,11 @@ function reel(url) {
 
 function update() {
   const wanted = new Set(), ok = allowed();
+  let heavy = 0;
   for (const img of shown) {
     if (!img.isConnected) { shown.delete(img); continue; }
     const url = ok && motionOf(img);
-    if (url && (wanted.has(url) || wanted.size < MAX) && !reels.get(url)?.bad) { wanted.add(url); img._live = url; } else { img._live = ''; if (!ok && img._canvas) continue; still(img); }
+    if (url && (wanted.has(url) || (wanted.size < MAX && (!isHeavy(url) || heavy < HEAVY))) && !reels.get(url)?.bad) { if (!wanted.has(url) && isHeavy(url)) heavy++; wanted.add(url); img._live = url; } else { img._live = ''; if (!ok && img._canvas) continue; still(img); }
   }
   for (const url of wanted) { const { v } = reel(url); if (v.paused) v.play().catch(() => {}); } // refusé (économie d'énergie) : l'image fixe reste
   for (const [url, r] of reels) if (!wanted.has(url)) { r.v.pause(); if (reels.size > MAX + 4) { r.v.removeAttribute('src'); r.v.load(); reels.delete(url); } }

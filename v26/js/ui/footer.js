@@ -1,6 +1,6 @@
 // Pied de page commun : pages d'information, réseaux officiels et compteur de visites.
-import { h } from '../core/dom.js?v=202612272300';
-import { rpc } from '../core/api.js?v=202612272300';
+import { h } from '../core/dom.js?v=202612272345';
+import { rpc } from '../core/api.js?v=202612272345';
 
 const OFFICIAL = [
   ['Instagram', 'https://www.instagram.com/juldetp/'], ['TikTok', 'https://www.tiktok.com/@juldetp'], ['Snapchat', 'https://www.snapchat.com/add/jul135city'],

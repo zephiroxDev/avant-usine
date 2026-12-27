@@ -1,11 +1,11 @@
 // Studio 26.2 : propositions de modification des infos d'un morceau, et volumes préparés à l'avance.
 // Les droits (créateur) sont vérifiés par le serveur à chaque appel.
-import { h } from '../../core/dom.js?v=202612272300';
-import { act } from '../../core/api.js?v=202612272300';
-import * as cat from '../../core/catalog.js?v=202612272300';
-import { sheet, toast, confirm } from '../../ui/overlay.js?v=202612272300';
-import { officialPrep, editOfficial } from './official-prep.js?v=202612272300';
-import { rich } from '../../ui/links.js?v=202612272300';
+import { h } from '../../core/dom.js?v=202612272345';
+import { act } from '../../core/api.js?v=202612272345';
+import * as cat from '../../core/catalog.js?v=202612272345';
+import { sheet, toast, confirm } from '../../ui/overlay.js?v=202612272345';
+import { officialPrep, editOfficial } from './official-prep.js?v=202612272345';
+import { rich } from '../../ui/links.js?v=202612272345';
 
 const when = (iso) => { try { return new Date(iso).toLocaleString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }); } catch { return ''; } };
 const title = (key) => cat.track(key)?.title || key || 'Morceau';
