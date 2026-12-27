@@ -1,12 +1,12 @@
-import { h, icon } from '../core/dom.js?v=202612270300';
-import { on } from '../core/bus.js?v=202612270300';
-import * as cat from '../core/catalog.js?v=202612270300';
-import * as lib from '../core/library.js?v=202612270300';
-import * as player from '../core/player.js?v=202612270300';
-import { trackRow, markCurrent } from '../ui/track.js?v=202612270300';
-import { sheet, toast } from '../ui/overlay.js?v=202612270300';
-import { popMenu } from '../ui/motion.js?v=202612270300';
-import { go } from '../router.js?v=202612270300';
+import { h, icon } from '../core/dom.js?v=202612271500';
+import { on } from '../core/bus.js?v=202612271500';
+import * as cat from '../core/catalog.js?v=202612271500';
+import * as lib from '../core/library.js?v=202612271500';
+import * as player from '../core/player.js?v=202612271500';
+import { trackRow, markCurrent } from '../ui/track.js?v=202612271500';
+import { sheet, toast } from '../ui/overlay.js?v=202612271500';
+import { popMenu } from '../ui/motion.js?v=202612271500';
+import { go } from '../router.js?v=202612271500';
 
 export default function playlistPage(page, { id }) {
   const head = h('header.wrap.page-head');
