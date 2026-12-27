@@ -1,9 +1,10 @@
 import { h, icon, clock } from '../core/dom.js?v=202612271930';
 import { on } from '../core/bus.js?v=202612271930';
-import * as albums from '../core/albums.js?v=202612271930';
+import * as albums from '../core/albums.js?v=202612271931';
 import { heroCover } from '../ui/album.js?v=202612271930';
-import { openSong } from '../ui/album-song.js?v=202612271930';
+import { openSong } from '../ui/album-song.js?v=202612271931';
 import { can } from '../core/account.js?v=202612271930';
+import * as player from '../core/player.js?v=202612271930';
 import { go } from '../router.js?v=202612271930';
 
 export default async function albumPage(page, { slug }, query) {
@@ -14,7 +15,10 @@ export default async function albumPage(page, { slug }, query) {
 
 function show(page, a, query) {
   const list = albums.all(), at = list.indexOf(a);
-  const info = a.soon ? h('p.locked-note', icon('lock'), h('span', { text: a.date ? 'Sortie le ' + albums.dateText(a) + '.' : 'Bientôt.' })) : h('p.note', { style: { maxWidth: '56ch' }, text: albums.NO_SOUND });
+  const playable = albums.audioKeys(a);
+  const info = a.soon ? h('p.locked-note', icon('lock'), h('span', { text: a.date ? 'Sortie le ' + albums.dateText(a) + '.' : 'Bientôt.' })) : playable.length
+    ? h('p.note', { style: { maxWidth: '56ch' }, text: 'Lecture audio disponible pour ' + playable.length + ' titre' + (playable.length > 1 ? 's' : '') + '.' })
+    : h('p.note', { style: { maxWidth: '56ch' }, text: albums.NO_SOUND });
   const cover = h('div.album-cover', heroCover(a));
   const total = a.tracks.every((t) => t[1]) ? a.tracks.reduce((s, t) => s + t[1], 0) : 0, hours = Math.floor(total / 3600), mins = Math.round((total % 3600) / 60);
   const row = (t, n, i) => h('div.trk', { dataset: { i } }, h('span.trk-n', { text: String(n).padStart(2, '0') }),
@@ -31,6 +35,7 @@ function show(page, a, query) {
         h('p.facts', h('span', { text: albums.artist(a) }), h('span', { text: albums.KIND[a.type] }), a.soon ? h('span.badge', { text: 'Bientôt' }) : a.date ? h('span', { text: albums.dateText(a) }) : null),
         !a.tracks.length ? null : h('p.facts', h('span', { text: albums.countText(a) }), total ? h('span', { text: (hours ? hours + ' h ' : '') + (hours ? String(mins).padStart(2, '0') : mins) + (hours ? '' : ' min') }) : null),
         info,
+        playable.length ? h('div.row-actions', h('button.btn.btn-main.btn-sm', { type: 'button', text: 'Lire l’album', onclick: () => player.playList(playable, playable[0]) })) : null,
         can('creator') ? h('div.row-actions', h('a.btn.btn-line.btn-sm', { href: a.prep ? '#/compte/studio?outil=preparation&officiel=' + a.slug : '#/compte/studio?outil=pochettes&album=' + a.slug, text: a.prep ? 'Modifier cet album' : 'Modifier infos et pochette' })) : null)),
     body,
     h('footer.wrap.album-foot', h('div.row-actions', near(list[at + 1], '‹ '), at > 0 ? h('a.btn.btn-line.btn-sm', { href: '#/album/' + list[at - 1].slug }, h('span', { text: list[at - 1].title + ' ›' })) : null),
