@@ -5,7 +5,7 @@
 // Rien n'est envoyé au serveur.
 import { emit } from './bus.js?v=202612271930';
 import { registerExtra } from './catalog.js?v=202612271930';
-import { trackForKey as albumTrack } from './albums.js?v=202612271931';
+import { trackForKey as albumTrack } from './albums.js?v=202612271705';
 
 const DB_NAME = 'au-personal-library-18';
 const STORES = ['tracks', 'albums', 'playlists'];
