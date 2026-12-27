@@ -3,7 +3,7 @@ import { h } from '../core/dom.js?v=202612271930';
 import { act } from '../core/api.js?v=202612271930';
 import { can } from '../core/account.js?v=202612271930';
 import { sheet, toast, confirm } from './overlay.js?v=202612271930';
-import * as albums from '../core/albums.js?v=202612272030';
+import * as albums from '../core/albums.js?v=202612271931';
 import * as player from '../core/player.js?v=202612271930';
 
 export const MAX = 12000;
