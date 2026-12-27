@@ -1,8 +1,9 @@
 // « Ajout spécial » : albums officiels. Aucun son n'est hébergé ni relié ici : toucher un titre affiche NO_SOUND.
-import { ALBUMS } from '../data/albums.js?v=202612271500';
-import { rpc } from './api.js?v=202612271500';
-import { emit } from './bus.js?v=202612271500';
-import { fold } from './catalog.js?v=202612271500';
+import { ALBUMS } from '../data/albums.js?v=202612271600';
+import { rpc } from './api.js?v=202612271600';
+import { emit } from './bus.js?v=202612271600';
+import { fold, track } from './catalog.js?v=202612271600';
+import { DOUBLES } from '../data/doubles.js?v=202612271600';
 
 /* Infos corrigées par le créateur (Studio › Albums officiels) : elles remplacent celles d'origine. Gardées sur l'appareil pour s'afficher tout de suite. */
 const INFO = 'au26-album-info';
@@ -79,6 +80,8 @@ export const defaultCover = (a, big) => (!a.cover ? '' : a.cover.startsWith('sit
   : 'https://cdn-images.dzcdn.net/images/cover/' + a.cover + (big ? '/1000x1000-000000-90-0-0.jpg' : '/500x500-000000-80-0-0.jpg'));
 
 const loose = (s) => fold(s).replace(/œ/g, 'oe').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+/** Le même morceau dans les volumes d'Avant l'usine, s'il y est (et s'il est bien sorti). */
+export const twinOf = (a, t) => track(DOUBLES[loose(a.slug) + '|' + loose(t[0])] || '');
 /** Recherche dans les titres des albums et des morceaux : [{ a, i, t }], i = -1 pour l'album lui-même. */
 export function searchAlbums(query, max = 30) {
   const words = loose(query).split(' ').filter(Boolean);

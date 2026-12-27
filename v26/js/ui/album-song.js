@@ -1,9 +1,9 @@
 // Fenêtre d'un titre d'album officiel : ses paroles si le créateur les a collées, sinon la recherche Genius. Jamais de son.
-import { h } from '../core/dom.js?v=202612271500';
-import { act } from '../core/api.js?v=202612271500';
-import { can } from '../core/account.js?v=202612271500';
-import { sheet, toast, confirm } from './overlay.js?v=202612271500';
-import * as albums from '../core/albums.js?v=202612271500';
+import { h } from '../core/dom.js?v=202612271600';
+import { act } from '../core/api.js?v=202612271600';
+import { can } from '../core/account.js?v=202612271600';
+import { sheet, toast, confirm } from './overlay.js?v=202612271600';
+import * as albums from '../core/albums.js?v=202612271600';
 
 export const MAX = 12000;
 const cache = new Map(); // slug → Promise<{ titre : paroles } | null> ; null = partie serveur pas encore installée
@@ -19,7 +19,17 @@ function lyricsOf(a) {
 export const forgetSongs = (slug) => cache.delete(slug); // titres renommés dans le Studio
 const genius = (a, t) => 'https://genius.com/search?q=' + encodeURIComponent((a.type === 'collab' ? (t[2] || a.title).split(',')[0] : 'JuL') + ' ' + t[0]);
 
+/** Morceau déjà dans un volume : un message, puis le bouton emmène dessus, dans son volume. */
+function openTwin(t, twin) {
+  const n = twin.volume?.number ?? String(twin.key).split(':')[0];
+  sheet(t[0], (b, s) => b.append(h('div', { style: { display: 'grid', gap: '18px' } },
+    h('p', { text: 'Ce morceau est déjà dans Avant l’usine vol. ' + n + '. Tu peux l’écouter là-bas, avec ses paroles.' }),
+    h('div.row-actions', h('a.btn.btn-main', { href: '#/volume/' + n + '?morceau=' + encodeURIComponent(twin.key), text: 'Aller au volume ' + n })))));
+}
+
 export function openSong(a, t) {
+  const twin = albums.twinOf(a, t);
+  if (twin) { openTwin(t, twin); return; }
   sheet(t[0], async (b, s) => {
     const words = h('div'), tools = h('div.row-actions');
     const paint = (text, editable) => {
