@@ -7,3 +7,4 @@
 - Playlist Lacrizeomicmek (PLZUDvs0V9kp6ZvcsLiyy6cYTEMFqfDoEv) : seuls « Marre de tout » (Liga One) et « Appelle-nous » (chaîne de A-Deal) gardés ; « 135 City » et « La jalousie » sans crédits ; les autres à vérifier.
 - Titres bonus de D&P à vie (18, 19, 20) : la chaîne « Jul - Top sons » (@Doretdeplatinee, avec un e en trop) est une imitation, non retenue.
 - « L'Hiver au quartier » (SKYZO MUSIC) : pas de version officielle trouvée ; la description dit « Toute réutilisation sans autorisation se verra supprimée ». Affichée par le lecteur YouTube seulement ; à retirer si son auteur le demande.
+- « M'a mis dedans » : vidéo « Jul nono - on est dedans » (dvxRvCdQW7M) retenue sur indices (Nono, trois voix selon Iloan, 3:32) ; présence d'Alkpote et titre exact non confirmés.
