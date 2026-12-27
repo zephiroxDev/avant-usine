@@ -1,10 +1,10 @@
 // « Ajout spécial » : albums officiels. Liens audio Archive.org autorisés (collés dans le Studio).
 // Quand un titre a un src, il devient jouable et utilise le système de paroles complet (sync Atelier).
-import { ALBUMS } from '../data/albums.js?v=202612271910';
-import { rpc } from './api.js?v=202612271910';
-import { emit } from './bus.js?v=202612271910';
-import { fold, track, registerExtra } from './catalog.js?v=202612271910';
-import { DOUBLES } from '../data/doubles.js?v=202612271910';
+import { ALBUMS } from '../data/albums.js?v=202612271800';
+import { rpc } from './api.js?v=202612271800';
+import { emit } from './bus.js?v=202612271800';
+import { fold, track, registerExtra } from './catalog.js?v=202612271800';
+import { DOUBLES } from '../data/doubles.js?v=202612271800';
 
 /* Infos corrigées par le créateur (Studio › Albums officiels) : elles remplacent celles d'origine. Gardées sur l'appareil pour s'afficher tout de suite. */
 const INFO = 'au26-album-info';
