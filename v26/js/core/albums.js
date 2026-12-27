@@ -63,7 +63,8 @@ export function loadArchiveAudio(slug) {
   if (!current) return Promise.resolve(0);
   const rows = [...(current.tracks || []), ...(current.extra || [])];
   const manual = new Set((ALBUM_AUDIO[slug] || []).map((entry) => fold(entry.title)));
-  if (!rows.length || rows.every((row) => manual.has(fold(row[0])))) return Promise.resolve(0);
+  const already = new Set([...(archiveAudio[slug] || []).map((entry) => fold(entry.title)), ...manual]);
+  if (!rows.length || rows.every((row) => already.has(fold(row[0])))) return Promise.resolve(0);
 
   const job = Promise.all(ids.map(async (id) => {
     const controller = new AbortController();
@@ -86,13 +87,13 @@ export function loadArchiveAudio(slug) {
     }
   }).map((request) => request.catch(() => []))).then((groups) => {
     const files = groups.flat();
-    if (!files.length) return 0;
+    if (!files.length) { archiveRequests.delete(slug); return 0; }
     const target = album(slug);
     if (!target) return 0;
     const targetRows = [...(target.tracks || []), ...(target.extra || [])];
     const resolved = [];
     for (const trackRow of targetRows) {
-      if (manual.has(fold(trackRow[0]))) continue;
+      if (already.has(fold(trackRow[0]))) continue;
       let match = null;
       for (const id of ids) {
         match = findArchiveFile(trackRow[0], files.filter((file) => file.id === id));
@@ -106,10 +107,12 @@ export function loadArchiveAudio(slug) {
       });
     }
     if (resolved.length) {
-      archiveAudio[slug] = resolved;
+      archiveAudio[slug] = [...(archiveAudio[slug] || []), ...resolved];
       rebuild();
       emit('album-audio');
     }
+    const covered = new Set([...(archiveAudio[slug] || []).map((entry) => fold(entry.title)), ...manual]);
+    if (!targetRows.every((row) => covered.has(fold(row[0])))) archiveRequests.delete(slug);
     return resolved.length;
   }).catch((error) => {
     archiveRequests.delete(slug);
