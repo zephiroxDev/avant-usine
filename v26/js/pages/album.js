@@ -1,10 +1,10 @@
-import { h, icon, clock } from '../core/dom.js?v=202612271900';
-import { on } from '../core/bus.js?v=202612271900';
-import * as albums from '../core/albums.js?v=202612271900';
-import { heroCover } from '../ui/album.js?v=202612271900';
-import { openSong } from '../ui/album-song.js?v=202612271900';
-import { can } from '../core/account.js?v=202612271900';
-import { go } from '../router.js?v=202612271900';
+import { h, icon, clock } from '../core/dom.js?v=202612271800';
+import { on } from '../core/bus.js?v=202612271800';
+import * as albums from '../core/albums.js?v=202612271940';
+import { heroCover } from '../ui/album.js?v=202612271800';
+import { openSong } from '../ui/album-song.js?v=202612271940';
+import { can } from '../core/account.js?v=202612271800';
+import { go } from '../router.js?v=202612271800';
 
 export default async function albumPage(page, { slug }, query) {
   if (!albums.album(slug)) await albums.loadExtra(); // album ajouté depuis le Studio, ouvert par un lien direct
@@ -38,20 +38,18 @@ function show(page, a, query) {
         info,
         can('creator') ? h('div.row-actions', h('a.btn.btn-line.btn-sm', { href: a.prep ? '#/compte/studio?outil=preparation&officiel=' + a.slug : '#/compte/studio?outil=pochettes&album=' + a.slug, text: a.prep ? 'Modifier cet album' : 'Modifier infos et pochette' })) : null)),
     body,
-    h('footer.wrap.album-foot', h('div.row-actions', near(list[at + 1], '‹ '), at > 0 ? h('a.btn.btn-line.btn-sm', { href: '#/album/' + list[at - 1].slug }, h('span', { text: list[at - 1].title + ' ›' })) : null),
-      a.type === 'old' && !a.edited && !a.prep ? h('p.note', { text: 'Titres et ordre : relevés sur le site Ovnizik.' }) : null));
-  const spot = query?.get('titre');
-  if (spot) { const r = body.querySelector('[data-i="' + (Number(spot) || 0) + '"]'); if (r) { r.classList.add('spot'); requestAnimationFrame(() => r.scrollIntoView({ block: 'center' })); setTimeout(() => r.classList.remove('spot'), 3400); } }
+    h('nav.wrap.row-actions', { style: { paddingBottom: '28px' }, 'aria-label': 'Albums voisins' }, near(list[at - 1], '‹ '), near(list[at + 1], '')));
+  if (query?.get('titre')) {
+    const want = query.get('titre');
+    const hit = albums.rowsOf(a).find((t) => t[0] === want);
+    if (hit) setTimeout(() => openSong(a, hit), 0);
+  }
   const art = () => { const c = albums.customOf(a); return c.still + '|' + c.motion; };
   let shown = art(), cut = albums.breaksOf(a).join();
-  let next = null;
-  const same = JSON.stringify(a);
-  const off = on('album-covers', () => {
+  return on('album-covers', () => {
     const now = albums.album(a.slug);
-    if (now && JSON.stringify(now) !== same) { off(); page.replaceChildren(); next = show(page, now, query); return; } // infos corrigées reçues : page refaite
-    if (art() !== shown) { shown = art(); cover.replaceChildren(heroCover(a)); }
-    if (albums.breaksOf(a).join() !== cut) { cut = albums.breaksOf(a).join(); body.replaceChildren(...blocks()); }
+    if (!now) return;
+    if (art() !== shown) { shown = art(); cover.replaceChildren(heroCover(now)); }
+    if (albums.breaksOf(now).join() !== cut) { cut = albums.breaksOf(now).join(); body.replaceChildren(...albums.sections(now).flatMap((s) => [s.title ? h('h2.disc-title', { text: s.title }) : null, h('div.tracks', s.rows.map((t, k) => row(t, k + 1, s.from + k)))]).filter(Boolean)); }
   });
-  albums.loadCovers();
-  return () => { off(); next?.(); };
 }
