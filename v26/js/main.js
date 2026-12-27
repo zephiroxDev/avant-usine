@@ -25,8 +25,8 @@ route('/recherche', () => import('./pages/search.js?v=202612271930'), 'recherche
 route('/ma-musique', () => import('./pages/music.js?v=202612271930'), 'musique');
 route('/ma-musique/:section', () => import('./pages/music.js?v=202612271930'), 'musique');
 route('/playlist/:id', () => import('./pages/playlist.js?v=202612271930'), 'musique');
-route('/communaute', () => import('./pages/community.js?v=202612271930'), 'communaute');
-route('/communaute/:section', () => import('./pages/community.js?v=202612271930'), 'communaute');
+route('/communaute', () => import('./pages/community.js?v=202612272130'), 'communaute');
+route('/communaute/:section', () => import('./pages/community.js?v=202612272130'), 'communaute');
 route('/compte', () => import('./pages/account.js?v=202612271930'), 'compte');
 route('/compte/:section', () => import('./pages/account.js?v=202612271930'), 'compte');
 route('/a-propos/:section', () => import('./pages/about.js?v=202612271930'), 'apropos');
