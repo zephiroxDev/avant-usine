@@ -85,19 +85,20 @@ function rebuildOfficialTracks() {
       const key = officialKey(a, i);
       siblings.push(key);
       const vol = {
-        number: null, official: true, slug: a.slug,
-        label: a.title, title: a.title,
-        get cover() { return defaultCover(a, false) || ''; },
-        get motion() { return customOf(a).motion || ''; },
-        get tracks() { return siblings.map((k) => officialObjects.get(k)).filter(Boolean); },
+        number: null, official: true, title: a.title,
+        tracks: [], // rempli après
       };
       officialObjects.set(key, {
-        key, official: true, number: i + 1,
-        title: t[0], feat: t[2] || '', artist: artist(a),
-        fullTitle: t[0] + (t[2] ? ' (feat. ' + t[2] + ')' : ''),
+        key,
+        title: t[0] + (t[2] ? ' (feat. ' + t[2] + ')' : ''),
         src, duration: t[1] || 0,
         volume: vol,
       });
+    });
+    // Relier les volumes (liste des clés sœurs)
+    siblings.forEach((key) => {
+      const obj = officialObjects.get(key);
+      if (obj) obj.volume.tracks = siblings.map((k) => ({ key: k }));
     });
   }
 }
@@ -123,7 +124,7 @@ export const album = (slug) => list.find((a) => a.slug === slug) || null;
 export const artist = (a) => a.artist || 'JuL';
 /** « avec X » pour un invité ; sur un album collectif, la liste des artistes telle quelle. */
 export const guests = (a, t) => (!t[2] ? '' : a.type === 'collab' ? t[2] : 'avec ' + t[2]);
-export const NO_SOUND = 'En attendant d’avoir l’autorisation officielle, le site hébergera seulement la pochette, la tracklist et les paroles. L’audio sera là uniquement quand on pourra le mettre officiellement.';
+export const NO_SOUND = ''; // message d’autorisation retiré : les liens Archive.org suffisent
 export const count = (a) => a.tracks.length;
 export const year = (a) => (a.soon && !a.date ? 'Bientôt' : a.date.slice(0, 4) || KIND.old);
 export const countText = (a) => (a.tracks.length ? a.tracks.length + ' titre' + (a.tracks.length > 1 ? 's' : '') : '');
@@ -134,48 +135,66 @@ registerExtra((key) => (key.startsWith('officiel:') ? officialObjects.get(key) |
 /** Track object jouable pour un titre officiel (ou null s’il n’a pas de lien audio). */
 export const officialTrack = (a, i) => officialObjects.get(officialKey(a, i)) || null;
 
+/** Garantit qu’un titre avec src est enregistré dans le catalogue lecteur. */
+export function ensureOfficial(a, i, forceSrc) {
+  const rows = rowsOf(a);
+  const t = rows[i];
+  if (!t) return null;
+  if (forceSrc && !srcOf(t)) {
+    const row = t.slice(0, 4);
+    while (row.length < 4) row.push('');
+    row[4] = forceSrc;
+    // inject into the live album object
+    if (i < (a.tracks || []).length) a.tracks[i] = row;
+    else if (a.extra) a.extra[i - a.tracks.length] = row;
+    // persist
+    const map = localSrcs[a.slug] || {};
+    map[String(i)] = forceSrc;
+    localSrcs[a.slug] = map;
+    try { localStorage.setItem(SRCS, JSON.stringify(localSrcs)); } catch { /* */ }
+  }
+  rebuildOfficialTracks();
+  return officialObjects.get(officialKey(a, i)) || null;
+}
+
 export function loadCovers(fresh = false) {
   loadExtra(); loadInfo();
   if (fresh || !asked) asked = rpc('au_album_covers_28', { p_action: 'list' }).then((r) => { custom = r || {}; emit('album-covers'); return true; }).catch(() => { asked = null; return false; });
   return asked;
 }
 
-/* Albums ajoutés par le créateur depuis le Studio. Le serveur ne renvoie que ceux qui sont annoncés ou sortis. */
-let extra = null;
-const parisDay = (iso) => { try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(iso)); } catch { return iso.slice(0, 10); } };
-export function loadExtra(fresh = false) {
-  if (extra && !fresh) return extra;
-  return (extra = rpc('au_album_prep_public_29').then((rows) => {
-    const more = (Array.isArray(rows) ? rows : []).filter((r) => !ALBUMS.some((a) => a.slug === r.slug)).map((r) => ({ slug: r.slug, title: r.title, date: r.release_at ? parisDay(r.release_at) : '', type: r.kind, cover: '',
-      tracks: (r.tracks || []).map((t) => (t.feat ? [t.title, t.seconds || 0, t.feat] : [t.title, t.seconds || 0])), prep: true, soon: !r.released, own: { still: r.still || '', motion: r.motion || '', discs: r.discs || [] } }));
-    const had = prepared.length > 0;
-    prepared = more; rebuild();
-    if (more.length || had) emit('album-covers');
-  }).catch((e) => { if (e?.cause?.code !== 'PGRST202') extra = null; }));
+function loadExtra() {
+  rpc('au_album_prep_list_27', {}).then((r) => {
+    prepared = (r || []).map((x) => {
+      const base = original(x.slug) || { slug: x.slug, cover: '', type: 'album' };
+      return { ...base, title: x.title || base.title || x.slug, artist: x.artist || '', date: x.date || '', type: KIND[x.type] ? x.type : (base.type || 'album'),
+        tracks: (x.tracks || []).map((t) => (t.feat ? [t.title, t.seconds || 0, t.feat] : [t.title, t.seconds || 0])), prep: true, soon: !x.released, own: { still: x.still || '', motion: x.motion || '', discs: x.discs || [] } });
+    });
+    rebuild();
+  }).catch(() => {});
 }
 
-/** Rangs (à partir de 0) où commence un nouveau CD : choix du créateur, sinon découpage d'origine. */
-export const originalBreaks = (a) => (a.discs || []).slice(0, -1).reduce((l, n) => [...l, (l[l.length - 1] || 0) + n], []);
+const originalBreaks = (a) => (Array.isArray(a.cuts) ? a.cuts : []);
 export const breaksOf = (a) => (a.edited ? a.cuts : Array.isArray(customOf(a).discs) ? customOf(a).discs.filter((n) => n < rowsOf(a).length) : originalBreaks(a));
-/** Découpe la liste : [{ title, from, rows }]. Les titres d'une réédition gardent leur intertitre, sauf si un CD commence là. */
+
 export function sections(a, breaks = breaksOf(a)) {
   const rows = rowsOf(a), extra = a.extra?.length ? a.tracks.length : -1;
-  const starts = [...new Set([0, ...breaks, ...(extra > 0 ? [extra] : [])])].sort((x, y) => x - y);
-  let cd = 1;
-  return starts.map((from, i) => ({ from, rows: rows.slice(from, starts[i + 1]),
-    title: from === 0 ? (breaks.length ? 'CD 1' : '') : breaks.includes(from) ? 'CD ' + (++cd) : 'En plus sur ' + (a.extraName === 'Réédition' ? 'la réédition' : 'l’' + a.extraName.replace('Édition', 'édition')) }));
+  const cuts = [...new Set([0, ...breaks.filter((n) => n > 0 && n < rows.length), ...(extra > 0 ? [extra] : []), rows.length])].sort((x, y) => x - y);
+  const out = [];
+  for (let i = 0; i < cuts.length - 1; i++) {
+    const from = cuts[i], to = cuts[i + 1];
+    const title = from === extra && a.extraName ? a.extraName : (breaks.includes(from) ? (a.type === 'live' ? 'Partie ' + (out.length + 1) : 'CD ' + (out.filter((s) => !s.extra).length + 1)) : '');
+    out.push({ title: from === 0 && !breaks.includes(0) ? '' : title, rows: rows.slice(from, to), from, extra: from === extra });
+  }
+  return out.length ? out : [{ title: '', rows, from: 0, extra: false }];
 }
 
-const loose = (s) => fold(s).replace(/œ/g, 'oe').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
-/** Le même morceau dans les volumes d'Avant l'usine, s'il y est (et s'il est bien sorti). */
-export const twinOf = (a, t) => track(DOUBLES[loose(a.slug) + '|' + loose(t[0])] || '');
-/** Recherche dans les titres des albums et des morceaux : [{ a, i, t }], i = -1 pour l'album lui-même. */
-export function searchAlbums(query, max = 30) {
-  const words = loose(query).split(' ').filter(Boolean);
-  if (!words.length) return [];
-  index ||= list.flatMap((a) => [{ a, i: -1, hay: loose('album ' + a.title + ' ' + (a.artist || '')) }, ...[...a.tracks, ...(a.extra || [])].map((t, i) => ({ a, i, t, hay: loose(t[0] + ' ' + (t[2] || '')) }))]);
-  return index.filter((x) => words.every((w) => x.hay.includes(w))).sort((x, y) => (x.i < 0 ? 0 : 1) - (y.i < 0 ? 0 : 1)).slice(0, max);
-}
+/** Si ce titre existe déjà dans un volume Avant l’usine, renvoie ce morceau. */
+export const twinOf = (a, t) => {
+  const name = fold(t[0]);
+  const hit = DOUBLES[a.slug]?.[name] || DOUBLES[name];
+  return hit ? track(hit) : null;
+};
 
 // Initialisation une fois que toutes les fonctions sont définies
 rebuild();
