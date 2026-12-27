@@ -4,3 +4,4 @@
 - Règle : version officielle d'abord ; sinon une vidéo de random seulement si YouTube affiche les crédits « Musique » de JuL ; sinon pas de son. Aucun son récupéré ni copié.
 - Montrer à Iloan avant de publier.
 - 27 décembre : playlists de la chaîne Liga One Industry (ancien label) trouvées par Iloan : JTPLS, Lacrizeomic, JuL (vol. 0). 937 titres sur 985. `bloque: true` = lecture refusée hors de YouTube.
+- Playlist Lacrizeomicmek (PLZUDvs0V9kp6ZvcsLiyy6cYTEMFqfDoEv) : seuls « Marre de tout » (Liga One) et « Appelle-nous » (chaîne de A-Deal) gardés ; « 135 City » et « La jalousie » sans crédits ; les autres à vérifier.
