@@ -1,15 +1,15 @@
 // En-tête, onglets, mini-lecteur et lecteur plein écran.
-import { h, icon, clock } from '../core/dom.js?v=202612312345';
-import { on } from '../core/bus.js?v=202612312345';
-import * as player from '../core/player.js?v=202612312345';
-import { getLyrics, locate, lineLetters, gapsOf, backSpan, backWindow } from '../core/lyrics.js?v=202612312345';
-import { makeGap } from './gap-count.js?v=202612312345';
-import { credits } from '../core/credits.js?v=202612312345';
-import { go } from '../router.js?v=202612312345';
-import { favButton, addToPlaylist, markCurrent } from './track.js?v=202612312345';
-import { toast } from './overlay.js?v=202612312345';
-import { account } from '../core/account.js?v=202612312345';
-import { buildFooter } from './footer.js?v=202612312345';
+import { h, icon, clock } from '../core/dom.js?v=202701010010';
+import { on } from '../core/bus.js?v=202701010010';
+import * as player from '../core/player.js?v=202701010010';
+import { getLyrics, locate, lineLetters, gapsOf, backSpan, backWindow } from '../core/lyrics.js?v=202701010010';
+import { makeGap } from './gap-count.js?v=202701010010';
+import { credits } from '../core/credits.js?v=202701010010';
+import { go } from '../router.js?v=202701010010';
+import { favButton, addToPlaylist, markCurrent } from './track.js?v=202701010010';
+import { toast } from './overlay.js?v=202701010010';
+import { account } from '../core/account.js?v=202701010010';
+import { buildFooter } from './footer.js?v=202701010010';
 
 const TABS = [
   ['accueil', 'Accueil', '/', 'home'],
@@ -29,7 +29,7 @@ export function buildShell(app) {
     e.preventDefault();
     clearTimeout(tapTimer);
     taps++;
-    if (taps === 7) { taps = 0; import('./apply.js?v=202612312345').then((m) => m.openApplication()); return; }
+    if (taps === 7) { taps = 0; import('./apply.js?v=202701010010').then((m) => m.openApplication()); return; }
     tapTimer = setTimeout(() => { taps = 0; go('/compte'); }, 600);
   });
   /** 27.0 : la loupe se déplie en champ ; Entrée cherche, Échap ou un clic ailleurs la replie. */
@@ -246,7 +246,7 @@ export function buildShell(app) {
         idSub.textContent = [t.artist, t.volume.title].filter(Boolean).join(' · ');
         songLink.href = '#/ma-musique/sur-cet-appareil';
         songLink.textContent = 'Voir mes musiques importées';
-        actions.replaceChildren(toVolume(t), h('button.btn.btn-line.btn-sm', { type: 'button', onclick: () => { api.close(false); import('../pages/community/studio.js?v=202612312345').then((m) => m.openStudio(t.key)); } }, icon('lyrics'), h('span', { text: 'Synchroniser dans l’Atelier' })));
+        actions.replaceChildren(toVolume(t), h('button.btn.btn-line.btn-sm', { type: 'button', onclick: () => { api.close(false); import('../pages/community/studio.js?v=202701010010').then((m) => m.openStudio(t.key)); } }, icon('lyrics'), h('span', { text: 'Synchroniser dans l’Atelier' })));
         if (view === 'lyrics') loadLyrics();
         if (view === 'queue') paintQueue();
         return;
@@ -360,6 +360,11 @@ export function buildShell(app) {
 
     function hexRgb(hex) { const n = parseInt(String(hex).slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255].join(','); }
 
+    const HOLD = 420; // ms : le temps que les dernières lettres finissent de s'allumer
+    let gliding = 0;
+    /** Fin chantée d'une phrase (en secondes) ; sans information, maintenant. */
+    function lineEnd(i, t) { const c = lyricData.curves?.[i], e = lyricData.synced ? (Array.isArray(c) && c.length > 1 ? c[c.length - 1][1] : lyricData.ends?.[i]) : 0; return e > 0 && e < t ? e : t; }
+    function release(b, keep) { clearTimeout(b._hold); b._hold = 0; b.classList.remove('held'); if (!keep) fillLine(b, 0); }
     function paintLyrics(force) {
       if (!lyricData) return;
       const a = player.el;
@@ -369,17 +374,26 @@ export function buildShell(app) {
       const key = index + (done ? 'd' : '') + (gap ? 'g' : '');
       if (key !== activeKey || force) {
         activeKey = key;
+        // 27.2 : passage de relais. La phrase qui vient de finir s'allume jusqu'au bout et reste blanche un court instant ;
+        // seulement ensuite la liste défile, et tout son blanc s'efface d'un même fondu pendant le mouvement.
+        const next = !force && active >= 0 && (index === active + 1 || (index === active && done));
+        const wait = next ? Math.max(60, Math.min(HOLD, HOLD - (t - lineEnd(active, t)) * 1000)) : 0;
         lineEls.forEach((b, i) => {
           const cur = i === index && !done;
           b.classList.toggle('past', i < index || (i === index && !!done));
+          const was = b.classList.contains('cur');
           b.classList.toggle('cur', cur);
-          if (!cur) fillLine(b, 0);
+          if (cur || !next) release(b, cur);
+          else if (was) { b.classList.add('held'); fillLine(b, 1); b._hold = setTimeout(() => release(b), wait); }
+          else if (!b._hold) fillLine(b, 0);
         });
         active = index;
         const target = gap ? gap.ui.el : lineEls[Math.max(0, index)];
         if (target !== focusEl || force) {
           focusEl = target;
-          if (follow && (index >= 0 || gap)) glide(target, force);
+          const late = !!gliding; clearTimeout(gliding); gliding = 0;
+          const go = () => { gliding = 0; if (follow && focusEl === target && (index >= 0 || gap)) glide(target, force); };
+          if (wait && !late) gliding = setTimeout(go, wait); else go();
         }
       }
       if (index >= 0 && !done) fillLine(lineEls[index], Math.max(0, Math.min(1, progress)));
@@ -508,7 +522,8 @@ export function buildShell(app) {
       b._p = p;
       const pos = p > 0 ? p * b._len + 0.1 : -1; // 0,1 : arrondi des temps enregistrés
       for (const w of b._words) w.classList.toggle('on', pos > w._at);
-      for (const s of b._spans) { const on = pos > s._at; if (s._v !== on) { s._v = on; s.classList.toggle('full', on); } }
+      for (const s of b._spans) { const on = pos > s._at; if (s._v !== on) { s._v = on; s.classList.toggle('full', on); if (on) s.classList.add('glow'); } }
+      if (!p) { clearTimeout(b._mist); b._mist = setTimeout(() => { for (const s of b._spans) if (!s._v) s.classList.remove('glow'); }, 1700); } // la brume finit de se dissiper pendant le fondu
     }
 
     function paintQueue() {

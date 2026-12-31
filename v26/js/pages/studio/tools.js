@@ -1,12 +1,12 @@
 // Outils du Studio. Chaque fonction reçoit le conteneur de l'outil et le remplit.
-import { h } from '../../core/dom.js?v=202612312345';
-import { act, rpc, client } from '../../core/api.js?v=202612312345';
-import * as cat from '../../core/catalog.js?v=202612312345';
-import { sheet, toast, confirm } from '../../ui/overlay.js?v=202612312345';
-import { forgetLyrics, dress, isSung } from '../../core/lyrics.js?v=202612312345';
-import { forgetCredits } from '../../core/credits.js?v=202612312345';
-import { openPreview, withText, diffLines } from '../../core/preview.js?v=202612312345';
-import { autoRepeat } from '../../core/paste.js?v=202612312345';
+import { h } from '../../core/dom.js?v=202701010010';
+import { act, rpc, client } from '../../core/api.js?v=202701010010';
+import * as cat from '../../core/catalog.js?v=202701010010';
+import { sheet, toast, confirm } from '../../ui/overlay.js?v=202701010010';
+import { forgetLyrics, dress, isSung } from '../../core/lyrics.js?v=202701010010';
+import { forgetCredits } from '../../core/credits.js?v=202701010010';
+import { openPreview, withText, diffLines } from '../../core/preview.js?v=202701010010';
+import { autoRepeat } from '../../core/paste.js?v=202701010010';
 
 const when = (iso) => { try { return new Date(iso).toLocaleString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }); } catch { return ''; } };
 const title = (key) => cat.track(key)?.title || key || 'Morceau';
@@ -314,8 +314,8 @@ export async function visites(box) {
 }
 
 // 26.2 : outils des propositions d'infos et des volumes en préparation.
-export { infos, preparation } from './prep-tools.js?v=202612312345';
-export { chiffres, synchronisations } from './sync-tools.js?v=202612312345';
-export { aSynchroniser, bonus } from './bonus-tools.js?v=202612312345';
-export { couplets } from './couplets.js?v=202612312345';
-export { pochettes } from './covers.js?v=202612312345';
+export { infos, preparation } from './prep-tools.js?v=202701010010';
+export { chiffres, synchronisations } from './sync-tools.js?v=202701010010';
+export { aSynchroniser, bonus } from './bonus-tools.js?v=202701010010';
+export { couplets } from './couplets.js?v=202701010010';
+export { pochettes } from './covers.js?v=202701010010';

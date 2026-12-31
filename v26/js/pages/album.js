@@ -1,11 +1,11 @@
-import { h, icon, clock } from '../core/dom.js?v=202612312345';
-import { on } from '../core/bus.js?v=202612312345';
-import * as albums from '../core/albums.js?v=202612312345';
-import { heroCover } from '../ui/album.js?v=202612312345';
-import { bonusSection } from '../ui/album-bonus.js?v=202612312345';
-import { openSong } from '../ui/album-song.js?v=202612312345';
-import { can } from '../core/account.js?v=202612312345';
-import { go } from '../router.js?v=202612312345';
+import { h, icon, clock } from '../core/dom.js?v=202701010010';
+import { on } from '../core/bus.js?v=202701010010';
+import * as albums from '../core/albums.js?v=202701010010';
+import { heroCover } from '../ui/album.js?v=202701010010';
+import { bonusSection } from '../ui/album-bonus.js?v=202701010010';
+import { openSong } from '../ui/album-song.js?v=202701010010';
+import { can } from '../core/account.js?v=202701010010';
+import { go } from '../router.js?v=202701010010';
 
 export default async function albumPage(page, { slug }, query) {
   if (!albums.album(slug)) await albums.loadExtra(); // album ajouté depuis le Studio, ouvert par un lien direct
