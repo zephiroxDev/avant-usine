@@ -1,9 +1,9 @@
 // « Ajout spécial » : albums officiels. Aucun son n'est hébergé ni relié ici : toucher un titre affiche NO_SOUND.
-import { ALBUMS } from '../data/albums.js?v=202612272345';
-import { rpc } from './api.js?v=202612272345';
-import { emit } from './bus.js?v=202612272345';
-import { fold, track } from './catalog.js?v=202612272345';
-import { DOUBLES } from '../data/doubles.js?v=202612272345';
+import { ALBUMS } from '../data/albums.js?v=202612312130';
+import { rpc } from './api.js?v=202612312130';
+import { emit } from './bus.js?v=202612312130';
+import { fold, track } from './catalog.js?v=202612312130';
+import { DOUBLES } from '../data/doubles.js?v=202612312130';
 
 /* Infos corrigées par le créateur (Studio › Albums officiels) : elles remplacent celles d'origine. Gardées sur l'appareil pour s'afficher tout de suite. */
 const INFO = 'au26-album-info';
@@ -63,6 +63,13 @@ export function loadExtra(fresh = false) {
     if (more.length || had) emit('album-covers');
   }).catch((e) => { if (e?.cause?.code !== 'PGRST202') extra = null; }));
 }
+/* 27.2 : titres bonus. null = partie serveur absente ou injoignable (le bloc reste caché). */
+let bonus = null, bonusAsked = null;
+export function loadBonus(fresh = false) {
+  if (fresh || !bonusAsked) bonusAsked = rpc('au_album_bonus_33', { p_action: 'list' }).then((r) => { bonus = r || {}; emit('album-bonus'); return true; }).catch(() => { bonusAsked = null; return false; });
+  return bonusAsked;
+}
+export const bonusOf = (a) => (bonus ? bonus[a.slug] || [] : null);
 export const customOf = (a) => a.own || custom[a.slug] || { still: '', motion: '' };
 /** Rangs (à partir de 0) où commence un nouveau CD : choix du créateur, sinon découpage d'origine. */
 export const originalBreaks = (a) => (a.discs || []).slice(0, -1).reduce((l, n) => [...l, (l[l.length - 1] || 0) + n], []);

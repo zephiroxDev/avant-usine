@@ -1,5 +1,5 @@
-import { h } from '../core/dom.js?v=202612272345';
-import * as cat from '../core/catalog.js?v=202612272345';
+import { h } from '../core/dom.js?v=202612312130';
+import * as cat from '../core/catalog.js?v=202612312130';
 
 export default function volumes(page) {
   const ready = cat.available();

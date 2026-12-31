@@ -1,17 +1,17 @@
 // Panneau des nouveautés : s'ouvre une seule fois à l'ouverture du site. Une fois fermé, impossible de le revoir (choix d'Iloan).
 // Pour annoncer autre chose : changer l'identifiant ET le texte. Même identifiant = personne ne le revoit. Jamais d'outil privé du créateur ici.
-import { h } from '../core/dom.js?v=202612272345';
-import { app } from '../core/platform.js?v=202612272345';
-import { APP_TITLE, APP_TEXT } from './app-notice.js?v=202612272345';
-import { sheet } from './overlay.js?v=202612272345';
+import { h } from '../core/dom.js?v=202612312130';
+import { app } from '../core/platform.js?v=202612312130';
+import { APP_TITLE, APP_TEXT } from './app-notice.js?v=202612312130';
+import { sheet } from './overlay.js?v=202612312130';
 
 const NEWS = {
-  id: '2026-12-26',
+  id: '2026-12-31',
   points: [
-    'Un onglet « Officiel » réunit 43 disques de JuL, avec leurs pochettes et leurs tracklists.',
-    'Touche un titre pour lire ses paroles quand elles ont été ajoutées, ou pour les chercher sur Genius.',
-    'L’audio des albums officiels sera là uniquement quand on pourra le mettre officiellement.',
-    'Fais glisser ton doigt sur la barre du bas pour changer d’onglet.',
+    'Dans « Officiel », chaque album a maintenant sa liste de titres bonus. Il en manque un ? Propose-le, il sera vérifié.',
+    'Le surlignage des paroles est plus lumineux et plus net, surtout sur les featurings.',
+    'Tes musiques importées affichent tout de suite la synchronisation que tu viens d’enregistrer.',
+    'Dans l’Atelier, tu peux rouvrir un morceau déjà synchronisé et refaire seulement les phrases ratées.',
   ],
 };
 const KEY = 'au26-news-seen', APP_KEY = 'au26-app-notice-seen';

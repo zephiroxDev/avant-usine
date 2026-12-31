@@ -1,8 +1,8 @@
 {
   "platform": "android",
-  "version": "0.11.3",
-  "versionCode": 40,
+  "version": "0.12.0",
+  "versionCode": 41,
   "channel": "beta",
   "source": "../github-sync-import",
-  "releaseId": "27.1.3"
+  "releaseId": "27.2"
 }

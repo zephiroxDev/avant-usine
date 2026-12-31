@@ -1,18 +1,20 @@
 // Studio : outils du créateur et de la modération. Les droits sont vérifiés par le serveur à chaque appel ;
 // l'interface ne fait que masquer ce qui n'est pas utile. Un outil n'est chargé qu'à son ouverture.
-import { h } from '../../core/dom.js?v=202612272345';
-import { account, can } from '../../core/account.js?v=202612272345';
-import { on } from '../../core/bus.js?v=202612272345';
-import { act } from '../../core/api.js?v=202612272345';
-import { loadPrep, isSupported } from '../../core/prep.js?v=202612272345';
+import { h } from '../../core/dom.js?v=202612312130';
+import { account, can } from '../../core/account.js?v=202612312130';
+import { on } from '../../core/bus.js?v=202612312130';
+import { act } from '../../core/api.js?v=202612312130';
+import { loadPrep, isSupported } from '../../core/prep.js?v=202612312130';
 
 export const TOOLS = [
   // [id, groupe, titre, description, réservé au créateur ?]
   ['synchros', 'À traiter', 'Synchronisations proposées', 'Vérifier, publier ou renvoyer les synchronisations, les voix et les fichiers reçus.', false],
   ['paroles', 'À traiter', 'Paroles proposées', 'Ajouts et modifications envoyés par les membres.', false],
   ['infos', 'À traiter', 'Infos des morceaux', 'Titres et featurings corrigés par les membres.', true, true],
+  ['bonus', 'À traiter', 'Titres bonus', 'Titres proposés pour les albums officiels, à vérifier, modifier et relier aux volumes.', true],
   ['signalements', 'À traiter', 'Signalements', 'Commentaires, messages et contenus signalés.', false],
   ['candidatures', 'À traiter', 'Candidatures', 'Membres qui veulent devenir modérateurs.', true],
+  ['a-synchroniser', 'Catalogue', 'Prêts à synchroniser', 'Tous les morceaux qui ont des paroles mais pas encore de synchronisation.', true],
   ['chiffres', 'Catalogue', 'Chiffres du site', 'Morceaux, paroles et synchronisations, comptés en direct.', true],
   ['catalogue', 'Catalogue', 'Volumes et paroles', 'Titres, paroles, brouillons et publication.', true],
   ['synchronisations', 'Catalogue', 'Synchronisations en ligne', 'Supprimer une synchronisation en un bouton, retrouver celles que tu as supprimées.', true],
@@ -75,6 +77,7 @@ export default async function studio(page, params, query) {
     if (id === 'synchros') { const q = await act('au_sync_moderation', 'queue'); const v = await act('au_couplets_27', 'queue').catch(() => []); return (q?.sync || []).filter((r) => !r.status || r.status === 'pending').length + (v?.length || 0) + (q?.files?.filter((f) => f.status === 'pending' || f.status === 'received').length || 0); }
     if (id === 'paroles') { const [a, b] = await Promise.all([act('au_lyrics_27', 'queue'), act('au_release22', 'proposals').catch(() => [])]); return (a || []).length + (b || []).filter((r) => r.status === 'pending').length; }
     if (id === 'infos') return ((await act('au_info_proposals_26', 'queue')) || []).length;
+    if (id === 'bonus') return ((await act('au_album_bonus_33', 'queue')) || []).length;
     if (id === 'signalements') return ((await act('au_moderation_v12', 'reports')) || []).filter((r) => !r.resolved_at && r.status !== 'resolved').length;
     if (id === 'candidatures') return ((await act('au_moderation_v12', 'applications')) || []).filter((r) => r.status === 'pending' || !r.status).length;
     return null;
@@ -88,7 +91,7 @@ export default async function studio(page, params, query) {
       h('button.btn.btn-soft.btn-sm', { type: 'button', style: { justifySelf: 'start' }, text: '‹ Tableau de bord', onclick: () => { current = ''; dashboard(); window.scrollTo(0, 0); } }),
       h('h2', { style: { fontSize: '30px' }, text: tool[2] }), h('p.note', { text: tool[3] }), panel));
     window.scrollTo(0, 0);
-    try { const m = await import('./tools.js?v=202612272345'); if (current === id) await m[toolName(id)](panel); }
+    try { const m = await import('./tools.js?v=202612312130'); if (current === id) await m[toolName(id)](panel); }
     catch (e) { panel.replaceChildren(h('p.empty', { text: e.message || 'Outil indisponible.' })); }
   }
 }

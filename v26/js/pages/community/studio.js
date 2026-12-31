@@ -1,15 +1,15 @@
 // Atelier « Synchroniser des paroles ». 26.2 : un seul geste, toucher un gros bouton (phrase par phrase ou mot par mot) ;
 // l'ancienne barre à glisser (26.1) reste dans le menu « ⋯ ». Format envoyé inchangé (au_private.studio_validate_19, au_sync 'submit').
-import { h, icon, clock } from '../../core/dom.js?v=202612272345';
-import { act } from '../../core/api.js?v=202612272345';
-import * as cat from '../../core/catalog.js?v=202612272345';
-import * as player from '../../core/player.js?v=202612272345';
-import { account } from '../../core/account.js?v=202612272345';
-import { getLyrics, isSung, forgetLyrics, pausesOf } from '../../core/lyrics.js?v=202612272345';
-import { store } from '../../core/bus.js?v=202612272345';
-import { autoRepeat, expandRepeats } from '../../core/paste.js?v=202612272345';
-import { sendSync, thanks, isCreator } from '../../core/creator.js?v=202612272345';
-import { sheet, toast, confirm, closeSheet } from '../../ui/overlay.js?v=202612272345';
+import { h, icon, clock } from '../../core/dom.js?v=202612312130';
+import { act } from '../../core/api.js?v=202612312130';
+import * as cat from '../../core/catalog.js?v=202612312130';
+import * as player from '../../core/player.js?v=202612312130';
+import { account } from '../../core/account.js?v=202612312130';
+import { getLyrics, isSung, forgetLyrics, pausesOf } from '../../core/lyrics.js?v=202612312130';
+import { store } from '../../core/bus.js?v=202612312130';
+import { autoRepeat, expandRepeats } from '../../core/paste.js?v=202612312130';
+import { sendSync, thanks, isCreator } from '../../core/creator.js?v=202612312130';
+import { sheet, toast, confirm, closeSheet } from '../../ui/overlay.js?v=202612312130';
 
 export async function openStudio(initialKey, { from = '', onClose = null } = {}) {
   if (player.isPlaying()) player.el.pause();
@@ -35,6 +35,7 @@ export async function openStudio(initialKey, { from = '', onClose = null } = {})
   let savedRate = 1;
   let pvKey = '';
   // 27.0
+  let base = '';        // 27.2 : synchronisation déjà enregistrée, rechargée telle quelle (rien à garder tant qu'elle n'a pas changé)
   let opened = '';      // brouillon tel qu'il était à l'ouverture (pour « Ne pas garder »)
   let dirty = false;    // quelque chose a été placé ou modifié depuis l'ouverture
   let primed = false;   // l'audio a déjà été autorisé par un geste (iPhone)
@@ -55,8 +56,8 @@ export async function openStudio(initialKey, { from = '', onClose = null } = {})
   document.addEventListener('visibilitychange', onHide);
   await load(key);
 
-  async function load(k) {
-    key = k;
+  async function load(k, blank = false) {
+    key = k; base = '';
     clearTimeout(counting); counting = 0; previewing = false; training = null; tv = null; hold = null; dirty = false;
     s.body.className = 'sheet-body';
     s.body.closest('.sheet-card').classList.remove('atelier-card');
@@ -99,15 +100,49 @@ export async function openStudio(initialKey, { from = '', onClose = null } = {})
       }
     }
     from = '';
+    // 27.2 : morceau déjà synchronisé et pas de brouillon : on repart de ce qui est enregistré, pour refaire seulement les phrases ratées.
+    if (!blank && !started()) {
+      const saved = await savedSync();
+      if (key !== k) return;
+      if (saved) {
+        restore(saved); base = JSON.stringify({ ...work, at: 0 });
+        toast('La dernière synchronisation est là : touche une phrase pour la refaire.');
+      }
+    }
     // Nouvel Atelier : une phrase commencée puis abandonnée (ancienne barre ou fermeture) repart de zéro.
-    if (!isClassic()) for (const l of work.lines) if (l.start != null && l.end == null) { l.start = null; l.curve = []; }
+    if (!isClassic()) for (const l of work.lines) if (l.start != null && l.end == null) { l.mark = l.start; l.start = null; l.curve = []; }
     { const tr = cat.track(key); audio.src = tr.local && !tr.src && tr.prepare ? await tr.prepare() : tr.src; }
     audio.playbackRate = isClassic() ? 1 : (RATES.includes(Number(store.get(RATE_KEY))) ? Number(store.get(RATE_KEY)) : 0.5);
     render();
   }
 
+  /** Synchronisation déjà enregistrée (appareil) ou en ligne, seulement si le texte est resté le même. */
+  async function savedSync() {
+    const d = isLocal() ? cat.track(key)?.lyricsData : await act('au_sync', 'published', { track: key }).catch(() => null);
+    if (!['highlight', 'blocks'].includes(d?.sync_mode) || !Array.isArray(d.lines) || !Array.isArray(d.times)) return null;
+    const at = d.lines.map((_, i) => i).filter((i) => isSung(String(d.lines[i])));
+    return at.length === work.lines.length && at.every((i, n) => String(d.lines[i]) === work.lines[n].text) ? { d, at } : null;
+  }
+  /** Du format enregistré (courbe en lettres) vers celui de l'Atelier (courbe en pourcentage). */
+  function restore({ d, at }) {
+    work.mode = d.sync_mode;
+    const tracks = (Array.isArray(d.tracks) ? d.tracks : []).filter((t) => t?.id);
+    if (tracks.length && work.voices.length < 2) work.voices = tracks.map((t) => ({ id: String(t.id), name: String(t.name || 'Voix'), ...(t.artist ? { artist: true, color: t.color || '' } : {}) }));
+    const pauses = tracks.find((t) => Array.isArray(t.pauses))?.pauses;
+    if (pauses?.length) work.pauses = pauses.map(([a, b]) => [a, b]);
+    at.forEach((i, n) => {
+      const l = work.lines[n], next = d.times[at[n + 1]], c = d.curves?.[i], len = Math.max(1, l.text.length);
+      l.start = Number(d.times[i]) || 0;
+      l.end = Number(d.line_ends?.[i]) || (Array.isArray(c) && c.length ? c[c.length - 1][1] : 0) || (next > l.start ? next : l.start + 3);
+      l.curve = d.sync_mode === 'highlight' && Array.isArray(c) && c.length > 1 ? c.map(([x, t]) => [Math.min(100, (x / len) * 100), t]) : [[0, l.start]];
+      const v = String(d.line_tracks?.[i] ?? ''); if (work.voices.some((x) => x.id === v)) l.voice = v;
+    });
+    work.i = work.lines.length;
+  }
+
   function save() {
     if (!work || !draftKey || training) return;
+    if (base && JSON.stringify({ ...work, at: 0 }) === base) return; // rechargée et pas modifiée : pas de brouillon
     if (!dirty && !started()) return; // ouvrir l'Atelier ne crée pas de brouillon vide
     if (JSON.stringify({ ...work, at: 0 }) !== JSON.stringify({ ...(opened ? JSON.parse(opened) : {}), at: 0 })) { dirty = true; work.at = Date.now(); }
     store.set(draftKey, work);
@@ -146,7 +181,7 @@ export async function openStudio(initialKey, { from = '', onClose = null } = {})
       h('div.row-actions', h('button.btn.btn-main', { type: 'button', text: 'Continuer', onclick: async () => {
         const text = expandRepeats(area.value).text.replace(/\r/g, '').split('\n').map((x) => x.trim()).filter(Boolean).join('\n');
         if (!text) { area.focus(); return; }
-        const local = await import('../../core/local.js?v=202612272345');
+        const local = await import('../../core/local.js?v=202612312130');
         await local.updateTrack(t.id, { plain: text });
         forgetLyrics(key);
         await load(key);
@@ -252,7 +287,7 @@ export async function openStudio(initialKey, { from = '', onClose = null } = {})
       voiceSel.addEventListener('change', () => { line.voice = voiceSel.value; save(); });
       ui.actions.replaceChildren(
         h('button.btn.btn-soft.btn-sm', { type: 'button', disabled: work.i === 0, text: '‹ Phrase précédente', onclick: () => { work.i = Math.max(0, work.i - 1); const l = work.lines[work.i]; if (l?.start != null) audio.currentTime = Math.max(0, l.start - 2); update(); } }),
-        line ? h('button.btn.btn-soft.btn-sm', { type: 'button', text: 'Refaire cette phrase', onclick: () => { line.start = line.end = null; line.curve = []; const prev = work.lines[work.i - 1]; if (prev?.end != null) audio.currentTime = Math.max(0, prev.end - 1); save(); update(); } }) : null,
+        line ? h('button.btn.btn-soft.btn-sm', { type: 'button', text: 'Refaire cette phrase', onclick: () => { const prev = work.lines[work.i - 1], at = line.start ?? line.mark ?? prev?.end; if (at != null) { line.mark = at; audio.currentTime = Math.max(0, at - 1.5); } line.start = line.end = null; line.curve = []; save(); update(); } }) : null,
         line ? h('button.btn.btn-soft.btn-sm', { type: 'button', text: 'Modifier le texte', onclick: editText }) : null,
         line ? h('button.btn.btn-soft.btn-sm', { type: 'button', text: 'Supprimer cette phrase', onclick: () => { work.lines.splice(work.i, 1); save(); update(); toast('Phrase supprimée.'); } }) : null,
         line ? h('span', { style: { display: 'inline-flex', gap: '8px', alignItems: 'center' } }, voiceSel, h('button.btn.btn-soft.btn-sm', { type: 'button', text: 'Ajouter une voix', onclick: addVoice })) : null);
@@ -260,7 +295,7 @@ export async function openStudio(initialKey, { from = '', onClose = null } = {})
         h('button.btn.btn-line', { type: 'button', text: 'Aperçu', disabled: !done, onclick: preview }),
         h('button.btn.btn-main', { type: 'button', text: isLocal() ? 'Enregistrer sur l’appareil' : 'Envoyer pour validation', disabled: !allDone, onclick: submit }),
         h('button.btn.btn-soft.btn-sm', { type: 'button', text: 'Dupliquer un passage', onclick: duplicate }),
-        h('button.btn.btn-soft.btn-sm', { type: 'button', text: 'Tout recommencer', onclick: async () => { if (await confirmReset()) { store.del(draftKey); await load(key); } } }),
+        h('button.btn.btn-soft.btn-sm', { type: 'button', text: 'Tout recommencer', onclick: async () => { if (await confirmReset()) { store.del(draftKey); await load(key, true); } } }),
         h('button.btn.btn-soft.btn-sm', { type: 'button', text: 'Revenir au nouvel Atelier', onclick: () => { audio.pause(); store.del(CLASSIC_KEY); save(); load(key); } }));
     }
     ui.summary.textContent = `${done} phrase${done > 1 ? 's' : ''} placée${done > 1 ? 's' : ''} sur ${work.lines.length}. Ton travail est enregistré automatiquement sur cet appareil.`;
@@ -646,7 +681,7 @@ export async function openStudio(initialKey, { from = '', onClose = null } = {})
     clearTimeout(counting); counting = 0; endHold(true);
     const from = Math.max(0, floor, anchor - 1.2 * audio.playbackRate);
     audio.pause();
-    audio.currentTime = from;
+    seekTo(from);
     // iPhone : le son n'est autorisé que s'il est lancé pendant un geste. On le lance donc ici, muet, puis on l'arrête aussitôt.
     if (!primed) {
       primed = true; audio.muted = true;
@@ -656,11 +691,20 @@ export async function openStudio(initialKey, { from = '', onClose = null } = {})
     const step = () => {
       if (!tv) return;
       if (n > 0) { tv.count.textContent = String(n--); tv.count.classList.remove('show'); void tv.count.offsetWidth; tv.count.classList.add('show'); counting = setTimeout(step, 800); paintTap(); return; }
-      audio.muted = false; audio.currentTime = from;
-      audio.play().catch(() => toast('Touche encore le bouton pour lancer la musique.'));
+      audio.muted = false; seekTo(from);
+      audio.play().then(() => { if (tv && audio.currentTime < from - 1) seekTo(from); }).catch(() => toast('Touche encore le bouton pour lancer la musique.'));
       clearCount();
     };
     step();
+  }
+  /** Se placer dans le morceau, même s'il n'est pas encore chargé (sinon certains téléphones repartent du début). */
+  let seekWait = null;
+  function seekTo(t) {
+    if (seekWait) { audio.removeEventListener('loadedmetadata', seekWait); seekWait = null; }
+    audio.currentTime = t;
+    if (audio.readyState >= 1) return;
+    seekWait = () => { seekWait = null; if (Math.abs(audio.currentTime - t) > 0.3) audio.currentTime = t; };
+    audio.addEventListener('loadedmetadata', seekWait, { once: true });
   }
   function clearCount() { clearTimeout(counting); counting = 0; tv?.count.classList.remove('show'); paintTap(); }
   function resume() {
@@ -676,9 +720,10 @@ export async function openStudio(initialKey, { from = '', onClose = null } = {})
     const L = work.lines, line = L[x];
     if (!line || previewing) return;
     const cur = L[work.i];
-    if (cur && cur !== line && isOpen(cur)) { cur.start = cur.end = null; cur.curve = []; }
+    if (cur && cur !== line && isOpen(cur)) { cur.mark = cur.start; cur.start = cur.end = null; cur.curve = []; }
     const prev = L[x - 1];
-    const anchor = line.start ?? prev?.end ?? audio.currentTime;
+    if (line.start != null) line.mark = line.start; // où elle commençait : on y revient même après plusieurs essais
+    const anchor = line.mark ?? prev?.end ?? audio.currentTime;
     // Les pauses marquées pendant cette phrase (et après, si la suite reste à faire) sont à refaire aussi.
     if (line.start != null && work.pauses) { const stop = L[x + 1]?.start ?? Infinity; work.pauses = work.pauses.filter(([a]) => a < line.start || a >= stop); }
     if (line.end != null) line.was = line.end; // ancienne fin, reprise si la phrase suivante est déjà placée
@@ -778,7 +823,7 @@ export async function openStudio(initialKey, { from = '', onClose = null } = {})
       line ? h('label.field', h('span', { text: 'Voix de cette phrase' }), voiceSel) : null,
       line ? item('Ajouter une voix', addVoice) : null,
       item('Dupliquer un passage', duplicate),
-      item('Tout recommencer', async () => { if (await confirmReset()) { store.del(draftKey); await load(key); } }),
+      item('Tout recommencer', async () => { if (await confirmReset()) { store.del(draftKey); await load(key, true); } }),
       item('Utiliser l’ancienne barre à glisser', () => { clearCount(); audio.pause(); if (training) { work = training; training = null; } store.set(CLASSIC_KEY, true); render(); })].filter(Boolean));
   }
 
@@ -975,7 +1020,7 @@ export async function openStudio(initialKey, { from = '', onClose = null } = {})
     if (isLocal()) {
       // Musique importée : la synchronisation reste sur l'appareil, rien n'est envoyé.
       try {
-        const local = await import('../../core/local.js?v=202612272345');
+        const local = await import('../../core/local.js?v=202612312130');
         await local.updateTrack(cat.track(key).id, { lyrics: studio_data, plain: studio_data.lines.join('\n') });
         forgetLyrics(key);
         dropDraft();

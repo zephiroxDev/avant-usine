@@ -850,3 +850,19 @@ h1.eyebrow{font-family:var(--body);font-size:clamp(15px,1.6vw,18px);line-height:
   .vol-head>.album-cover :is(img,video,.cover){width:100%;max-width:none}
   .shelf-bar>.tablist{padding-right:36px;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 44px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 44px),transparent)}
 }
+
+/* 27.2 : surlignage des paroles plus fort (demande d'Iloan). Ce qui est chanté est franchement lumineux, le reste recule nettement,
+   surtout quand un artiste a sa couleur. Uniquement des couleurs pleines : jamais de filter ni d'ombre par lettre (bugs iPhone et Android). */
+.player .ly{--on:#fff;--off:rgb(255 255 255/.2);--dim:rgb(255 255 255/.2)}
+.player .ly.v-color{--on:color-mix(in srgb,var(--vc) 58%,#fff);--off:color-mix(in srgb,var(--vc) 30%,transparent);--dim:color-mix(in srgb,var(--vc) 30%,transparent)}
+.player .ly.cur::before{content:"";position:absolute;z-index:-1;inset:-.6em 0;pointer-events:none;opacity:.3;background:radial-gradient(closest-side,var(--vc,#fff),transparent)}
+
+/* 27.2 : titres bonus, en bas de chaque album officiel. */
+.bonus{display:grid;gap:14px;margin-top:44px;padding-top:26px;border-top:1px solid var(--line)}
+.bonus[hidden]{display:none}
+.bonus-head{display:flex;align-items:center;gap:16px;min-width:0}
+.bonus-head .cover,.bonus-head .live-cover{width:84px;height:84px;flex:none;border-radius:8px}
+.bonus-head>div{min-width:0}
+.bonus-head h2{font-size:24px;line-height:1.2;overflow-wrap:anywhere}
+.bonus-head p{color:var(--accent);font-weight:600;font-size:15px;margin-top:4px}
+.trk.trk-bonus{grid-template-columns:minmax(0,1fr) auto}

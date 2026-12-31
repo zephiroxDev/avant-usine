@@ -1,7 +1,7 @@
 // Paroles : texte (au_sync source) et synchronisation publiée (au_sync published).
-import { act } from './api.js?v=202612272345';
-import { track as catalogTrack } from './catalog.js?v=202612272345';
-import { on } from './bus.js?v=202612272345';
+import { act } from './api.js?v=202612312130';
+import { track as catalogTrack } from './catalog.js?v=202612312130';
+import { on, emit } from './bus.js?v=202612312130';
 
 // Une connexion ou déconnexion change les paroles accessibles : on vide le cache.
 on('account', () => cache.clear());
@@ -68,7 +68,8 @@ export function artistsOf(src) {
 
 /** Oublie les paroles gardées en mémoire (après une modification dans l'Atelier). */
 /** Sans clé : tout oublier (bouton « Actualiser »). */
-export const forgetLyrics = (key) => (key == null ? cache.clear() : cache.delete(key));
+/** 27.2 : le lecteur ouvert sur ce morceau relit ses paroles aussitôt (il gardait le défilement estimé après une synchronisation). */
+export function forgetLyrics(key) { if (key == null) cache.clear(); else cache.delete(key); emit('lyrics', { key }); }
 
 /** 27.0 : « qui chante quoi » enregistré à part (morceau pas encore synchronisé, ou synchronisé sans artistes).
  *  c = { lines, artists:[{id,name,color}], line_tracks }. Ignoré si le texte n'est plus le même. */
@@ -253,14 +254,28 @@ function timeOfLetter(curve, x, start, end, length) {
   }
   return start + (end - start) * Math.min(1, x / Math.max(1, length));
 }
+/** 27.2 : défilement estimé. On ne sait pas quand les chœurs sont chantés : ils partent à un moment tiré au hasard
+ *  pendant la phrase principale, sans attendre qu'elle soit finie. Tirage gardé tant que les paroles restent chargées.
+ *  Renvoie [début, fin] en part de la phrase (0 → 1). */
+export function backWindow(data, i) {
+  data.draws ||= [];
+  if (data.draws[i]) return data.draws[i];
+  const { chars, main, backs } = splitBacks(data.lines[i]);
+  const size = (parts) => parts.reduce((n, [a, b]) => n + chars.slice(a, b).join('').trim().length, 0);
+  const m = size(main), b = size(backs);
+  if (!m) return (data.draws[i] = [0, 1]); // la phrase n'est faite que de chœurs
+  const long = Math.max(0.3, Math.min(0.65, b / m));
+  const from = 0.08 + Math.random() * (0.92 - 0.08 - long);
+  return (data.draws[i] = [from, from + long]);
+}
 /** 27.0 : moment où les chœurs (entre parenthèses) d'une phrase sont chantés : [début, fin] en secondes, ou null. */
 export function backSpan(data, i, duration) {
   const { chars, backs } = splitBacks(data.lines[i]);
   if (!backs.length) return null;
   const from = backs[0][0], to = backs[backs.length - 1][1];
   if (!data.synced) {
-    const per = (Number(duration) || 0) / data.lines.length;
-    return per ? [per * (i + from / chars.length), per * (i + to / chars.length)] : null;
+    const per = (Number(duration) || 0) / data.lines.length, w = backWindow(data, i);
+    return per ? [per * (i + w[0]), per * (i + w[1])] : null;
   }
   const c = data.curves[i];
   const start = data.times[i];

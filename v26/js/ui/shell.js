@@ -1,15 +1,15 @@
 // En-tête, onglets, mini-lecteur et lecteur plein écran.
-import { h, icon, clock } from '../core/dom.js?v=202612272345';
-import { on } from '../core/bus.js?v=202612272345';
-import * as player from '../core/player.js?v=202612272345';
-import { getLyrics, locate, lineLetters, gapsOf, backSpan } from '../core/lyrics.js?v=202612272345';
-import { makeGap } from './gap-count.js?v=202612272345';
-import { credits } from '../core/credits.js?v=202612272345';
-import { go } from '../router.js?v=202612272345';
-import { favButton, addToPlaylist, markCurrent } from './track.js?v=202612272345';
-import { toast } from './overlay.js?v=202612272345';
-import { account } from '../core/account.js?v=202612272345';
-import { buildFooter } from './footer.js?v=202612272345';
+import { h, icon, clock } from '../core/dom.js?v=202612312130';
+import { on } from '../core/bus.js?v=202612312130';
+import * as player from '../core/player.js?v=202612312130';
+import { getLyrics, locate, lineLetters, gapsOf, backSpan, backWindow } from '../core/lyrics.js?v=202612312130';
+import { makeGap } from './gap-count.js?v=202612312130';
+import { credits } from '../core/credits.js?v=202612312130';
+import { go } from '../router.js?v=202612312130';
+import { favButton, addToPlaylist, markCurrent } from './track.js?v=202612312130';
+import { toast } from './overlay.js?v=202612312130';
+import { account } from '../core/account.js?v=202612312130';
+import { buildFooter } from './footer.js?v=202612312130';
 
 const TABS = [
   ['accueil', 'Accueil', '/', 'home'],
@@ -29,7 +29,7 @@ export function buildShell(app) {
     e.preventDefault();
     clearTimeout(tapTimer);
     taps++;
-    if (taps === 7) { taps = 0; import('./apply.js?v=202612272345').then((m) => m.openApplication()); return; }
+    if (taps === 7) { taps = 0; import('./apply.js?v=202612312130').then((m) => m.openApplication()); return; }
     tapTimer = setTimeout(() => { taps = 0; go('/compte'); }, 600);
   });
   /** 27.0 : la loupe se déplie en champ ; Entrée cherche, Échap ou un clic ailleurs la replie. */
@@ -246,7 +246,7 @@ export function buildShell(app) {
         idSub.textContent = [t.artist, t.volume.title].filter(Boolean).join(' · ');
         songLink.href = '#/ma-musique/sur-cet-appareil';
         songLink.textContent = 'Voir mes musiques importées';
-        actions.replaceChildren(toVolume(t), h('button.btn.btn-line.btn-sm', { type: 'button', onclick: () => { api.close(false); import('../pages/community/studio.js?v=202612272345').then((m) => m.openStudio(t.key)); } }, icon('lyrics'), h('span', { text: 'Synchroniser dans l’Atelier' })));
+        actions.replaceChildren(toVolume(t), h('button.btn.btn-line.btn-sm', { type: 'button', onclick: () => { api.close(false); import('../pages/community/studio.js?v=202612312130').then((m) => m.openStudio(t.key)); } }, icon('lyrics'), h('span', { text: 'Synchroniser dans l’Atelier' })));
         if (view === 'lyrics') loadLyrics();
         if (view === 'queue') paintQueue();
         return;
@@ -331,6 +331,14 @@ export function buildShell(app) {
         if (v?.color) b.style.setProperty('--vc', v.color);
         if (letters.back.length) { b.classList.add('has-back'); if (!letters.main.length) b.classList.add('only-back'); backs.push({ b, el: b.lastElementChild, i, span: null, on: false, extra: 0 }); }
         b._spans = spans; b._words = words; b._len = letters.length; b._p = -1;
+        // 27.2 : défilement estimé avec chœurs → la phrase et ses chœurs s'éclairent chacun de leur côté (les chœurs à un moment au hasard).
+        if (!data.synced && letters.main.length && letters.back.length) {
+          const part = (list, el) => { const at = new Map(list.map((x, k) => [x.i, k])), mine = (x) => el.contains(x); const sp = spans.filter(mine), wo = words.filter(mine);
+            for (const x of [...sp, ...wo]) x._at = at.get(x._at) ?? 0;
+            return { _spans: sp, _words: wo, _len: list.length, _p: -1 }; };
+          b._parts = [part(letters.main, b.firstElementChild), part(letters.back, b.lastElementChild)];
+          b._window = backWindow(data, i);
+        }
         return b;
       });
       // 26.3 : longs silences (≥ 10 s) → des formes dessinent le décompte des secondes, entre les deux phrases.
@@ -488,15 +496,20 @@ export function buildShell(app) {
     /** Remplissage progressif : un dégradé étalé sur plusieurs lettres (27.0, avant : une seule) avance au rythme du chant.
      *  p = avancement de la ligne (0 → 1). À p = 1, toutes les lettres sont entièrement allumées.
      *  Phrase par phrase (blocks) : p vaut 1 dès le début, toute la phrase s'allume d'un coup (fondu CSS). */
-    const SOFT = 6;
+    const SOFT = 3; // 27.2 : 3 lettres au lieu de 6, le surlignage est plus net (demande d'Iloan)
     function fillLine(b, p) {
+      if (b._parts) {
+        const [from, to] = b._window;
+        fillLine(b._parts[0], p); fillLine(b._parts[1], Math.max(0, Math.min(1, (p - from) / (to - from))));
+        return;
+      }
       if (b._p === p) return;
       b._p = p;
       // 26.4 : une lettre « en train de s'allumer » est transparente (dégradé découpé dans le texte).
       // Quand la phrase s'éteint, on la passe d'abord en allumée : elle s'estompe avec les autres au lieu de disparaître.
       if (p === 0 && b._spans.some((s) => s.classList.contains('mid'))) {
         for (const s of b._spans) if (s.classList.contains('mid')) s.className = 'lt full';
-        void b.offsetWidth;
+        void lyricsList.offsetWidth;
       }
       const head = p * (b._len + SOFT);
       for (const w of b._words) w.classList.toggle('on', p > 0 && head > w._at + SOFT * 0.4);
@@ -590,7 +603,7 @@ export function buildShell(app) {
       },
     };
     on('player', ({ detail }) => { if (detail.type === 'track') paintTrack(); paintState(); });
-    on('lyrics', ({ detail }) => { if (!detail?.key || detail.key === lyricKey) { lyricKey = ''; loadLyrics(); } }); // paroles changées (aperçu, suppression)
+    on('lyrics', ({ detail }) => { if (!detail?.key || detail.key === lyricKey) { lyricKey = ''; if (view === 'lyrics') loadLyrics(); } }); // paroles changées (aperçu, suppression)
     on('member', () => { if (lyricData?.synced) return; lyricKey = ''; if (view === 'lyrics') loadLyrics(); }); // connexion : les paroles réservées aux membres s'ouvrent
     on('local', () => { const t = player.current(); if (t?.local) { t._coversAsked = false; paintTrack(); } }); // pochette d'une musique importée modifiée
     on('time', () => { if (el.classList.contains('open') && player.el.paused) loop(); });
