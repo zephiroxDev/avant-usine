@@ -1,7 +1,7 @@
 // Paroles : texte (au_sync source) et synchronisation publiée (au_sync published).
-import { act } from './api.js?v=202612312215';
-import { track as catalogTrack } from './catalog.js?v=202612312215';
-import { on, emit } from './bus.js?v=202612312215';
+import { act } from './api.js?v=202612312300';
+import { track as catalogTrack } from './catalog.js?v=202612312300';
+import { on, emit } from './bus.js?v=202612312300';
 
 // Une connexion ou déconnexion change les paroles accessibles : on vide le cache.
 on('account', () => cache.clear());
@@ -219,7 +219,12 @@ function curveProgress(curve, t, start, end, length) {
     for (let i = 1; i < curve.length; i++) {
       const [p1, t1] = curve[i];
       const [p0, t0] = curve[i - 1];
-      if (t <= t1) return Math.min(1, (p0 + (p1 - p0) * ((t - t0) / Math.max(0.001, t1 - t0))) / total);
+      if (t <= t1) {
+        // 27.2 : une pause avant le mot suivant ne ralentit plus le balayage : le mot se remplit au rythme de la voix (0,16 s par lettre au plus), puis attend.
+        const span = Math.max(0.001, Math.min(t1 - t0, 0.3 + 0.16 * (p1 - p0))), k = (t - t0) / span;
+        if (k >= 1 && i < curve.length - 1) return Math.max(0, p1 - 0.01) / total;
+        return Math.min(1, (p0 + (p1 - p0) * Math.min(1, k)) / total);
+      }
     }
     return 1;
   }

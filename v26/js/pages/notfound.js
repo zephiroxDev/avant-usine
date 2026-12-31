@@ -1,4 +1,4 @@
-import { h } from '../core/dom.js?v=202612312215';
+import { h } from '../core/dom.js?v=202612312300';
 
 export default function notfound(page) {
   page.append(h('div.wrap.page-head',
