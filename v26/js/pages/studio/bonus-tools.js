@@ -1,10 +1,10 @@
 // Studio 27.2 : morceaux prêts à être synchronisés, et titres bonus des albums officiels (créateur, vérifié par le serveur).
-import { h } from '../../core/dom.js?v=202612312150';
-import { act, rpc } from '../../core/api.js?v=202612312150';
-import * as cat from '../../core/catalog.js?v=202612312150';
-import * as albums from '../../core/albums.js?v=202612312150';
-import { toast } from '../../ui/overlay.js?v=202612312150';
-import { openBonus, editBonus, proposeBonus } from '../../ui/album-bonus.js?v=202612312150';
+import { h } from '../../core/dom.js?v=202612312200';
+import { act, rpc } from '../../core/api.js?v=202612312200';
+import * as cat from '../../core/catalog.js?v=202612312200';
+import * as albums from '../../core/albums.js?v=202612312200';
+import { toast } from '../../ui/overlay.js?v=202612312200';
+import { openBonus, editBonus, proposeBonus } from '../../ui/album-bonus.js?v=202612312200';
 
 const btn = (text, run, kind = '.btn-line') => h('button.btn.btn-sm' + kind, { type: 'button', text, onclick: async (e) => { const b = e.currentTarget; b.disabled = true; try { await run(); } catch (err) { toast(err.message); } b.disabled = false; } });
 const line = (main, sub, ...actions) => h('div.draft', h('div.draft-tx', h('strong', { text: main }), sub ? h('small', { text: sub }) : null), h('div.row-actions', actions));
@@ -15,7 +15,7 @@ export async function aSynchroniser(box) {
   const waiting = new Set((queue?.sync || []).filter((r) => !r.status || r.status === 'pending').map((r) => r.track_key));
   const placed = (key) => { let n = 0; for (const k of Object.keys(localStorage)) if (k.startsWith('au26-studio:') && k.includes(':' + key + ':')) { try { n = Math.max(n, JSON.parse(localStorage.getItem(k)).lines.filter((l) => l.end != null).length); } catch { /* brouillon illisible */ } } return n; };
   const ready = (all || []).filter((t) => t.lyrics && !t.mode && cat.track(t.track)), done = (all || []).filter((t) => t.mode).length;
-  const sync = (key) => import('../community/studio.js?v=202612312150').then((m) => m.openStudio(key, { onClose: () => setTimeout(() => { if (box.isConnected) aSynchroniser(box).catch(() => {}); }, 400) }));
+  const sync = (key) => import('../community/studio.js?v=202612312200').then((m) => m.openStudio(key, { onClose: () => setTimeout(() => { if (box.isConnected) aSynchroniser(box).catch(() => {}); }, 400) }));
   const vols = [...new Set(ready.map((t) => t.volume))].sort((a, b) => a - b);
   box.replaceChildren(
     h('p', { text: ready.length ? ready.length + (ready.length > 1 ? ' morceaux ont leurs paroles et attendent' : ' morceau a ses paroles et attend') + ' une synchronisation. ' + done + (done > 1 ? ' sont déjà synchronisés.' : ' est déjà synchronisé.') : 'Tous les morceaux qui ont des paroles sont synchronisés.' }),

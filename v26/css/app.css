@@ -855,7 +855,6 @@ h1.eyebrow{font-family:var(--body);font-size:clamp(15px,1.6vw,18px);line-height:
    surtout quand un artiste a sa couleur. Uniquement des couleurs pleines : jamais de filter ni d'ombre par lettre (bugs iPhone et Android). */
 .player .ly{--on:#fff;--off:rgb(255 255 255/.2);--dim:rgb(255 255 255/.2)}
 .player .ly.v-color{--on:color-mix(in srgb,var(--vc) 58%,#fff);--off:color-mix(in srgb,var(--vc) 30%,transparent);--dim:color-mix(in srgb,var(--vc) 30%,transparent)}
-.player .ly.cur::before{content:"";position:absolute;z-index:-1;inset:-.6em 0;pointer-events:none;opacity:.3;background:radial-gradient(closest-side,var(--vc,#fff),transparent)}
 
 /* 27.2 : titres bonus, en bas de chaque album officiel. */
 .bonus{display:grid;gap:14px;margin-top:44px;padding-top:26px;border-top:1px solid var(--line)}

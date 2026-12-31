@@ -1,15 +1,15 @@
 // En-tête, onglets, mini-lecteur et lecteur plein écran.
-import { h, icon, clock } from '../core/dom.js?v=202612312150';
-import { on } from '../core/bus.js?v=202612312150';
-import * as player from '../core/player.js?v=202612312150';
-import { getLyrics, locate, lineLetters, gapsOf, backSpan, backWindow } from '../core/lyrics.js?v=202612312150';
-import { makeGap } from './gap-count.js?v=202612312150';
-import { credits } from '../core/credits.js?v=202612312150';
-import { go } from '../router.js?v=202612312150';
-import { favButton, addToPlaylist, markCurrent } from './track.js?v=202612312150';
-import { toast } from './overlay.js?v=202612312150';
-import { account } from '../core/account.js?v=202612312150';
-import { buildFooter } from './footer.js?v=202612312150';
+import { h, icon, clock } from '../core/dom.js?v=202612312200';
+import { on } from '../core/bus.js?v=202612312200';
+import * as player from '../core/player.js?v=202612312200';
+import { getLyrics, locate, lineLetters, gapsOf, backSpan, backWindow } from '../core/lyrics.js?v=202612312200';
+import { makeGap } from './gap-count.js?v=202612312200';
+import { credits } from '../core/credits.js?v=202612312200';
+import { go } from '../router.js?v=202612312200';
+import { favButton, addToPlaylist, markCurrent } from './track.js?v=202612312200';
+import { toast } from './overlay.js?v=202612312200';
+import { account } from '../core/account.js?v=202612312200';
+import { buildFooter } from './footer.js?v=202612312200';
 
 const TABS = [
   ['accueil', 'Accueil', '/', 'home'],
@@ -29,7 +29,7 @@ export function buildShell(app) {
     e.preventDefault();
     clearTimeout(tapTimer);
     taps++;
-    if (taps === 7) { taps = 0; import('./apply.js?v=202612312150').then((m) => m.openApplication()); return; }
+    if (taps === 7) { taps = 0; import('./apply.js?v=202612312200').then((m) => m.openApplication()); return; }
     tapTimer = setTimeout(() => { taps = 0; go('/compte'); }, 600);
   });
   /** 27.0 : la loupe se déplie en champ ; Entrée cherche, Échap ou un clic ailleurs la replie. */
@@ -246,7 +246,7 @@ export function buildShell(app) {
         idSub.textContent = [t.artist, t.volume.title].filter(Boolean).join(' · ');
         songLink.href = '#/ma-musique/sur-cet-appareil';
         songLink.textContent = 'Voir mes musiques importées';
-        actions.replaceChildren(toVolume(t), h('button.btn.btn-line.btn-sm', { type: 'button', onclick: () => { api.close(false); import('../pages/community/studio.js?v=202612312150').then((m) => m.openStudio(t.key)); } }, icon('lyrics'), h('span', { text: 'Synchroniser dans l’Atelier' })));
+        actions.replaceChildren(toVolume(t), h('button.btn.btn-line.btn-sm', { type: 'button', onclick: () => { api.close(false); import('../pages/community/studio.js?v=202612312200').then((m) => m.openStudio(t.key)); } }, icon('lyrics'), h('span', { text: 'Synchroniser dans l’Atelier' })));
         if (view === 'lyrics') loadLyrics();
         if (view === 'queue') paintQueue();
         return;
@@ -496,7 +496,7 @@ export function buildShell(app) {
     /** Remplissage progressif : un dégradé étalé sur plusieurs lettres (27.0, avant : une seule) avance au rythme du chant.
      *  p = avancement de la ligne (0 → 1). À p = 1, toutes les lettres sont entièrement allumées.
      *  Phrase par phrase (blocks) : p vaut 1 dès le début, toute la phrase s'allume d'un coup (fondu CSS). */
-    const SOFT = 3; // 27.2 : 3 lettres au lieu de 6, le surlignage est plus net (demande d'Iloan)
+    const SOFT = 5; // 27.2 : 5 lettres (6 avant) : un peu plus concentré ; à 3, on voyait avancer lettre par lettre
     function fillLine(b, p) {
       if (b._parts) {
         const [from, to] = b._window;
