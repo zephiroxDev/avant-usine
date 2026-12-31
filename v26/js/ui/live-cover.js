@@ -1,9 +1,9 @@
 // Pochettes animées partout où une pochette est affichée, même petite (demande d'Iloan, 26 décembre 2026).
 // Une seule vidéo par pochette, partagée : chaque aperçu visible en reçoit l'image dans un petit <canvas>. Une liste de 40 lignes du même volume ne lit donc qu'une vidéo.
 // Rien n'est lu hors de l'écran, sous le grand lecteur, onglet caché, animations réduites ou économie de données ; l'image fixe reste dessous et sert de secours.
-import { h } from '../core/dom.js?v=202612312300';
-import { on } from '../core/bus.js?v=202612312300';
-import * as cat from '../core/catalog.js?v=202612312300';
+import { h } from '../core/dom.js?v=202612312330';
+import { on } from '../core/bus.js?v=202612312330';
+import * as cat from '../core/catalog.js?v=202612312330';
 
 const MAX = matchMedia('(pointer:coarse)').matches ? 6 : 8; // vidéos différentes lues en même temps
 const HEAVY = matchMedia('(pointer:coarse)').matches ? 4 : 6; // vidéos d'origine (jusqu'à 4K et 50 Mo) lues en même temps : au-delà, l'image fixe attend son tour
