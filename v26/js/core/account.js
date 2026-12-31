@@ -1,7 +1,7 @@
 // Compte membre : session Supabase partagée avec l'ancien site, rôles, bibliothèque.
-import { client, rpc, friendly } from './api.js?v=202612312330';
-import { emit } from './bus.js?v=202612312330';
-import * as lib from './library.js?v=202612312330';
+import { client, rpc, friendly } from './api.js?v=202612312345';
+import { emit } from './bus.js?v=202612312345';
+import * as lib from './library.js?v=202612312345';
 
 let me = null;          // { id, email, name, avatar, confirmed, roles:{creator,moderator,supporter} }
 let ready = false;

@@ -1,13 +1,13 @@
 // 27.2 : titres bonus d'un album officiel (sortis avant ou après, absents de l'album). Les membres proposent, le créateur vérifie. Jamais de son.
-import { h } from '../core/dom.js?v=202612312330';
-import { act } from '../core/api.js?v=202612312330';
-import { on } from '../core/bus.js?v=202612312330';
-import { account, can } from '../core/account.js?v=202612312330';
-import * as cat from '../core/catalog.js?v=202612312330';
-import * as albums from '../core/albums.js?v=202612312330';
-import { still } from './album.js?v=202612312330';
-import { openSong, forgetSongs } from './album-song.js?v=202612312330';
-import { sheet, toast, confirm } from './overlay.js?v=202612312330';
+import { h } from '../core/dom.js?v=202612312345';
+import { act } from '../core/api.js?v=202612312345';
+import { on } from '../core/bus.js?v=202612312345';
+import { account, can } from '../core/account.js?v=202612312345';
+import * as cat from '../core/catalog.js?v=202612312345';
+import * as albums from '../core/albums.js?v=202612312345';
+import { still } from './album.js?v=202612312345';
+import { openSong, forgetSongs } from './album-song.js?v=202612312345';
+import { sheet, toast, confirm } from './overlay.js?v=202612312345';
 
 const field = (label, el) => h('label.field', h('span', { text: label }), el);
 /** Les paroles d'un bonus sont rangées à part de celles de l'album. */
