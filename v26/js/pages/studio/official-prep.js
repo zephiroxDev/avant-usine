@@ -1,11 +1,11 @@
 // Studio : albums officiels préparés à l'avance (dans « Volumes en préparation »). Privé jusqu'à l'annonce ou la sortie.
 // Pas de lien audio ici : les albums officiels n'ont pas de son.
-import { h, clock } from '../../core/dom.js?v=202612312130';
-import { act, upload, removeFile } from '../../core/api.js?v=202612312130';
-import * as albums from '../../core/albums.js?v=202612312130';
-import { progressButton } from '../../ui/motion.js?v=202612312130';
-import { sheet, toast, confirm } from '../../ui/overlay.js?v=202612312130';
-import { BUCKET, MAX, TYPES, mb, loads } from './covers.js?v=202612312130';
+import { h, clock } from '../../core/dom.js?v=202612312150';
+import { act, upload, removeFile } from '../../core/api.js?v=202612312150';
+import * as albums from '../../core/albums.js?v=202612312150';
+import { progressButton } from '../../ui/motion.js?v=202612312150';
+import { sheet, toast, confirm } from '../../ui/overlay.js?v=202612312150';
+import { BUCKET, MAX, TYPES, mb, loads, tidy } from './covers.js?v=202612312150';
 
 const pad = (n) => String(n).padStart(2, '0');
 const local = (iso) => { if (!iso) return ''; const d = new Date(iso); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes()); };
@@ -75,7 +75,7 @@ export function editOfficial(a, after) {
       const link = h('input.input', { type: 'url', value: art[key], placeholder: 'https://archive.org/download/…', 'aria-label': title + ' : lien', spellcheck: 'false' });
       const file = h('input', { type: 'file', accept: Object.keys(TYPES[key]).join(','), hidden: true });
       const view = h('div', { style: { width: '96px' } });
-      const show = () => { const u = link.value.trim(); art[key] = u; view.replaceChildren(!u ? '' : /\.(mp4|webm)$/i.test(u) ? Object.assign(h('video.cover', { src: u, loop: true, playsinline: true, autoplay: true }), { muted: true }) : h('img.cover', { src: u, alt: '', referrerpolicy: 'no-referrer' })); };
+      const show = () => { const u = tidy(link.value); art[key] = u; view.replaceChildren(!u ? '' : /\.(mp4|webm)$/i.test(u) ? Object.assign(h('video.cover', { src: u, loop: true, playsinline: true, autoplay: true }), { muted: true }) : h('img.cover', { src: u, alt: '', referrerpolicy: 'no-referrer' })); };
       const pick = h('button.btn.btn-line.btn-sm', { type: 'button', text: 'Choisir un fichier', onclick: () => file.click() });
       file.addEventListener('change', async () => {
         const f = file.files[0]; file.value = '';

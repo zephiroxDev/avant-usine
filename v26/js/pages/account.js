@@ -1,11 +1,11 @@
-import { h, icon } from '../core/dom.js?v=202612312130';
-import { on } from '../core/bus.js?v=202612312130';
-import * as acc from '../core/account.js?v=202612312130';
-import { toast, confirm } from '../ui/overlay.js?v=202612312130';
-import { go } from '../router.js?v=202612312130';
+import { h, icon } from '../core/dom.js?v=202612312150';
+import { on } from '../core/bus.js?v=202612312150';
+import * as acc from '../core/account.js?v=202612312150';
+import { toast, confirm } from '../ui/overlay.js?v=202612312150';
+import { go } from '../router.js?v=202612312150';
 
 export default function accountPage(page, { section }) {
-  if (section) return import('./settings.js?v=202612312130').then((m) => m.default(page, section));
+  if (section) return import('./settings.js?v=202612312150').then((m) => m.default(page, section));
   const body = h('div.wrap');
   page.append(body);
   let typing = false;    // formulaire affiché : à ne pas reconstruire sous les doigts

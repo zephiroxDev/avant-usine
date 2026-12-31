@@ -1,11 +1,11 @@
 // Studio : infos (album-info.js) et pochettes des albums officiels. Les fichiers partent tels quels, sans aucune compression.
-import { h } from '../../core/dom.js?v=202612312130';
-import { act, upload, removeFile } from '../../core/api.js?v=202612312130';
-import * as albums from '../../core/albums.js?v=202612312130';
-import { still, heroCover } from '../../ui/album.js?v=202612312130';
-import { progressButton } from '../../ui/motion.js?v=202612312130';
-import { albumInfo } from './album-info.js?v=202612312130';
-import { toast, confirm } from '../../ui/overlay.js?v=202612312130';
+import { h } from '../../core/dom.js?v=202612312150';
+import { act, upload, removeFile } from '../../core/api.js?v=202612312150';
+import * as albums from '../../core/albums.js?v=202612312150';
+import { still, heroCover } from '../../ui/album.js?v=202612312150';
+import { progressButton } from '../../ui/motion.js?v=202612312150';
+import { albumInfo } from './album-info.js?v=202612312150';
+import { toast, confirm } from '../../ui/overlay.js?v=202612312150';
 
 export const BUCKET = 'au-album-covers', MAX = 50 * 1024 * 1024;
 export const TYPES = { still: { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/avif': 'avif', 'image/gif': 'gif' }, motion: { 'video/mp4': 'mp4', 'video/webm': 'webm', 'image/gif': 'gif', 'image/webp': 'webp', 'image/avif': 'avif' } };
@@ -59,10 +59,10 @@ export async function pochettes(box) {
     });
     const link = h('input.input', { type: 'url', placeholder: 'https://archive.org/download/…', 'aria-label': title + ' : lien Archive.org', value: /archive\.org/.test(now) ? now : '' });
     const keep = h('button.btn.btn-line.btn-sm', { type: 'button', text: 'Utiliser ce lien', onclick: async () => {
-      const url = link.value.trim();
+      const url = tidy(link.value);
       if (!url) { toast('Colle d’abord un lien.'); return; }
-      keep.disabled = true;
-      try { if (!(await loads(url))) throw new Error('Ce lien ne s’ouvre pas. Prends le lien direct du fichier, de la forme https://archive.org/download/…'); await save(a, { [kind]: url }); } catch (e) { toast(e.message); } finally { keep.disabled = false; }
+      keep.disabled = true; keep.textContent = 'Vérification…';
+      try { if (!(await loads(url))) throw new Error('Aucun fichier lisible à ce lien. Prends le lien direct du fichier, de la forme https://archive.org/download/…'); await save(a, { [kind]: url }); } catch (e) { toast(e.message); } finally { keep.disabled = false; keep.textContent = 'Utiliser ce lien'; }
     } });
     return h('div.tile', { style: { gap: '12px' } }, h('h3', { text: title }), h('p', { text }),
       h('p.note', { text: now ? (/archive\.org/.test(now) ? 'En place : lien Archive.org.' : 'En place : ton fichier.') : 'Rien pour le moment.' }),
@@ -79,11 +79,26 @@ export async function pochettes(box) {
   }
 }
 
+/** Adresse directe et stable : un lien de page (/details/) ou de serveur (iaXXXX.us.archive.org) devient le lien /download/. */
+export function tidy(link) {
+  let url = link.trim().replace(/^http:/i, 'https:').replace(/ /g, '%20')
+    .replace(/^https:\/\/(?:www\.)?archive\.org\/(?:details|download)\//i, 'https://archive.org/download/')
+    .replace(/^https:\/\/[\w-]+\.(?:us|ca|eu)\.archive\.org\/\d+\/items\//i, 'https://archive.org/download/');
+  // Un « ? » qui fait partie du nom du fichier est gardé ; une option ajoutée à la fin est retirée.
+  const direct = /\.(jpe?g|png|webp|avif|gif|mp4|webm)$/i, bare = url.replace(/[?#].*$/, '');
+  if (direct.test(url)) url = url.replace(/\?/g, '%3F').replace(/#/g, '%23'); else if (direct.test(bare)) url = bare;
+  return url;
+}
+
+/** Le lien mène-t-il à une image ou une vidéo lisible ? Dès que ses dimensions arrivent, c'est bon : attendre le fichier entier
+ *  refusait les grosses pochettes quand Archive.org est lent. Seule une vraie erreur refuse le lien, jamais la lenteur. */
 export function loads(url) {
   return new Promise((ok) => {
     const video = /\.(mp4|webm)$/i.test(url), el = document.createElement(video ? 'video' : 'img');
-    const timer = setTimeout(() => ok(false), 25000), end = (v) => { clearTimeout(timer); el.removeAttribute('src'); ok(v); };
-    el.addEventListener(video ? 'loadedmetadata' : 'load', () => end(true), { once: true }); el.addEventListener('error', () => end(false), { once: true });
+    const end = (v) => { clearTimeout(timer); clearInterval(look); el.removeAttribute('src'); if (video) el.load(); ok(v); };
+    const timer = setTimeout(() => end(true), 20000), look = setInterval(() => { if ((video ? el.videoWidth : el.naturalWidth) > 0) end(true); }, 200);
+    el.addEventListener(video ? 'loadedmetadata' : 'load', () => end(true), { once: true });
+    el.addEventListener('error', () => { if (el.getAttribute('src')) end(false); });
     if (video) { el.muted = true; el.preload = 'metadata'; }
     el.src = url;
   });
