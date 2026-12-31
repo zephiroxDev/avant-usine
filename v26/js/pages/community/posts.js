@@ -1,12 +1,12 @@
 // Publications anonymes de la communauté : histoires (story), recherches d'archives (wanted) et réponses (contribution).
-import { rich } from '../../ui/links.js?v=202612312200';
-import { h } from '../../core/dom.js?v=202612312200';
-import { rpc } from '../../core/api.js?v=202612312200';
-import { visitorToken } from '../../core/visitor.js?v=202612312200';
-import { account } from '../../core/account.js?v=202612312200';
-import * as cat from '../../core/catalog.js?v=202612312200';
-import * as albums from '../../core/albums.js?v=202612312200';
-import { sheet, toast, confirm } from '../../ui/overlay.js?v=202612312200';
+import { rich } from '../../ui/links.js?v=202612312215';
+import { h } from '../../core/dom.js?v=202612312215';
+import { rpc } from '../../core/api.js?v=202612312215';
+import { visitorToken } from '../../core/visitor.js?v=202612312215';
+import { account } from '../../core/account.js?v=202612312215';
+import * as cat from '../../core/catalog.js?v=202612312215';
+import * as albums from '../../core/albums.js?v=202612312215';
+import { sheet, toast, confirm } from '../../ui/overlay.js?v=202612312215';
 
 const dateFr = (iso) => { try { return new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }); } catch { return ''; } };
 

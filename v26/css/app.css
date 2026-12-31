@@ -439,7 +439,7 @@ button.at-ln:hover .ok,button.at-ln:focus-visible .ok{text-decoration:underline}
 .player .ly.v-right>span{margin-left:auto}
 .player .ly .lt.full{color:var(--on)}
 .player .ly .lt{transition:color .9s ease}
-.player .ly.cur .lt{transition:color .12s linear}
+.player .ly.cur .lt{transition:color .24s ease-out}
 .player .ly .lt.mid{transition:none}
 .player .ly .wd{display:inline-block;transition:transform .9s cubic-bezier(.25,.8,.25,1)}
 .player .ly.cur .wd.on{transform:translateY(-2px)}

@@ -1,12 +1,12 @@
 // Studio 27.0 : chiffres exacts du site, et suppression / archive des synchronisations (créateur, vérifié par le serveur).
-import { h } from '../../core/dom.js?v=202612312200';
-import { act, rpc } from '../../core/api.js?v=202612312200';
-import { on } from '../../core/bus.js?v=202612312200';
-import * as cat from '../../core/catalog.js?v=202612312200';
-import { forgetLyrics } from '../../core/lyrics.js?v=202612312200';
-import { forgetCredits } from '../../core/credits.js?v=202612312200';
-import { openPreview } from '../../core/preview.js?v=202612312200';
-import { toast } from '../../ui/overlay.js?v=202612312200';
+import { h } from '../../core/dom.js?v=202612312215';
+import { act, rpc } from '../../core/api.js?v=202612312215';
+import { on } from '../../core/bus.js?v=202612312215';
+import * as cat from '../../core/catalog.js?v=202612312215';
+import { forgetLyrics } from '../../core/lyrics.js?v=202612312215';
+import { forgetCredits } from '../../core/credits.js?v=202612312215';
+import { openPreview } from '../../core/preview.js?v=202612312215';
+import { toast } from '../../ui/overlay.js?v=202612312215';
 
 const title = (key) => cat.track(key)?.title || key;
 const MODE = { highlight: 'mot par mot', blocks: 'phrase par phrase' };
