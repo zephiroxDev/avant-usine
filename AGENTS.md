@@ -1,7 +1,7 @@
 ## À METTRE DANS LES APPLIS (règle d'Iloan, 26 décembre 2026)
 À chaque mise à jour du site : ajouter ici ce qui a changé, et mettre à la fin de CHAQUE message à Iloan (pas seulement après une mise à jour) la liste de ce qui reste à mettre dans les applis Windows et Android ; quand la liste est vide, écrire qu'il n'y a rien en attente. Lui proposer aussi de soi-même, dans certains messages (pas tous), de sortir les applis : quand plusieurs changements attendent, ou quand un bug gênant est corrigé sur le site et pas dans les applis. Ne pas sortir les applis sans son accord. Vider la liste quand une version des applis est publiée avec ces changements.
 
-Dernières applis publiées : 27.1.3 (Windows 0.18.3, Android 0.11.3), site 202612272345. À la demande d’Iloan (27 décembre), sons officiels retirés (ajoutés par une autre IA) ; Officiel garde pochettes, tracklists et paroles en attendant une autorisation écrite. En attente depuis : rien.
+Dernières applis publiées : 27.2 (Windows 0.19.0, Android 0.12.0), site 202612312130. Officiel garde pochettes, tracklists, paroles et titres bonus, sans aucun son, en attendant une autorisation écrite. En attente depuis : rien.
 
 Pochettes animées officielles : pas de version légère (choix d’Iloan, 27 décembre 2026). La vidéo d’origine mise dans le Studio s’affiche partout, même en petit, 4 à la fois au plus sur téléphone, 6 sur PC (`HEAVY` dans `ui/live-cover.js`) ; format illisible (HEVC sur certains PC) : image fixe. Les volumes gardent leurs aperçus `apercu-01` à `08`.
 
