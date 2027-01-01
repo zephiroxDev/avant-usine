@@ -1,9 +1,9 @@
 // 27.3 : tous les passages « ⸬ » encore à trouver, morceau par morceau.
-import { h } from '../../core/dom.js?v=202701012200';
-import * as cat from '../../core/catalog.js?v=202701012200';
-import { on } from '../../core/bus.js?v=202701012200';
-import { gapsReady, loadGaps } from '../../core/passages.js?v=202701012200';
-import { signs } from '../../ui/passage.js?v=202701012200';
+import { h } from '../../core/dom.js?v=202701012300';
+import * as cat from '../../core/catalog.js?v=202701012300';
+import { on } from '../../core/bus.js?v=202701012300';
+import { gapsReady, loadGaps } from '../../core/passages.js?v=202701012300';
+import { signs } from '../../ui/passage.js?v=202701012300';
 
 export default function passages(body) {
   const list = h('div.gap-list');

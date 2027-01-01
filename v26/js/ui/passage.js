@@ -1,13 +1,13 @@
 // 27.3 : fenêtres des passages incompréhensibles « ⸬ ».
-import { h, icon } from '../core/dom.js?v=202701012200';
-import { act } from '../core/api.js?v=202701012200';
-import { account } from '../core/account.js?v=202701012200';
-import * as cat from '../core/catalog.js?v=202701012200';
-import * as player from '../core/player.js?v=202701012200';
-import { getLyrics, isSung } from '../core/lyrics.js?v=202701012200';
-import { thanks } from '../core/creator.js?v=202701012200';
-import { SIGN, countSigns, gapsReady, markWords, refreshLyrics, spoken } from '../core/passages.js?v=202701012200';
-import { sheet, toast } from './overlay.js?v=202701012200';
+import { h, icon } from '../core/dom.js?v=202701012300';
+import { act } from '../core/api.js?v=202701012300';
+import { account } from '../core/account.js?v=202701012300';
+import * as cat from '../core/catalog.js?v=202701012300';
+import * as player from '../core/player.js?v=202701012300';
+import { getLyrics, isSung } from '../core/lyrics.js?v=202701012300';
+import { thanks } from '../core/creator.js?v=202701012300';
+import { SIGN, countSigns, gapsReady, markWords, refreshLyrics, spoken } from '../core/passages.js?v=202701012300';
+import { sheet, toast } from './overlay.js?v=202701012300';
 
 /** Texte dont chaque « ⸬ » est un bouton. `make` habille le reste du texte ; `from` = nombre de signes déjà passés dans la phrase. */
 export function signs(text, { key, line, from = 0, make = (x) => x, done }) {

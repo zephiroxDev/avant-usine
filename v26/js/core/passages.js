@@ -1,11 +1,11 @@
 // Passages incompréhensibles (27.3). Le signe « ⸬ » vit directement dans le texte des paroles ; une personne qui comprend le passage
 // propose le vrai texte, et la modération tranche. Rien n'est jamais cherché ni coché tout seul : tout se marque à la main (choix d'Iloan).
 // Tant que la fonction au_gaps_34 n'est pas installée sur le serveur, tout reste caché.
-import { act } from './api.js?v=202701012200';
-import { forgetLyrics } from './lyrics.js?v=202701012200';
-import { forgetCredits } from './credits.js?v=202701012200';
-import { loadCatalog } from './catalog.js?v=202701012200';
-import { emit } from './bus.js?v=202701012200';
+import { act } from './api.js?v=202701012300';
+import { forgetLyrics } from './lyrics.js?v=202701012300';
+import { forgetCredits } from './credits.js?v=202701012300';
+import { loadCatalog } from './catalog.js?v=202701012300';
+import { emit } from './bus.js?v=202701012300';
 
 export const SIGN = '⸬';
 let loading = null, supported = null;

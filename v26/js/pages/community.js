@@ -1,5 +1,5 @@
-import { h } from '../core/dom.js?v=202701012200';
-import { go } from '../router.js?v=202701012200';
+import { h } from '../core/dom.js?v=202701012300';
+import { go } from '../router.js?v=202701012300';
 
 export const SECTIONS = [
   ['', 'Le fil', 'Histoires et souvenirs autour des morceaux.'],
@@ -24,7 +24,7 @@ export default async function community(page, { section = '' }, query) {
     body);
   // 27.3 : la rubrique n'apparaît que si le serveur la connaît.
   const chip = page.querySelector('a[href="#/communaute/passages"]');
-  if (section !== 'passages') { chip.hidden = true; import('../core/passages.js?v=202701012200').then((m) => m.gapsReady()).then((ok) => { chip.hidden = !ok; }); }
+  if (section !== 'passages') { chip.hidden = true; import('../core/passages.js?v=202701012300').then((m) => m.gapsReady()).then((ok) => { chip.hidden = !ok; }); }
   // Même étiquette de version que ce fichier (voir work/refonte-26/version.sh).
   const mod = await import('./community/' + (section || 'feed') + '.js' + new URL(import.meta.url).search);
   return mod.default(body, query, page);

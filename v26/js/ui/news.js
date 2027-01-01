@@ -1,17 +1,16 @@
 // Panneau des nouveautés : s'ouvre une seule fois à l'ouverture du site. Une fois fermé, impossible de le revoir (choix d'Iloan).
 // Pour annoncer autre chose : changer l'identifiant ET le texte. Même identifiant = personne ne le revoit. Jamais d'outil privé du créateur ici.
-import { h } from '../core/dom.js?v=202701012200';
-import { app } from '../core/platform.js?v=202701012200';
-import { APP_TITLE, APP_TEXT } from './app-notice.js?v=202701012200';
-import { sheet } from './overlay.js?v=202701012200';
+import { h } from '../core/dom.js?v=202701012300';
+import { app } from '../core/platform.js?v=202701012300';
+import { APP_TITLE, APP_TEXT } from './app-notice.js?v=202701012300';
+import { sheet } from './overlay.js?v=202701012300';
 
 const NEWS = {
-  id: '2026-12-31',
+  id: '2027-01-01',
   points: [
-    'Dans « Officiel », chaque album a maintenant sa liste de titres bonus. Il en manque un ? Propose-le, il sera vérifié.',
-    'Le surlignage des paroles est plus lumineux et plus net, surtout sur les featurings.',
-    'Tes musiques importées affichent tout de suite la synchronisation que tu viens d’enregistrer.',
-    'Dans l’Atelier, tu peux rouvrir un morceau déjà synchronisé et refaire seulement les phrases ratées.',
+    'Des « ⸬ » peuvent apparaître dans les paroles : personne n’a encore compris ce passage. Touche le signe pour le réécouter et proposer ce que tu entends.',
+    'Tous les passages à trouver sont réunis dans Communauté.',
+    'Le surlignage des paroles est plus doux : la lumière suit la voix, et chaque phrase s’efface en fondu.',
   ],
 };
 const KEY = 'au26-news-seen', APP_KEY = 'au26-app-notice-seen';
