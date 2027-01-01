@@ -1,10 +1,10 @@
 // Fenêtre d'un titre d'album officiel : ses paroles si le créateur les a collées, sinon la recherche Genius. Jamais de son.
-import { h } from '../core/dom.js?v=202701011930';
-import { act } from '../core/api.js?v=202701011930';
-import { can } from '../core/account.js?v=202701011930';
-import { sheet, toast, confirm } from './overlay.js?v=202701011930';
-import * as albums from '../core/albums.js?v=202701011930';
-import { track } from '../core/catalog.js?v=202701011930';
+import { h } from '../core/dom.js?v=202701012000';
+import { act } from '../core/api.js?v=202701012000';
+import { can } from '../core/account.js?v=202701012000';
+import { sheet, toast, confirm } from './overlay.js?v=202701012000';
+import * as albums from '../core/albums.js?v=202701012000';
+import { track } from '../core/catalog.js?v=202701012000';
 
 export const MAX = 12000;
 const cache = new Map(); // slug → Promise<{ titre : paroles } | null> ; null = partie serveur pas encore installée
