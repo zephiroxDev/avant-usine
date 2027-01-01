@@ -1,9 +1,9 @@
 // Mesures d'écoute et de jeu (membres connectés uniquement), envoyées par lots à au_stats_record_17v01.
-import { rpc } from './api.js?v=202701012000';
-import { account } from './account.js?v=202701012000';
-import { on } from './bus.js?v=202701012000';
-import * as player from './player.js?v=202701012000';
-import { app, isTV } from './platform.js?v=202701012000';
+import { rpc } from './api.js?v=202701012030';
+import { account } from './account.js?v=202701012030';
+import { on } from './bus.js?v=202701012030';
+import * as player from './player.js?v=202701012030';
+import { app, isTV } from './platform.js?v=202701012030';
 
 const queue = [];
 let timer = 0;

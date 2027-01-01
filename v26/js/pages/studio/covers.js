@@ -1,11 +1,11 @@
 // Studio : infos (album-info.js) et pochettes des albums officiels. Les fichiers partent tels quels, sans aucune compression.
-import { h } from '../../core/dom.js?v=202701012000';
-import { act, upload, removeFile } from '../../core/api.js?v=202701012000';
-import * as albums from '../../core/albums.js?v=202701012000';
-import { still, heroCover } from '../../ui/album.js?v=202701012000';
-import { progressButton } from '../../ui/motion.js?v=202701012000';
-import { albumInfo } from './album-info.js?v=202701012000';
-import { toast, confirm } from '../../ui/overlay.js?v=202701012000';
+import { h } from '../../core/dom.js?v=202701012030';
+import { act, upload, removeFile } from '../../core/api.js?v=202701012030';
+import * as albums from '../../core/albums.js?v=202701012030';
+import { still, heroCover } from '../../ui/album.js?v=202701012030';
+import { progressButton } from '../../ui/motion.js?v=202701012030';
+import { albumInfo } from './album-info.js?v=202701012030';
+import { toast, confirm } from '../../ui/overlay.js?v=202701012030';
 
 export const BUCKET = 'au-album-covers', MAX = 50 * 1024 * 1024;
 export const TYPES = { still: { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/avif': 'avif', 'image/gif': 'gif' }, motion: { 'video/mp4': 'mp4', 'video/webm': 'webm', 'image/gif': 'gif', 'image/webp': 'webp', 'image/avif': 'avif' } };
@@ -32,8 +32,7 @@ export async function pochettes(box) {
       h('div.vol-head', { style: { padding: '0' } }, h('div.album-cover', heroCover(a)),
         h('div.vol-meta', h('h3', { style: { fontSize: '26px' }, text: a.title }), h('p.note', { text: albums.dateText(a) }))),
       albumInfo(a, () => { one(albums.album(a.slug)); window.scrollTo(0, 0); }),
-      part(a, 'still', 'Pochette fixe', 'Image JPG, PNG, WebP, AVIF ou GIF. Elle s’affiche dans les listes et avant l’animation.'),
-      part(a, 'motion', 'Version animée', 'Vidéo MP4 ou WebM (ou image animée). Elle s’affiche en grand sur la page de l’album, sans le son.'),
+      part(a),
       h('p.note', { text: 'Le fichier garde sa qualité d’origine : rien n’est compressé. Envoi direct : 50 Mo au plus par fichier. Pour une version plus lourde, mets-la sur Archive.org puis colle le lien direct du fichier.' }),
       c.still || c.motion ? h('button.btn.btn-danger.btn-sm', { type: 'button', style: { justifySelf: 'start' }, text: 'Remettre la pochette originale', onclick: async () => {
         if (!(await confirm('Remettre la pochette originale ?', 'Ta pochette et sa version animée seront retirées de « ' + a.title + ' ».', { ok: 'Remettre l’originale', danger: true }))) return;
@@ -42,41 +41,71 @@ export async function pochettes(box) {
       );
   }
 
-  function part(a, kind, title, text) {
-    const now = albums.customOf(a)[kind];
-    const file = h('input', { type: 'file', accept: Object.keys(TYPES[kind]).join(','), hidden: true });
+  /** Un seul champ : le site reconnaît lui-même une pochette fixe ou animée et la range au bon endroit. L'autre version reste en place. */
+  function part(a) {
+    const now = albums.customOf(a);
+    const file = h('input', { type: 'file', accept: ACCEPT, hidden: true });
     const pick = h('button.btn.btn-main.btn-sm', { type: 'button', text: 'Choisir un fichier', onclick: () => file.click() });
     file.addEventListener('change', async () => {
       const f = file.files[0]; file.value = '';
       if (!f) return;
-      const ext = TYPES[kind][f.type];
-      if (!ext) { toast('Ce format n’est pas accepté ici.'); return; }
+      const kind = await fileKind(f);
+      if (!kind) { toast('Ce format n’est pas accepté ici.'); return; }
       if (f.size > MAX) { toast('Ce fichier fait ' + mb(f.size) + ', la limite est de 50 Mo. Mets-le sur Archive.org puis colle son lien.'); return; }
       try {
-        const url = await progressButton(pick, (report) => upload(BUCKET, a.slug + '/' + kind + '-' + Date.now() + '.' + ext, f, report), 'Envoyé');
-        try { await save(a, { [kind]: url }); } catch (e) { removeFile(BUCKET, url); throw e; }
+        const url = await progressButton(pick, (report) => upload(BUCKET, a.slug + '/' + kind + '-' + Date.now() + '.' + TYPES[kind][f.type], f, report), 'Envoyé');
+        try { await save(a, { [kind]: url }, NAMES[kind] + ' mise à jour.'); } catch (e) { removeFile(BUCKET, url); throw e; }
       } catch (e) { toast(e.message); }
     });
-    const link = h('input.input', { type: 'url', placeholder: 'https://archive.org/download/…', 'aria-label': title + ' : lien Archive.org', value: /archive\.org/.test(now) ? now : '' });
+    const link = h('input.input', { type: 'text', inputmode: 'url', spellcheck: 'false', autocapitalize: 'off', placeholder: 'https://archive.org/download/…', 'aria-label': 'Lien Archive.org de la pochette, fixe ou animée' });
     const keep = h('button.btn.btn-line.btn-sm', { type: 'button', text: 'Utiliser ce lien', onclick: async () => {
-      const url = tidy(link.value);
-      if (!url) { toast('Colle d’abord un lien.'); return; }
       keep.disabled = true; keep.textContent = 'Vérification…';
-      try { if (!(await loads(url))) throw new Error('Aucun fichier lisible à ce lien. Prends le lien direct du fichier, de la forme https://archive.org/download/…'); await save(a, { [kind]: url }); } catch (e) { toast(e.message); } finally { keep.disabled = false; keep.textContent = 'Utiliser ce lien'; }
+      try {
+        const found = sortLinks(link.value), kinds = Object.keys(found);
+        if (!(await Promise.all(kinds.map((k) => loads(found[k])))).every(Boolean)) throw new Error('Aucun fichier lisible à ce lien. Prends le lien direct du fichier, de la forme https://archive.org/download/…');
+        await save(a, found, kinds.length > 1 ? 'Pochettes fixe et animée mises à jour.' : NAMES[kinds[0]] + ' mise à jour.');
+      } catch (e) { toast(e.message); } finally { keep.disabled = false; keep.textContent = 'Utiliser ce lien'; }
     } });
-    return h('div.tile', { style: { gap: '12px' } }, h('h3', { text: title }), h('p', { text }),
-      h('p.note', { text: now ? (/archive\.org/.test(now) ? 'En place : lien Archive.org.' : 'En place : ton fichier.') : 'Rien pour le moment.' }),
-      h('div.row-actions', pick, file, now ? h('button.btn.btn-line.btn-sm', { type: 'button', text: 'Retirer', onclick: async () => { try { await save(a, { [kind]: '' }); } catch (e) { toast(e.message); } } }) : null),
-      h('div.cover-link', link, keep));
+    const row = (kind) => h('div.row-actions', h('p.note', { style: { flex: '1 1 180px', minWidth: '0', overflowWrap: 'anywhere' }, text: NAMES[kind] + ' : ' + (now[kind] ? (/archive\.org/.test(now[kind]) ? fileName(now[kind]) : 'ton fichier') : 'rien pour le moment') }),
+      now[kind] ? h('button.btn.btn-line.btn-sm', { type: 'button', text: 'Retirer', 'aria-label': 'Retirer : ' + NAMES[kind], onclick: async () => { try { await save(a, { [kind]: '' }, NAMES[kind] + ' retirée.'); } catch (e) { toast(e.message); } } }) : null);
+    return h('div.tile', { style: { gap: '12px' } }, h('h3', { text: 'Pochette' }),
+      h('p', { text: 'Colle le lien ou choisis un fichier, fixe ou animé : le site reconnaît lequel c’est. Une image s’affiche dans les listes, une vidéo MP4 ou WebM (ou un GIF) s’anime, sans le son.' }),
+      h('div.cover-link', link, keep), h('div.row-actions', pick, file), row('still'), row('motion'));
   }
 
   /** Enregistre, puis efface l'ancien fichier devenu inutile (la place est limitée). */
-  async function save(a, change) {
+  async function save(a, change, said = 'Pochette mise à jour.') {
     const old = { ...albums.customOf(a) }, next = { ...old, ...change };
     await act('au_album_covers_28', 'save', { slug: a.slug, still: next.still, motion: next.motion });
     for (const k of ['still', 'motion']) if (old[k] && old[k] !== next[k] && old[k].includes('/' + BUCKET + '/')) removeFile(BUCKET, old[k]);
-    await albums.loadCovers(true); toast('Pochette mise à jour.'); one(a);
+    await albums.loadCovers(true); toast(said); one(a);
   }
+}
+
+/** Fixe ou animée ? D'après l'extension du lien ; '' si ce n'est pas le lien d'un fichier image ou vidéo. */
+export const NAMES = { still: 'Pochette fixe', motion: 'Pochette animée' };
+export const ACCEPT = [...new Set([...Object.keys(TYPES.still), ...Object.keys(TYPES.motion)])].join(',');
+export const kindOf = (url) => (/\.(mp4|webm|gif)$/i.test(url) ? 'motion' : /\.(jpe?g|png|webp|avif)$/i.test(url) ? 'still' : '');
+export const fileName = (url) => { const n = url.split('/').pop(); try { return decodeURIComponent(n); } catch { return n; } };
+/** Un ou deux liens collés (une image et une vidéo) → { still, motion }. */
+export function sortLinks(text) {
+  const out = {};
+  for (const part of text.trim().split(/\s*(?=https?:\/\/)/i).filter(Boolean)) {
+    const url = tidy(part), kind = kindOf(url);
+    if (!kind) throw new Error('Ce lien ne mène pas à une image ou une vidéo. Sur Archive.org, ouvre le fichier lui-même et copie son lien : il finit par .jpg, .png, .mp4…');
+    if (out[kind]) throw new Error('Deux liens du même type : colle une seule image et une seule vidéo.');
+    out[kind] = url;
+  }
+  if (!Object.keys(out).length) throw new Error('Colle d’abord un lien.');
+  return out;
+}
+/** Pareil pour un fichier choisi. Une image WebP ou AVIF peut être animée : c'est écrit au début du fichier. */
+export async function fileKind(f) {
+  if (TYPES.motion[f.type] && !/webp|avif/.test(f.type)) return 'motion';
+  if (!TYPES.still[f.type]) return '';
+  if (!/webp|avif/.test(f.type)) return 'still';
+  const head = new TextDecoder('latin1').decode(await f.slice(0, 64).arrayBuffer());
+  return /ANIM|ftypavis/.test(head) ? 'motion' : 'still';
 }
 
 /** Adresse directe et stable : un lien de page (/details/) ou de serveur (iaXXXX.us.archive.org) devient le lien /download/. */

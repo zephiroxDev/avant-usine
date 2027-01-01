@@ -1,11 +1,11 @@
 // Studio : albums officiels préparés à l'avance (dans « Volumes en préparation »). Privé jusqu'à l'annonce ou la sortie.
 // Pas de lien audio ici : les albums officiels n'ont pas de son.
-import { h, clock } from '../../core/dom.js?v=202701012000';
-import { act, upload, removeFile } from '../../core/api.js?v=202701012000';
-import * as albums from '../../core/albums.js?v=202701012000';
-import { progressButton } from '../../ui/motion.js?v=202701012000';
-import { sheet, toast, confirm } from '../../ui/overlay.js?v=202701012000';
-import { BUCKET, MAX, TYPES, mb, loads, tidy } from './covers.js?v=202701012000';
+import { h, clock } from '../../core/dom.js?v=202701012030';
+import { act, upload, removeFile } from '../../core/api.js?v=202701012030';
+import * as albums from '../../core/albums.js?v=202701012030';
+import { progressButton } from '../../ui/motion.js?v=202701012030';
+import { sheet, toast, confirm } from '../../ui/overlay.js?v=202701012030';
+import { ACCEPT, BUCKET, MAX, NAMES, TYPES, fileKind, loads, mb, sortLinks } from './covers.js?v=202701012030';
 
 const pad = (n) => String(n).padStart(2, '0');
 const local = (iso) => { if (!iso) return ''; const d = new Date(iso); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes()); };
@@ -71,27 +71,35 @@ export function editOfficial(a, after) {
     const msg = h('p.note', { role: 'alert' });
     const fresh = []; // fichiers envoyés pendant cette édition : effacés s'ils ne servent pas
 
-    const cover = (key, title, text) => {
-      const link = h('input.input', { type: 'url', value: art[key], placeholder: 'https://archive.org/download/…', 'aria-label': title + ' : lien', spellcheck: 'false' });
-      const file = h('input', { type: 'file', accept: Object.keys(TYPES[key]).join(','), hidden: true });
-      const view = h('div', { style: { width: '96px' } });
-      const show = () => { const u = tidy(link.value); art[key] = u; view.replaceChildren(!u ? '' : /\.(mp4|webm)$/i.test(u) ? Object.assign(h('video.cover', { src: u, loop: true, playsinline: true, autoplay: true }), { muted: true }) : h('img.cover', { src: u, alt: '', referrerpolicy: 'no-referrer' })); };
-      const pick = h('button.btn.btn-line.btn-sm', { type: 'button', text: 'Choisir un fichier', onclick: () => file.click() });
-      file.addEventListener('change', async () => {
-        const f = file.files[0]; file.value = '';
-        if (!f) return;
-        const ext = TYPES[key][f.type];
-        if (!ext) { toast('Ce format n’est pas accepté ici.'); return; }
-        if (f.size > MAX) { toast('Ce fichier fait ' + mb(f.size) + ', la limite est de 50 Mo. Mets-le sur Archive.org puis colle son lien.'); return; }
-        try { const url = await progressButton(pick, (report) => upload(BUCKET, 'prep/' + crypto.randomUUID() + '.' + ext, f, report), 'Envoyé'); fresh.push(url); link.value = url; show(); } catch (e) { toast(e.message); }
-      });
-      link.addEventListener('change', show); show();
-      return h('div.field', h('span', { text: title }), h('p.note', { text }), link, h('div.row-actions', pick, file), view);
+    // Un seul champ : le lien ou le fichier est rangé tout seul en pochette fixe ou animée.
+    const link = h('input.input', { type: 'text', inputmode: 'url', placeholder: 'https://archive.org/download/…', 'aria-label': 'Lien de la pochette, fixe ou animée', spellcheck: 'false', autocapitalize: 'off' });
+    const file = h('input', { type: 'file', accept: ACCEPT, hidden: true });
+    const view = h('div.row-actions');
+    const show = () => view.replaceChildren(...['still', 'motion'].filter((k) => art[k]).map((k) => h('div', { style: { display: 'grid', gap: '8px', width: '132px' } },
+      /\.(mp4|webm)$/i.test(art[k]) ? Object.assign(h('video.cover', { src: art[k], loop: true, playsinline: true, autoplay: true }), { muted: true }) : h('img.cover', { src: art[k], alt: '', referrerpolicy: 'no-referrer' }),
+      h('p.note', { text: NAMES[k] }), h('button.btn.btn-line.btn-sm', { type: 'button', text: 'Retirer', 'aria-label': 'Retirer : ' + NAMES[k], onclick: () => { art[k] = ''; show(); } }))));
+    /** Range le lien collé. Faux s'il n'est pas utilisable (le message dit pourquoi). */
+    const take = () => {
+      if (!link.value.trim()) return true;
+      try { Object.assign(art, sortLinks(link.value)); link.value = ''; msg.textContent = ''; show(); return true; } catch (e) { msg.textContent = e.message; toast(e.message); return false; }
     };
+    link.addEventListener('change', take);
+    const pick = h('button.btn.btn-line.btn-sm', { type: 'button', text: 'Choisir un fichier', onclick: () => file.click() });
+    file.addEventListener('change', async () => {
+      const f = file.files[0]; file.value = '';
+      if (!f) return;
+      const kind = await fileKind(f);
+      if (!kind) { toast('Ce format n’est pas accepté ici.'); return; }
+      if (f.size > MAX) { toast('Ce fichier fait ' + mb(f.size) + ', la limite est de 50 Mo. Mets-le sur Archive.org puis colle son lien.'); return; }
+      try { const url = await progressButton(pick, (report) => upload(BUCKET, 'prep/' + crypto.randomUUID() + '.' + TYPES[kind][f.type], f, report), 'Envoyé'); fresh.push(url); art[kind] = url; show(); } catch (e) { toast(e.message); }
+    });
+    show();
+    const cover = h('div.field', h('span', { text: 'Pochette, fixe ou animée' }), h('p.note', { text: 'Colle un lien direct Archive.org ou choisis un fichier : le site reconnaît une image ou une vidéo. Tu peux mettre les deux. Rien n’est compressé.' }), link, h('div.row-actions', pick, file), view);
     const sweep = (kept) => { for (const u of new Set([...fresh, a.still_url, a.motion_url])) if (u && !kept.includes(u) && u.includes('/' + BUCKET + '/')) removeFile(BUCKET, u); };
 
     const send = async (button, now) => {
       msg.textContent = '';
+      if (!take()) { link.focus(); return; }
       const title = name.value.trim(), t = readTracks(list.value);
       if (!title) { msg.textContent = 'Écris le titre de l’album.'; name.focus(); return; }
       if (now && !t.tracks.length) { msg.textContent = 'Ajoute la tracklist avant de sortir l’album.'; list.focus(); return; }
@@ -112,8 +120,7 @@ export function editOfficial(a, after) {
       h('label.field', h('span', { text: 'Titre' }), name), h('label.field', h('span', { text: 'Type' }), kind),
       h('label.field', h('span', { text: 'Sortie le' }), release, h('p.note', { text: 'À cette heure, l’album devient public tout seul. Vide : il reste comme tu l’as réglé.' })),
       h('label.field', h('span', { text: 'Avant la sortie' }), seen), earlyField,
-      cover('still', 'Pochette fixe', 'Colle un lien direct Archive.org ou choisis une image. Rien n’est compressé.'),
-      cover('motion', 'Pochette animée', 'Facultatif : MP4, WebM ou image animée.'),
+      cover,
       h('label.field', h('span', { text: 'Tracklist, un titre par ligne' }), list), read,
       h('p.note', { text: 'Invités entre parenthèses (feat. …), durée à la fin. Écris « CD 2 » sur une ligne pour commencer un nouveau CD.' }),
       msg,
