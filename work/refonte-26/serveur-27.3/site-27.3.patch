@@ -1,0 +1,849 @@
+From d38145de985ae35ee481890f275e57ab9189bb68 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 1 Jan 2027 21:09:40 +0000
+Subject: [PATCH] =?UTF-8?q?27.3=20(en=20attente)=20:=20passages=20incompr?=
+ =?UTF-8?q?=C3=A9hensibles=20=C2=AB=20=E2=B8=AC=20=C2=BB,=20marqu=C3=A9s?=
+ =?UTF-8?q?=20=C3=A0=20la=20main=20et=20compl=C3=A9t=C3=A9s=20par=20tous?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_013o89WTEoLkCzNeQfcuJNnp
+---
+ v26/css/app.css                               |  34 +++-
+ v26/js/core/passages.js                       |  44 +++++
+ v26/js/pages/about.js                         |   1 +
+ v26/js/pages/community.js                     |   4 +
+ v26/js/pages/community/contribuer.js          |   5 +-
+ v26/js/pages/community/passages.js            |  27 +++
+ v26/js/pages/studio/index.js                  |   7 +-
+ v26/js/pages/studio/tools.js                  |  23 +++
+ v26/js/pages/track.js                         |  12 +-
+ v26/js/ui/passage.js                          | 147 ++++++++++++++
+ v26/js/ui/shell.js                            |  13 +-
+ .../serveur-27.3/migration-passages.sql       | 180 ++++++++++++++++++
+ work/refonte-26/serveur-27.3/signe.py         |  16 ++
+ work/refonte-26/serveur-27.3/test-local.sql   |  70 +++++++
+ 14 files changed, 570 insertions(+), 13 deletions(-)
+ create mode 100644 v26/js/core/passages.js
+ create mode 100644 v26/js/pages/community/passages.js
+ create mode 100644 v26/js/ui/passage.js
+ create mode 100644 work/refonte-26/serveur-27.3/migration-passages.sql
+ create mode 100644 work/refonte-26/serveur-27.3/signe.py
+ create mode 100644 work/refonte-26/serveur-27.3/test-local.sql
+
+diff --git a/v26/css/app.css b/v26/css/app.css
+index 76a02bf..2d7f31e 100644
+--- a/v26/css/app.css
++++ b/v26/css/app.css
+@@ -11,8 +11,8 @@
+   --ok:#5fc38c; --warn:#e8b04a; --danger:#ff6b5e;
+   --ghost:#4d453f; --ghost-past:#73695f;
+   --ly-on:#ffffff; --ly-off:#7e746a;
+-  --display:"Fraunces",Georgia,"Times New Roman",serif;
+-  --body:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
++  --display:"Fraunces","AU Signe",Georgia,"Times New Roman",serif;
++  --body:"Inter","AU Signe",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+   --r-sm:8px; --r:14px; --r-lg:20px; --r-pill:999px; --r-cover:6px;
+   --shadow-cover:0 22px 40px -20px rgb(0 0 0/.85);
+   --shadow-float:0 18px 44px -16px rgb(0 0 0/.7);
+@@ -426,7 +426,7 @@ button.at-ln:hover .ok,button.at-ln:focus-visible .ok{text-decoration:underline}
+ .player .player-top,.player .p-foot{position:relative;z-index:3}
+ .player[data-view=lyrics] .player-body{z-index:1}
+ 
+-.player .ly{--on:#f1ebf4;--off:rgb(255 255 255/.4);--dim:rgb(255 255 255/.3);font-family:"Figtree",ui-rounded,"SF Pro Rounded",var(--body);font-weight:700;letter-spacing:-.012em;font-size:clamp(26px,7.8vw,34px);line-height:1.18;padding:.5em 0;color:var(--dim);border-radius:12px;transition:color .9s ease,opacity .9s ease}
++.player .ly{--on:#f1ebf4;--off:rgb(255 255 255/.4);--dim:rgb(255 255 255/.3);font-family:"Figtree","AU Signe",ui-rounded,"SF Pro Rounded",var(--body);font-weight:700;letter-spacing:-.012em;font-size:clamp(26px,7.8vw,34px);line-height:1.18;padding:.5em 0;color:var(--dim);border-radius:12px;transition:color .9s ease,opacity .9s ease}
+ .player .ly.v-color{--on:var(--vc);--off:color-mix(in srgb,var(--vc) 50%,transparent);--dim:color-mix(in srgb,var(--vc) 36%,transparent)}
+ .player .ly.past{color:var(--dim)}
+ .player .ly.cur{color:var(--off)}
+@@ -870,3 +870,31 @@ h1.eyebrow{font-family:var(--body);font-size:clamp(15px,1.6vw,18px);line-height:
+ .bonus-head h2{font-size:24px;line-height:1.2;overflow-wrap:anywhere}
+ .bonus-head p{color:var(--accent);font-weight:600;font-size:15px;margin-top:4px}
+ .trk.trk-bonus{grid-template-columns:minmax(0,1fr) auto}
++
++/* ---------- 27.3 : passages incompréhensibles « ⸬ » ---------- */
++/* « ⸬ » manque sur beaucoup de téléphones : mini-police d'un seul signe (work/refonte-26/serveur-27.3/signe.py). */
++@font-face{font-family:"AU Signe";src:url(data:font/ttf;base64,AAEAAAAKAIAAAwAgT1MvMnML8jQAAAEoAAAAYGNtYXAADC5/AAABkAAAADRnbHlmuI989gAAAcwAAACIaGVhZDA9z7gAAACsAAAANmhoZWEFjgICAAAA5AAAACRobXR4AsgAAAAAAYgAAAAGbG9jYQBEAAAAAAHEAAAABm1heHAABwAyAAABCAAAACBuYW1lF6VAzQAAAlQAAABjcG9zdAADAAAAAAK4AAAAIAABAAAAAQAArTs6zl8PPPUAAwPoAAAAAOddxl4AAAAA513GXgBcADQCEAHoAAAAAwACAAAAAAAAAAEAAAMg/zgAAAJsAFwAXAIQAAEAAAAAAAAAAAAAAAAAAAABAAEAAAACADAABAAAAAAAAgAAAAAAAAAAAAAAAAAAAAAAAwJsAZAABQAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAAPz8/PwAALiwuLAMg/zgAAAMgAMgAAAAAAAAAAAAAAAAAAAAgAAACbAAAAFwAAAAAAAIAAAADAAAAFAADAAEAAAAUAAQAIAAAAAQABAABAAAuLP//AAAuLP//0dUAAQAAAAAAAAAAAEQAAAAEAFwANAIQAegACwAXACMALwAANxQGIyImNTQ2MzIWNRQGIyImNTQ2MzIWARQGIyImNTQ2MzIWNRQGIyImNTQ2MzIW+C4gIC4uICAuLiAgLi4gIC4BGC4gIC4uICAuLiAgLi4gIC6CIC4uICAuLvggLi4gIC4u/sggLi4gIC4u+CAuLiAgLi4AAAAEADYAAQAAAAAAAQAIAAAAAQAAAAAAAgAHAAgAAwABBAkAAQAQAA8AAwABBAkAAgAOAB9BVSBTaWduZVJlZ3VsYXIAQQBVACAAUwBpAGcAbgBlAFIAZQBnAHUAbABhAHIAAAMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=) format("truetype");unicode-range:U+2E2C}
++@keyframes gapPulse{50%{opacity:.45}}
++.gap-sign,.player .ly .wd.gap{animation:gapPulse 2.8s ease-in-out infinite}
++.gap-sign{position:relative;display:inline-block;padding:0 .18em;color:var(--accent);font-weight:700;cursor:pointer}
++/* Zone de toucher plus grande que le signe, sans rien décaler. */
++.gap-sign::before,.player .ly .wd.gap::before{content:"";position:absolute;inset:-.45em -.5em}
++.player .ly .wd.gap{cursor:pointer}
++:root[data-motion=off] .gap-sign,:root[data-motion=off] .player .ly .wd.gap{animation:none}
++@media (prefers-reduced-motion:reduce){.gap-sign,.player .ly .wd.gap{animation:none}}
++.gap-box,.gap-form,.gap-list{display:grid;gap:16px}
++.gap-box h3{font-size:22px;outline:none}
++.gap-quote{display:grid;gap:6px;padding:14px 16px;border-radius:var(--r-lg);border:1px solid var(--line)}
++.gap-line{font-size:20px;line-height:1.5;color:var(--ink);font-weight:600}
++.gap-near{color:var(--muted)}
++.gap-here{color:var(--accent)}
++.gap-here.filled{text-decoration:underline;text-underline-offset:4px}
++.gap-pick{display:grid;gap:2px;max-height:min(46vh,460px);overflow:auto;overscroll-behavior:contain;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-lg)}
++.gap-pick p{font-size:17px;line-height:1.3}
++.gap-pick button{padding:7px 4px;border-radius:8px;color:var(--ink);font:inherit}
++.gap-pick button[aria-pressed=true]{background:var(--accent);color:var(--bg)}
++.gap-head{color:var(--muted);font-size:14px!important;padding:6px 4px 0}
++.gap-old{color:var(--accent);padding:7px 4px}
++.gap-bar{display:flex;align-items:center;justify-content:space-between;gap:10px 16px;flex-wrap:wrap}
++.gap-row{font-size:18px;line-height:1.6;color:var(--ink)}
++.gap-answer{display:grid;gap:4px;padding:12px 0;border-top:1px solid var(--line)}
+diff --git a/v26/js/core/passages.js b/v26/js/core/passages.js
+new file mode 100644
+index 0000000..8d0fea5
+--- /dev/null
++++ b/v26/js/core/passages.js
+@@ -0,0 +1,44 @@
++// Passages incompréhensibles (27.3). Le signe « ⸬ » vit directement dans le texte des paroles ; une personne qui comprend le passage
++// propose le vrai texte, et la modération tranche. Rien n'est jamais cherché ni coché tout seul : tout se marque à la main (choix d'Iloan).
++// Tant que la fonction au_gaps_34 n'est pas installée sur le serveur, tout reste caché.
++import { act } from './api.js?v=202701012130';
++import { forgetLyrics } from './lyrics.js?v=202701012130';
++import { forgetCredits } from './credits.js?v=202701012130';
++import { loadCatalog } from './catalog.js?v=202701012130';
++import { emit } from './bus.js?v=202701012130';
++
++export const SIGN = '⸬';
++let loading = null, supported = null;
++const missing = (e) => e?.cause?.code === 'PGRST202' || /Could not find the function/i.test(e?.cause?.message || '');
++
++/** Phrases à trouver, tous morceaux : [{ track, line }]. */
++export function loadGaps(force = false) {
++  if (supported === false) return Promise.resolve([]);
++  if (loading && !force) return loading;
++  return (loading = act('au_gaps_34', 'list').then((r) => { supported = true; return r || []; }, (e) => { loading = null; if (missing(e)) { supported = false; return []; } throw e; }));
++}
++export const gapsReady = () => loadGaps().then(() => supported === true, () => false);
++
++export const countSigns = (text) => String(text).split(SIGN).length - 1;
++/** Ce que lit un lecteur d'écran. */
++export const spoken = (text) => String(text).replaceAll(SIGN, 'passage à trouver');
++/** Phrase avec son n-ième signe remplacé. */
++export const fillSign = (line, nth, body) => { const a = line.split(SIGN); return a.slice(0, nth + 1).join(SIGN) + body + a.slice(nth + 1).join(SIGN); };
++
++/** Le texte en ligne a changé : tout ce qui l'affiche se relit. */
++export function refreshLyrics(track) { forgetLyrics(track); forgetCredits(track); loading = null; loadCatalog(true); emit('lyrics', { key: track }); }
++
++/** Mots d'une phrase remplacés par le signe ; les mots voisins ne font qu'un seul passage, la ponctuation autour reste. */
++export function markWords(line, picked) {
++  const parts = line.split(/(\s+)/), words = [];
++  parts.forEach((p, i) => { if (p && !/^\s+$/.test(p)) words.push(i); });
++  for (let n = words.length - 1; n >= 0; n--) {
++    if (!picked.has(n)) continue;
++    let a = n; while (a > 0 && picked.has(a - 1)) a--;
++    const first = parts[words[a]], last = parts[words[n]];
++    const lead = /[\p{L}\p{N}]/u.test(first) ? /^[("«“]*/.exec(first)[0] : '', tail = /[\p{L}\p{N}]/u.test(last) ? /[,.;:!?)"»”…]*$/.exec(last)[0] : '';
++    parts.splice(words[a], words[n] - words[a] + 1, lead + SIGN + tail);
++    n = a;
++  }
++  return parts.join('');
++}
+diff --git a/v26/js/pages/about.js b/v26/js/pages/about.js
+index aec8baa..3437e3e 100644
+--- a/v26/js/pages/about.js
++++ b/v26/js/pages/about.js
+@@ -53,6 +53,7 @@ const REST = [
+   ['Liens', 'Les liens écrits par les membres sont cliquables. Avant d’ouvrir un site externe, Avant l’usine te prévient et affiche son adresse : vérifie-la avant de continuer.'],
+   ['Importer un fichier LRC', 'Musiques importées : bouton « ⋯ » d’un morceau › Importer un fichier LRC. Les fichiers simples sont synchronisés phrase par phrase, et les fichiers enrichis (un temps devant chaque mot) mot par mot. Tout reste sur ton appareil.'],
+   ['Featurings', 'Quand un morceau a un invité, ses couplets passent à droite dans sa couleur, et son nom prend la même couleur partout où il est crédité. JuL reste à gauche. Sur la page d’un featuring, « Qui chante quoi ? » te permet de proposer toi-même l’artiste de chaque couplet.'],
++  ['Le signe « ⸬ » dans les paroles', 'Personne n’a encore compris ce passage. Touche « ⸬ » pour le réécouter et proposer ce que tu entends : ta réponse est vérifiée avant d’apparaître. Tous les passages à trouver sont dans Communauté. Quand tu envoies des paroles, tu peux aussi montrer toi-même les mots que tu n’as pas compris.'],
+   ['Chercher dans un volume', 'Dans Recherche, ajoute « vol 2 » (ou « volume 2 ») à ta recherche pour ne garder que les morceaux de ce volume. La ponctuation et les accents ne comptent pas.'],
+   ['Les albums officiels', 'L’onglet « Officiel » montre les titres et les invités de chaque disque. Touche un titre pour lire ses paroles ou les chercher sur Genius. En bas de chaque album, les titres bonus sont ceux qui n’y figurent pas : tu peux en proposer, ils sont vérifiés avant d’apparaître. L’écoute n’est pas ouverte : elle le sera uniquement avec une autorisation officielle.'],
+   ['Sans compte', 'Les Réglages (minuteur de sommeil, animations) et la Sauvegarde de tes favoris et playlists marchent aussi sans compte : ouvre-les depuis l’avatar, en haut à droite, sous le formulaire de connexion.'],
+diff --git a/v26/js/pages/community.js b/v26/js/pages/community.js
+index fdee6a7..e946cf7 100644
+--- a/v26/js/pages/community.js
++++ b/v26/js/pages/community.js
+@@ -10,6 +10,7 @@ export const SECTIONS = [
+   ['messages', 'Messages', 'Tes conversations privées.'],
+   ['chronologie', 'Chronologie', 'Les dates de sortie des morceaux, complétées par tous.'],
+   ['contribuer', 'Contribuer', 'Paroles, synchronisation, explications.'],
++  ['passages', 'Passages à trouver', 'Des mots que personne n’a compris. Touche « ⸬ » si toi, tu les entends.'],
+ ];
+ 
+ export default async function community(page, { section = '' }, query) {
+@@ -21,6 +22,9 @@ export default async function community(page, { section = '' }, query) {
+     h('div.wrap.music-tabs', h('nav.tablist', { 'aria-label': 'Rubriques de la communauté' },
+       SECTIONS.map(([id, label]) => h('a.chip', { href: '#/communaute' + (id ? '/' + id : ''), 'aria-selected': String(id === section), text: label })))),
+     body);
++  // 27.3 : la rubrique n'apparaît que si le serveur la connaît.
++  const chip = page.querySelector('a[href="#/communaute/passages"]');
++  if (section !== 'passages') { chip.hidden = true; import('../core/passages.js?v=202701012130').then((m) => m.gapsReady()).then((ok) => { chip.hidden = !ok; }); }
+   // Même étiquette de version que ce fichier (voir work/refonte-26/version.sh).
+   const mod = await import('./community/' + (section || 'feed') + '.js' + new URL(import.meta.url).search);
+   return mod.default(body, query, page);
+diff --git a/v26/js/pages/community/contribuer.js b/v26/js/pages/community/contribuer.js
+index 018bc17..5bd5dd6 100644
+--- a/v26/js/pages/community/contribuer.js
++++ b/v26/js/pages/community/contribuer.js
+@@ -6,6 +6,7 @@ import { visitorToken } from '../../core/visitor.js?v=202701012130';
+ import { sheet, toast } from '../../ui/overlay.js?v=202701012130';
+ import { store } from '../../core/bus.js?v=202701012130';
+ import { getLyrics } from '../../core/lyrics.js?v=202701012130';
++import { askPassages } from '../../ui/passage.js?v=202701012130';
+ import { autoRepeat, expandRepeats } from '../../core/paste.js?v=202701012130';
+ import { currentLyrics, isCreator, noteKey, sendLyrics, sendSync, thanks } from '../../core/creator.js?v=202701012130';
+ 
+@@ -115,11 +116,13 @@ export default function contribuer(body, query) {
+       send.textContent = 'Envoyer'; fill();
+       b.append(h('form', { style: { display: 'grid', gap: '14px' }, onsubmit: async (e) => {
+         e.preventDefault();
+-        const body = expandRepeats(text.value).text.trim();
++        let body = expandRepeats(text.value).text.trim();
+         if (!track) return;
+         if (!body) { text.focus(); return; }
+         if (body === current.trim()) { msg.textContent = 'Rien n’a changé par rapport aux paroles actuelles.'; return; }
+         send.disabled = true; msg.textContent = '';
++        body = await askPassages(b, body); // 27.3 : « Un passage est incompréhensible ? »
++        if (body == null) { send.disabled = false; return; }
+         try {
+           const r = await sendLyrics(track, body);
+           clearTimeout(saver); sent = true; store.del(slot());
+diff --git a/v26/js/pages/community/passages.js b/v26/js/pages/community/passages.js
+new file mode 100644
+index 0000000..1fe0b15
+--- /dev/null
++++ b/v26/js/pages/community/passages.js
+@@ -0,0 +1,27 @@
++// 27.3 : tous les passages « ⸬ » encore à trouver, morceau par morceau.
++import { h } from '../../core/dom.js?v=202701012130';
++import * as cat from '../../core/catalog.js?v=202701012130';
++import { on } from '../../core/bus.js?v=202701012130';
++import { gapsReady, loadGaps } from '../../core/passages.js?v=202701012130';
++import { signs } from '../../ui/passage.js?v=202701012130';
++
++export default function passages(body) {
++  const list = h('div.gap-list');
++  body.append(list);
++  paint();
++  return on('lyrics', paint);
++
++  async function paint() {
++    if (!list.children.length) list.append(h('div.loading', h('div.spin', { role: 'status', 'aria-label': 'Chargement' })));
++    try {
++      const rows = await loadGaps(true);
++      if (!(await gapsReady())) { list.replaceChildren(h('p.empty', { text: 'Cette rubrique arrive bientôt.' })); return; }
++      const by = new Map();
++      for (const r of rows) if (cat.track(r.track)) by.set(r.track, [...(by.get(r.track) || []), r.line]);
++      list.replaceChildren(...(by.size ? [...by].map(([key, lines]) => { const t = cat.track(key); return h('article.tile',
++        h('h3', h('a', { href: '#/morceau/' + key, text: t.title })), h('p.note', { text: t.volume.label }),
++        lines.map((line) => h('p.gap-row', signs(line, { key, line, done: paint })))); })
++        : [h('p.empty', { text: 'Tout a été trouvé pour le moment. Merci !' })]));
++    } catch (e) { list.replaceChildren(h('p.empty', { text: e.message || 'Liste indisponible pour le moment.' })); }
++  }
++}
+diff --git a/v26/js/pages/studio/index.js b/v26/js/pages/studio/index.js
+index d526d0b..5bdbaa4 100644
+--- a/v26/js/pages/studio/index.js
++++ b/v26/js/pages/studio/index.js
+@@ -4,12 +4,14 @@ import { h } from '../../core/dom.js?v=202701012130';
+ import { account, can } from '../../core/account.js?v=202701012130';
+ import { on } from '../../core/bus.js?v=202701012130';
+ import { act } from '../../core/api.js?v=202701012130';
++import { gapsReady } from '../../core/passages.js?v=202701012130';
+ import { loadPrep, isSupported } from '../../core/prep.js?v=202701012130';
+ 
+ export const TOOLS = [
+   // [id, groupe, titre, description, réservé au créateur ?]
+   ['synchros', 'À traiter', 'Synchronisations proposées', 'Vérifier, publier ou renvoyer les synchronisations, les voix et les fichiers reçus.', false],
+   ['paroles', 'À traiter', 'Paroles proposées', 'Ajouts et modifications envoyés par les membres.', false],
++  ['passages', 'À traiter', 'Passages à trouver', 'Ce que les membres ont entendu à la place des « ⸬ ».', false],
+   ['infos', 'À traiter', 'Infos des morceaux', 'Titres et featurings corrigés par les membres.', true, true],
+   ['bonus', 'À traiter', 'Titres bonus', 'Titres proposés pour les albums officiels, à vérifier, modifier et relier aux volumes.', true],
+   ['signalements', 'À traiter', 'Signalements', 'Commentaires, messages et contenus signalés.', false],
+@@ -36,7 +38,7 @@ export default async function studio(page, params, query) {
+   const head = h('header.wrap.page-head', h('a.note', { href: '#/compte', text: '‹ Mon compte' }), h('h1.title', { text: 'Studio' }));
+   const body = h('div.wrap', { style: { display: 'grid', gap: '28px' } });
+   page.append(head, body);
+-  await loadPrep();
++  const [, gaps] = await Promise.all([loadPrep(), gapsReady()]);
+   const wanted = (query || new URLSearchParams(location.hash.split('?')[1] || '')).get('outil'); // #/compte/studio?outil=…
+   let current = TOOLS.some((t) => t[0] === wanted) ? wanted : '';
+   const paint = () => {
+@@ -53,7 +55,7 @@ export default async function studio(page, params, query) {
+   return on('account', () => { if (rights() === had) return; had = rights(); paint(); });
+ 
+   // Outils 26.2 : affichés seulement quand le serveur a reçu la mise à jour correspondante.
+-  function visible() { return TOOLS.filter((t) => (can('creator') || !t[4]) && (!t[5] || isSupported())); }
++  function visible() { return TOOLS.filter((t) => (can('creator') || !t[4]) && (!t[5] || isSupported()) && (t[0] !== 'passages' || gaps)); }
+ 
+   async function dashboard() {
+     const groups = [...new Set(visible().map((t) => t[1]))];
+@@ -76,6 +78,7 @@ export default async function studio(page, params, query) {
+   async function count(id) {
+     if (id === 'synchros') { const q = await act('au_sync_moderation', 'queue'); const v = await act('au_couplets_27', 'queue').catch(() => []); return (q?.sync || []).filter((r) => !r.status || r.status === 'pending').length + (v?.length || 0) + (q?.files?.filter((f) => f.status === 'pending' || f.status === 'received').length || 0); }
+     if (id === 'paroles') { const [a, b] = await Promise.all([act('au_lyrics_27', 'queue'), act('au_release22', 'proposals').catch(() => [])]); return (a || []).length + (b || []).filter((r) => r.status === 'pending').length; }
++    if (id === 'passages') return ((await act('au_gaps_34', 'queue')) || []).length;
+     if (id === 'infos') return ((await act('au_info_proposals_26', 'queue')) || []).length;
+     if (id === 'bonus') return ((await act('au_album_bonus_33', 'queue')) || []).length;
+     if (id === 'signalements') return ((await act('au_moderation_v12', 'reports')) || []).filter((r) => !r.resolved_at && r.status !== 'resolved').length;
+diff --git a/v26/js/pages/studio/tools.js b/v26/js/pages/studio/tools.js
+index dc1ef1d..aee0551 100644
+--- a/v26/js/pages/studio/tools.js
++++ b/v26/js/pages/studio/tools.js
+@@ -6,6 +6,8 @@ import { sheet, toast, confirm } from '../../ui/overlay.js?v=202701012130';
+ import { forgetLyrics, dress, isSung } from '../../core/lyrics.js?v=202701012130';
+ import { forgetCredits } from '../../core/credits.js?v=202701012130';
+ import { openPreview, withText, diffLines } from '../../core/preview.js?v=202701012130';
++import { fillSign, refreshLyrics } from '../../core/passages.js?v=202701012130';
++import { markSheet, openPassage } from '../../ui/passage.js?v=202701012130';
+ import { autoRepeat } from '../../core/paste.js?v=202701012130';
+ 
+ const when = (iso) => { try { return new Date(iso).toLocaleString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }); } catch { return ''; } };
+@@ -104,6 +106,27 @@ export async function paroles(box) {
+   box.replaceChildren(h('div', { style: { display: 'grid', gap: '10px' } }, all.length ? all : [empty('Aucune proposition de paroles en attente.')]));
+ }
+ 
++/** 27.3 : réponses proposées pour les « ⸬ ». Les réponses identiques sont regroupées ; rien ne change en ligne sans ta décision. */
++export async function passages(box) {
++  const rows = (await act('au_gaps_34', 'queue')) || [];
++  const pick = h('select.input', { 'aria-label': 'Morceau' }, cat.available().map((v) => h('optgroup', { label: v.label }, v.tracks.map((t) => h('option', { value: t.key, text: t.number + '. ' + t.title })))));
++  const list = h('div', { style: { display: 'grid', gap: '10px' } }, rows.length ? rows.map((r) => {
++    const card = h('div.tile.proposal', h('strong', { text: title(r.track) }), h('p.gap-row', { text: r.line }),
++      r.answers.map((a) => {
++        const p = { track: r.track, line: r.line, nth: r.nth, body: a.body };
++        const line = h('div.gap-answer', h('p', { text: '« ' + a.body + ' »' }), h('p.note', { text: a.votes > 1 ? a.votes + ' personnes ont entendu ça' : (a.author?.nickname || 'Membre') }), h('p.note', { text: fillSign(r.line, r.nth, a.body) }),
++          h('div.row-actions', btn('Publier', async () => { await act('au_gaps_34', 'decide', { ...p, status: 'approved' }); refreshLyrics(r.track); toast('Publié : c’est en ligne.'); await passages(box); }, '.btn-main'),
++            btn('Corriger et publier', async () => { const body = await ask('Corriger', 'Texte du passage', { ok: 'Publier', value: a.body, multiline: false, required: true }); if (!body) return; await act('au_gaps_34', 'decide', { ...p, body, status: 'approved' }); refreshLyrics(r.track); toast('Publié : c’est en ligne.'); await passages(box); }),
++            btn('Refuser', async () => { await act('au_gaps_34', 'decide', { ...p, status: 'rejected' }); toast('Réponse refusée.'); await passages(box); })));
++        return line;
++      }),
++      h('div.row-actions', h('button.btn.btn-soft.btn-sm', { type: 'button', text: 'Réécouter', onclick: () => openPassage(r.track, r.line, r.nth, () => passages(box)) })));
++    return card;
++  }) : [empty('Aucune réponse en attente.')]);
++  box.replaceChildren(list, h('div.tile', h('h3', { text: 'Marquer un passage' }), h('p', { text: 'Paroles déjà en ligne : choisis le morceau, puis touche toi-même les mots incompréhensibles.' }), h('label.field', h('span', { text: 'Morceau' }), pick),
++    h('div.row-actions', h('button.btn.btn-line', { type: 'button', text: 'Choisir les mots', onclick: () => markSheet(pick.value) }))));
++}
++
+ export async function signalements(box) {
+   const rows = (await act('au_moderation_v12', 'reports')) || [];
+   box.replaceChildren(h('div', { style: { display: 'grid', gap: '10px' } }, ...(rows.length ? rows.map((r) => {
+diff --git a/v26/js/pages/track.js b/v26/js/pages/track.js
+index 37ccab8..b8ec656 100644
+--- a/v26/js/pages/track.js
++++ b/v26/js/pages/track.js
+@@ -1,3 +1,5 @@
++import { SIGN, countSigns, gapsReady } from '../core/passages.js?v=202701012130';
++import { markSheet, signs } from '../ui/passage.js?v=202701012130';
+ import { rich } from '../ui/links.js?v=202701012130';
+ import { h, icon, fr } from '../core/dom.js?v=202701012130';
+ import { rpc, act } from '../core/api.js?v=202701012130';
+@@ -76,8 +78,10 @@ export default function trackPage(page, { key }, query) {
+     if (!data?.lines?.length) return h('div', data?.membersOnly ? h('p.empty', 'Les paroles de ce morceau sont réservées aux membres. ', h('a', { href: '#/compte', style: { color: 'var(--accent)', fontWeight: '600' }, text: 'Se connecter' })) : h('p.empty', { text: 'Les paroles de ce morceau ne sont pas encore disponibles.' }), contribute());
+     const notes = await loadNotes().catch(() => []);
+     const wrap = h('div.lyrics-read');
++    const again = () => { if (currentTab === 'paroles') select('paroles'); };
+     for (const [n, line] of data.lines.entries()) {
+       const p = h('p');
++      const text = (x) => signs(x, { key: t.key, line, from: countSigns(line.slice(0, Math.max(0, line.indexOf(x)))), make: fr, done: again });
+       // Le nom de la voix, à chaque changement.
+       const v = data.voices?.[n];
+       if (v && data.artists.length > 1) {
+@@ -87,12 +91,12 @@ export default function trackPage(page, { key }, query) {
+       const hit = notes.find((n) => n.quote && line.includes(n.quote.trim()));
+       if (hit) {
+         const i = line.indexOf(hit.quote.trim());
+-        p.append(fr(line.slice(0, i)), h('button', { type: 'button', style: { color: 'var(--accent)', textDecoration: 'underline', textDecorationStyle: 'dotted', textUnderlineOffset: '4px' }, text: hit.quote.trim(), onclick: () => select('explications') }), fr(line.slice(i + hit.quote.trim().length)));
++        p.append(...text(line.slice(0, i)), h('button', { type: 'button', style: { color: 'var(--accent)', textDecoration: 'underline', textDecorationStyle: 'dotted', textUnderlineOffset: '4px' }, text: hit.quote.trim(), onclick: () => select('explications') }), ...text(line.slice(i + hit.quote.trim().length)));
+       } else {
+         // Chœurs entre parenthèses : sous la ligne, en plus petit.
+         const parts = splitBacks(line);
+-        if (parts.mainText) p.append(fr(parts.mainText));
+-        if (parts.backText) p.append(h('span.back', { text: parts.backText }));
++        if (parts.mainText) p.append(...text(parts.mainText));
++        if (parts.backText) p.append(h('span.back', parts.backText.includes(SIGN) ? text(parts.backText) : parts.backText));
+       }
+       wrap.append(p);
+     }
+@@ -106,7 +110,7 @@ export default function trackPage(page, { key }, query) {
+       isCreator() ? h('button.btn.btn-danger.btn-sm', { type: 'button', text: 'Supprimer la synchronisation', onclick: async (e) => {
+         const b = e.currentTarget; b.disabled = true;
+         try { const m = await import('./studio/sync-tools.js?v=202701012130'); await m.deleteSync(t.key, () => { if (currentTab === 'paroles') select('paroles'); }); } catch (err) { toast(err.message); b.disabled = false; }
+-      } }) : null) : null, h('p.note', { style: { marginTop: '16px' }, text: data.synced ? 'Paroles synchronisées : elles défilent au rythme du chant dans le lecteur.' : 'Pas encore synchronisé : le lecteur fait défiler ce texte au rythme estimé.' }), contribute(data));
++      } }) : null) : null, h('p.note', { style: { marginTop: '16px' }, text: (data.lines.some((l) => l.includes(SIGN)) ? '« ⸬ » : personne n’a encore compris ce passage. Touche-le si toi, tu l’entends. ' : '') + (data.synced ? 'Paroles synchronisées : elles défilent au rythme du chant dans le lecteur.' : 'Pas encore synchronisé : le lecteur fait défiler ce texte au rythme estimé.') }), contribute(data), isCreator() && await gapsReady() ? h('div.row-actions', { style: { marginTop: '10px' } }, h('button.btn.btn-line.btn-sm', { type: 'button', text: 'Marquer un passage incompréhensible', onclick: () => markSheet(t.key, again) })) : null);
+   }
+ 
+   function loadNotes() {
+diff --git a/v26/js/ui/passage.js b/v26/js/ui/passage.js
+new file mode 100644
+index 0000000..c851e22
+--- /dev/null
++++ b/v26/js/ui/passage.js
+@@ -0,0 +1,147 @@
++// 27.3 : fenêtres des passages incompréhensibles « ⸬ ».
++import { h, icon } from '../core/dom.js?v=202701012130';
++import { act } from '../core/api.js?v=202701012130';
++import { account } from '../core/account.js?v=202701012130';
++import * as cat from '../core/catalog.js?v=202701012130';
++import * as player from '../core/player.js?v=202701012130';
++import { getLyrics, isSung } from '../core/lyrics.js?v=202701012130';
++import { thanks } from '../core/creator.js?v=202701012130';
++import { SIGN, countSigns, gapsReady, markWords, refreshLyrics, spoken } from '../core/passages.js?v=202701012130';
++import { sheet, toast } from './overlay.js?v=202701012130';
++
++/** Texte dont chaque « ⸬ » est un bouton. `make` habille le reste du texte ; `from` = nombre de signes déjà passés dans la phrase. */
++export function signs(text, { key, line, from = 0, make = (x) => x, done }) {
++  return text.split(SIGN).flatMap((part, i) => [
++    i ? h('button.gap-sign', { type: 'button', text: SIGN, 'aria-label': 'Passage à trouver : proposer le texte', onclick: () => openPassage(key, line, from + i - 1, done) }) : null,
++    part ? make(part) : null]).filter((x) => x != null);
++}
++
++/** Réécoute d'une phrase : de son début à sa fin, puis silence. Renvoie de quoi tout arrêter. */
++function replayer(key, from, to) {
++  const el = player.el;
++  const mine = () => player.current()?.key === key;
++  const resume = mine() && player.isPlaying();
++  let on = false, used = false;
++  const tick = () => { if (on && mine() && el.currentTime >= to) { on = false; el.pause(); } };
++  const start = () => { el.removeEventListener('loadedmetadata', start); player.seek(from); on = true; el.play().catch(() => {}); };
++  el.addEventListener('timeupdate', tick);
++  return {
++    play() {
++      used = true; on = false;
++      if (mine() && el.readyState > 0) start();
++      else { el.addEventListener('loadedmetadata', start); if (!mine()) player.playKey(key); else el.play().catch(() => {}); }
++    },
++    stop() { el.removeEventListener('timeupdate', tick); el.removeEventListener('loadedmetadata', start); if (!used || !mine()) return; if (resume) el.play().catch(() => {}); else el.pause(); },
++  };
++}
++
++/** Toucher un « ⸬ » : réécouter la phrase et écrire ce qu'on entend. */
++export async function openPassage(key, line, nth, done) {
++  line = line.trim();
++  if (!(await gapsReady())) { toast('Impossible de proposer un texte pour le moment. Vérifie ta connexion.'); return; }
++  let audio = null;
++  sheet('Passage à trouver', async (b, s) => {
++    b.append(h('div.loading', h('div.spin', { role: 'status', 'aria-label': 'Chargement' })));
++    const [data, mine] = await Promise.all([getLyrics(key).catch(() => null), account() ? act('au_gaps_34', 'mine').catch(() => []) : []]);
++    if (!b.isConnected) return;
++    const i = data?.lines?.findIndex((l) => l.trim() === line) ?? -1;
++    const t = cat.track(key), around = (n) => (data?.lines?.[n] ? h('p.gap-near', { text: data.lines[n] }) : null);
++    const parts = line.split(SIGN);
++    const shown = h('p.gap-line', { 'aria-label': spoken(line) }, parts.flatMap((x, n) => [n ? h('span' + (n - 1 === nth ? '.gap-here' : ''), { text: SIGN }) : null, x]).filter(Boolean));
++    let listen = null;
++    if (data?.synced && i >= 0) {
++      const curve = data.curves?.[i], end = (Array.isArray(curve) && curve.length > 1 ? curve.at(-1)[1] : data.ends?.[i]) || data.times[i + 1] || data.times[i] + 6;
++      audio = replayer(key, Math.max(0, data.times[i] - .4), Math.max(end, data.times[i] + 1) + .35);
++      listen = h('button.btn.btn-line', { type: 'button', onclick: () => audio.play() }, icon('play'), h('span', { text: 'Réécouter ce passage' }));
++    } else if (player.current()?.key !== key) listen = h('button.btn.btn-line', { type: 'button', onclick: () => player.playKey(key) }, icon('play'), h('span', { text: 'Écouter le morceau' }));
++    const box = h('div.gap-box', h('p.note', { text: (t?.title || 'Morceau') + (t ? ' · ' + t.volume.label : '') }), h('div.gap-quote', around(i - 1), shown, around(i + 1)), listen ? h('div.row-actions', listen) : null);
++    if (!account()) {
++      box.append(h('p', { text: 'Tu comprends ce qui est dit ? Connecte-toi pour proposer le vrai texte.' }), h('div.row-actions', h('a.btn.btn-main', { href: '#/compte', onclick: () => s.close(), text: 'Se connecter' })));
++      b.replaceChildren(box); return;
++    }
++    const sent = (mine || []).find((r) => r.track === key && r.line === line && r.nth === nth);
++    const input = h('input.input', { maxlength: '120', autocomplete: 'off', value: sent?.body || '', placeholder: 'Seulement les mots qui manquent' });
++    const msg = h('p.note', { role: 'alert', style: { color: 'var(--danger)' } });
++    const send = h('button.btn.btn-main', { type: 'submit', text: sent ? 'Modifier ma réponse' : 'Envoyer' });
++    const show = () => { const el = shown.querySelector('.gap-here'); el.textContent = input.value.trim() || SIGN; el.classList.toggle('filled', !!input.value.trim()); };
++    input.addEventListener('input', show);
++    box.append(h('form.gap-form', { onsubmit: async (e) => {
++      e.preventDefault();
++      const body = input.value.trim();
++      if (!body) { input.focus(); return; }
++      send.disabled = true; msg.textContent = '';
++      try {
++        const r = await act('au_gaps_34', 'propose', { track: key, line, nth, body });
++        s.close(); toast(thanks('Merci ! Ta réponse sera vérifiée avant d’apparaître dans les paroles.', r?.direct));
++        if (r?.direct) { refreshLyrics(key); done?.(); }
++      } catch (err) { msg.textContent = err.message; send.disabled = false; }
++    } }, h('label.field', h('span', { text: 'Qu’est-ce que tu entends ?' }), input), msg, h('div.row-actions', send)));
++    b.replaceChildren(box); show();
++    if (matchMedia('(pointer:fine)').matches) input.focus({ preventScroll: true });
++  }, { onClose: () => audio?.stop() });
++}
++
++/** Choix des mots, à la main : aucun n'est touché d'avance. lines() rend les phrases avec « ⸬ » à la place des mots choisis. */
++export function wordPicker(lines, onchange) {
++  const picked = lines.map(() => new Set());
++  const el = h('div.gap-pick', lines.map((line, i) => {
++    if (!isSung(line)) return h('p.gap-head', { text: line.trim() || '\u00a0' });
++    let n = -1;
++    return h('p', line.split(/(\s+)/).filter(Boolean).map((w) => {
++      if (/^\s+$/.test(w)) return ' ';
++      const k = ++n;
++      if (w.includes(SIGN)) return h('span.gap-old', { text: w });
++      return h('button', { type: 'button', text: w, 'aria-pressed': 'false', onclick: (e) => {
++        const on = !picked[i].has(k); if (on) picked[i].add(k); else picked[i].delete(k);
++        e.currentTarget.setAttribute('aria-pressed', String(on)); onchange?.(count());
++      } });
++    }));
++  }));
++  const made = () => lines.map((l, i) => (picked[i].size ? markWords(l, picked[i]) : l));
++  const count = () => made().reduce((n, l, i) => n + countSigns(l) - countSigns(lines[i]), 0);
++  return { el, lines: made, count };
++}
++const howMany = (n) => (n ? n + ' passage' + (n > 1 ? 's' : '') + ' choisi' + (n > 1 ? 's' : '') : 'Aucun passage choisi');
++
++/** Avant l'envoi de paroles. Renvoie le texte à envoyer, ou null si la personne revient en arrière. */
++export async function askPassages(box, text) {
++  if (!(await gapsReady())) return text;
++  const form = box.firstElementChild;
++  return new Promise((resolve) => {
++    const step = h('div.gap-box');
++    const end = (v) => { step.remove(); form.hidden = false; resolve(v); };
++    const question = () => step.replaceChildren(
++      h('h3', { tabindex: '-1', text: 'Un passage est incompréhensible ?' }),
++      h('p', { text: 'Si tu n’as pas compris un mot ou une phrase, montre-nous où. Il sera remplacé par « ⸬ », et quelqu’un d’autre pourra proposer le vrai texte.' }),
++      h('div.row-actions', h('button.btn.btn-main', { type: 'button', text: 'Non, envoyer', onclick: () => end(text) }), h('button.btn.btn-line', { type: 'button', text: 'Oui, le montrer', onclick: choose }), h('button.btn.btn-soft', { type: 'button', text: 'Retour', onclick: () => end(null) })));
++    const choose = () => {
++      const state = h('span.note', { role: 'status', text: howMany(0) }), ok = h('button.btn.btn-main', { type: 'button', disabled: true, text: 'Envoyer', onclick: () => end(pick.lines().join('\n')) });
++      const pick = wordPicker(text.split('\n'), (n) => { state.textContent = howMany(n); ok.disabled = !n; });
++      step.replaceChildren(h('h3', { tabindex: '-1', text: 'Touche les mots que tu n’as pas compris' }), h('p.note', { text: 'Plusieurs mots qui se suivent ne font qu’un seul passage. Touche encore un mot pour l’enlever.' }), pick.el,
++        h('div.gap-bar', state, h('div.row-actions', ok, h('button.btn.btn-soft', { type: 'button', text: 'Retour', onclick: question }))));
++      step.querySelector('h3').focus();
++    };
++    form.hidden = true; box.append(step); question(); step.querySelector('h3').focus();
++    const gone = new MutationObserver(() => { if (!box.isConnected) { gone.disconnect(); resolve(null); } });
++    gone.observe(document.body, { childList: true });
++  });
++}
++
++/** Créateur et modération : marquer à la main un passage de paroles déjà en ligne. */
++export function markSheet(key, done) {
++  sheet('Marquer un passage', async (b, s) => {
++    b.append(h('div.loading', h('div.spin', { role: 'status', 'aria-label': 'Chargement' })));
++    const data = await getLyrics(key).catch(() => null);
++    if (!data?.lines?.length) { b.replaceChildren(h('p.empty', { text: 'Les paroles de ce morceau ne sont pas disponibles.' })); return; }
++    const state = h('span.note', { role: 'status', text: howMany(0) });
++    const ok = h('button.btn.btn-main', { type: 'button', disabled: true, text: 'Remplacer par ' + SIGN, onclick: async () => {
++      ok.disabled = true;
++      const made = pick.lines(), seen = new Map(), edits = [];
++      data.lines.forEach((l, i) => { const line = l.trim(), occ = seen.get(line) || 0; seen.set(line, occ + 1); if (made[i] !== l) edits.push({ line, text: made[i].trim(), occ }); });
++      try { await act('au_gaps_34', 'mark', { track: key, edits }); s.close(); refreshLyrics(key); toast('C’est en ligne : tout le monde peut maintenant aider à trouver.'); done?.(); }
++      catch (err) { toast(err.message); ok.disabled = false; }
++    } });
++    const pick = wordPicker(data.lines, (n) => { state.textContent = howMany(n); ok.disabled = !n; });
++    b.replaceChildren(h('div.gap-box', h('p.note', { text: 'Touche les mots incompréhensibles de « ' + (cat.track(key)?.title || key) + ' ». Le reste du texte et la synchronisation ne bougent pas.' }), pick.el, h('div.gap-bar', state, h('div.row-actions', ok))));
++  });
++}
+diff --git a/v26/js/ui/shell.js b/v26/js/ui/shell.js
+index 92d0a83..a73dfe3 100644
+--- a/v26/js/ui/shell.js
++++ b/v26/js/ui/shell.js
+@@ -1,4 +1,6 @@
+ // En-tête, onglets, mini-lecteur et lecteur plein écran.
++import { SIGN, spoken } from '../core/passages.js?v=202701012130';
++import { openPassage } from './passage.js?v=202701012130';
+ import { h, icon, clock } from '../core/dom.js?v=202701012130';
+ import { on } from '../core/bus.js?v=202701012130';
+ import * as player from '../core/player.js?v=202701012130';
+@@ -306,6 +308,7 @@ export function buildShell(app) {
+         // 27.2 : le texte gris ne change jamais. Chaque mot porte par-dessus une copie blanche (.wd::after) qu'un voile doux dévoile
+         // en glissant (voir fillLine) : le surlignage est une couche à part, sans conflit avec les lettres (idée d'Iloan).
+         const letters = lineLetters(text);
++        const canAsk = /^\d+:\d+$/.test(t.key); // musique importée : personne d'autre ne peut répondre
+         const words = [];
+         const row = (list, cls) => {
+           if (!list.length) return null;
+@@ -318,15 +321,19 @@ export function buildShell(app) {
+               if (word && /^[?!:;»]$/.test(list[k + 1]?.ch || '')) { word.dataset.w += ' '; continue; }
+               word = null; out.push(document.createTextNode(' ')); continue;
+             }
+-            if (!word) { word = h('span.wd'); word.dataset.w = ''; word._at = at; words.push(word); out.push(word); }
++            if (!word) { word = h('span.wd'); word.dataset.w = ''; word._at = word._i = at; words.push(word); out.push(word); }
+             word.dataset.w += ch; word._n = at + 1 - word._at;
+           }
+-          for (const w of words) w.textContent = w.dataset.w;
++          for (const w of words) { w.textContent = w.dataset.w; if (canAsk && w.dataset.w.includes(SIGN)) w.classList.add('gap'); }
+           return h('span.' + cls, { 'aria-hidden': 'true' }, out);
+         };
+         const v = voices[i];
+         const b = h('button.ly' + (data.blocks ? '.blocks' : '') + (v?.side === 'right' ? '.v-right' : '') + (v?.color ? '.v-color' : ''),
+-          { type: 'button', role: 'listitem', 'aria-label': (v && voices.some((x) => x && x !== v) ? v.name + ' : ' : '') + text, onclick: () => { if (data.synced) { player.seek(data.times[i]); follow = true; clearTimeout(refollow); } } },
++          { type: 'button', role: 'listitem', 'aria-label': (v && voices.some((x) => x && x !== v) ? v.name + ' : ' : '') + spoken(text), onclick: (e) => {
++            // 27.3 : « ⸬ » a sa propre zone de toucher, il ne déplace jamais la musique.
++            const gap = e.target.closest('.wd.gap');
++            if (gap) { openPassage(t.key, text, [...b.querySelectorAll('.wd.gap')].sort((x, y) => x._i - y._i).indexOf(gap)); return; }
++            if (data.synced) { player.seek(data.times[i]); follow = true; clearTimeout(refollow); } } },
+           row(letters.main, 'ly-main'), row(letters.back, 'ly-back'));
+         if (v?.color) b.style.setProperty('--vc', v.color);
+         if (letters.back.length) { b.classList.add('has-back'); if (!letters.main.length) b.classList.add('only-back'); backs.push({ b, el: b.lastElementChild, i, span: null, on: false, extra: 0 }); }
+diff --git a/work/refonte-26/serveur-27.3/migration-passages.sql b/work/refonte-26/serveur-27.3/migration-passages.sql
+new file mode 100644
+index 0000000..09c90f9
+--- /dev/null
++++ b/work/refonte-26/serveur-27.3/migration-passages.sql
+@@ -0,0 +1,180 @@
++-- Avant l'usine 27.3 : passages incompréhensibles « ⸬ » — à installer seulement avec l'accord d'Iloan.
++-- Le signe vit directement dans le texte des paroles. Une personne qui comprend le passage propose le vrai texte ;
++-- le créateur ou la modération tranche ; le texte prend alors la place du signe, sans perdre la synchronisation.
++-- Rien n'est cherché ni marqué automatiquement. Aucune table ni fonction existante n'est modifiée.
++
++create table if not exists public.au_gap_answers_34 (
++  id bigint generated always as identity primary key,
++  track_key text not null check (length(track_key) between 3 and 20),
++  line text not null check (length(line) between 1 and 2000),
++  nth integer not null check (nth between 0 and 50),
++  body text not null check (length(body) between 1 and 120),
++  user_id uuid not null references auth.users(id) on delete cascade,
++  status text not null default 'pending' check (status in ('pending','approved','rejected')),
++  created_at timestamptz not null default now(), decided_at timestamptz);
++create unique index if not exists au_gap_answers_34_one on public.au_gap_answers_34 (user_id, track_key, md5(line), nth) where status = 'pending';
++create index if not exists au_gap_answers_34_todo on public.au_gap_answers_34 (track_key) where status = 'pending';
++alter table public.au_gap_answers_34 enable row level security;
++revoke all on public.au_gap_answers_34 from public, anon, authenticated;
++
++/* Phrase où le n-ième « ⸬ » (à partir de 0) est remplacé ; vide (null) s'il n'existe pas. */
++create or replace function au_private.gap_put_34(line text, nth integer, body text) returns text
++language sql immutable set search_path to '' as $f$
++  select case when nth >= 0 and cardinality(a) >= nth + 2 then array_to_string(a[1:nth+1], '⸬') || body || array_to_string(a[nth+2:], '⸬') end
++  from (select string_to_array(line, '⸬') a) q;
++$f$;
++
++/* Repères [lettre, seconde] d'une phrase dont un passage change : avant le passage rien ne bouge, après il est seulement décalé. */
++create or replace function au_private.gap_curve_34(curve jsonb, was text, now_ text) returns jsonb
++language plpgsql immutable set search_path to '' as $f$
++declare lo integer := length(was); ln integer := length(now_); a integer := 0; z integer := 0; r jsonb := '[]'; n integer; i integer; x numeric; y numeric; t numeric; px numeric := -1;
++begin
++  if jsonb_typeof(curve) is distinct from 'array' or jsonb_array_length(curve) < 2 or was = now_ then return curve; end if;
++  while a < least(lo, ln) and substr(was, a+1, 1) = substr(now_, a+1, 1) loop a := a + 1; end loop;
++  while z < least(lo, ln) - a and substr(was, lo-z, 1) = substr(now_, ln-z, 1) loop z := z + 1; end loop;
++  n := jsonb_array_length(curve);
++  for i in 0..n-2 loop
++    x := (curve->i->>0)::numeric; t := (curve->i->>1)::numeric;
++    y := case when x <= a then x when x >= lo - z then x + (ln - lo) else a + (x - a) * (ln - z - a) / (lo - z - a) end;
++    if y > px and y < ln then r := r || jsonb_build_array(jsonb_build_array(round(y, 3), t)); px := y; end if;
++  end loop;
++  return r || jsonb_build_array(jsonb_build_array(ln, curve->(n-1)->1));
++end $f$;
++
++/* Change des phrases précises partout où le morceau les garde (catalogue, synchronisation, qui chante quoi).
++   edits = [{line, text, occ}] ; occ = numéro de la phrase parmi celles qui sont identiques (à partir de 0), absent = toutes.
++   Le nombre de phrases ne change jamais : aucun temps de synchronisation n'est perdu. */
++create or replace function au_private.line_edits_34(k text, edits jsonb, actor uuid) returns integer
++language plpgsql security definer set search_path to '' as $f$
++declare txt text; neuf text; p public.au_sync_published; cp record; nl jsonb; cv jsonb; d jsonb; same boolean; done integer := 0;
++begin
++  if jsonb_typeof(edits) is distinct from 'array' or jsonb_array_length(edits) not between 1 and 200 then raise exception 'Demande invalide.'; end if;
++  if exists (select 1 from jsonb_array_elements(edits) e where length(btrim(coalesce(e->>'text',''))) not between 1 and 2000 or coalesce(e->>'line','') = '' or e->>'text' ~ E'[\r\n]'
++    or public.au_lyric_heading(e->>'text') or btrim(e->>'text') ~ '^\[.*\]$') then raise exception 'Ce texte ne peut pas remplacer la phrase.'; end if;
++  perform pg_advisory_xact_lock(712830, split_part(k, ':', 1)::integer);
++  perform pg_advisory_xact_lock(hashtextextended(k, 2061));
++
++  -- Texte du catalogue (ou sa correction acceptée)
++  select coalesce((select body from au_private.release22_lyrics where track = k and btrim(body) <> ''),
++    (select t->>'lyrics' from public.au_catalog c cross join lateral jsonb_array_elements(c.published->'tracks') t where c.number::text || ':' || (t->>'number') = k limit 1)) into txt;
++  if btrim(coalesce(txt, '')) <> '' then
++    select string_agg(coalesce((select e->>'text' from jsonb_array_elements(edits) e where e->>'line' = btrim(l.s) and (e->>'occ' is null or (e->>'occ')::integer = l.n) limit 1), l.s), chr(10) order by l.o) into neuf
++      from (select s, o, row_number() over (partition by btrim(s) order by o) - 1 n from regexp_split_to_table(txt, E'\r?\n') with ordinality q(s, o)) l;
++    if neuf is distinct from replace(txt, E'\r\n', chr(10)) then
++      perform au_private.catalog_lyrics_27(k, neuf, actor);
++      delete from au_private.release22_lyrics where track = k;
++      done := done + 1;
++    else neuf := txt; end if;
++  end if;
++
++  -- Synchronisation en ligne
++  select * into p from public.au_sync_published where track_key = k for update;
++  if found then
++    select jsonb_agg(coalesce((select e->>'text' from jsonb_array_elements(edits) e where e->>'line' = btrim(l.s) and (e->>'occ' is null or (e->>'occ')::integer = l.n) limit 1), l.s) order by l.o) into nl
++      from (select s, o, row_number() over (partition by btrim(s) order by o) - 1 n from jsonb_array_elements_text(p.lines) with ordinality q(s, o)) l;
++    same := p.source_hash = md5(public.au_lyric_lines(txt)::text);
++    if nl is distinct from p.lines then
++      cv := p.curves;
++      if jsonb_typeof(p.curves) = 'array' then
++        select jsonb_agg(au_private.gap_curve_34(q.c, p.lines->>(q.o::integer-1), nl->>(q.o::integer-1)) order by q.o) into cv from jsonb_array_elements(p.curves) with ordinality q(c, o);
++      end if;
++      if p.studio_data is not null then
++        d := au_private.studio_validate_19(p.studio_data || jsonb_build_object('lines', nl) || case when p.sync_mode = 'highlight' then jsonb_build_object('curves', cv) else '{}'::jsonb end);
++      end if;
++      update public.au_sync_published set lines = nl, curves = cv, studio_data = d, revision = revision + 1, updated_at = now() where track_key = k;
++      done := done + 1;
++    end if;
++    if same and neuf is not null then update public.au_sync_published set source_hash = md5(public.au_lyric_lines(neuf)::text) where track_key = k; end if;
++  end if;
++
++  -- Qui chante quoi : l'attribution suit le texte
++  for cp in select id, lines from public.au_couplets_27 where track_key = k and status in ('published','pending') for update loop
++    select jsonb_agg(coalesce((select e->>'text' from jsonb_array_elements(edits) e where e->>'line' = btrim(l.s) and (e->>'occ' is null or (e->>'occ')::integer = l.n) limit 1), l.s) order by l.o) into nl
++      from (select s, o, row_number() over (partition by btrim(s) order by o) - 1 n from jsonb_array_elements_text(cp.lines) with ordinality q(s, o)) l;
++    if nl is distinct from cp.lines then update public.au_couplets_27 set lines = nl where id = cp.id; end if;
++  end loop;
++  return done;
++end $f$;
++
++/* Phrases d'un morceau qui portent encore un « ⸬ », telles que le lecteur les affiche. */
++create or replace function au_private.gap_lines_34() returns table(track_key text, line text, ord bigint)
++language sql stable security definer set search_path to '' as $f$
++  with t as (select c.number::text || ':' || (x->>'number') k, x->>'lyrics' body from public.au_catalog c cross join lateral jsonb_array_elements(case when jsonb_typeof(c.published->'tracks') = 'array' then c.published->'tracks' else '[]'::jsonb end) x)
++  select s.track_key, btrim(q.l), min(q.o) from t join public.au_sync_published s on s.track_key = t.k cross join lateral jsonb_array_elements_text(s.lines) with ordinality q(l, o) where q.l like '%⸬%' group by 1, 2
++  union all
++  select t.k, btrim(q.l), min(q.o) from t left join au_private.release22_lyrics r on r.track = t.k
++    cross join lateral regexp_split_to_table(coalesce(nullif(btrim(r.body), ''), t.body, ''), E'\r?\n') with ordinality q(l, o)
++    where q.l like '%⸬%' and not exists (select 1 from public.au_sync_published s where s.track_key = t.k) group by 1, 2;
++$f$;
++
++create or replace function public.au_gaps_34(p_action text, p jsonb default '{}'::jsonb) returns jsonb
++language plpgsql security definer set search_path to '' as $f$
++declare u uuid; k text := coalesce(p->>'track', ''); v_line text := btrim(coalesce(p->>'line', '')); n integer := case when coalesce(p->>'nth', '') ~ '^\d{1,2}$' then (p->>'nth')::integer end;
++  v_body text := btrim(regexp_replace(coalesce(p->>'body', ''), '\s+', ' ', 'g')); neuf text; v bigint; r jsonb;
++begin
++  if p is null or jsonb_typeof(p) <> 'object' or octet_length(p::text) > 200000 then raise exception 'Demande invalide.'; end if;
++  perform public.au_maintenance_check_19(case when p_action = 'list' then 'paroles' else 'lyrics_contributions' end);
++
++  -- Tout le monde : où sont les passages à trouver (jamais les réponses proposées).
++  if p_action = 'list' then
++    return coalesce((select jsonb_agg(jsonb_build_object('track', track_key, 'line', line) order by split_part(track_key, ':', 1)::integer, split_part(track_key, ':', 2)::integer, ord) from au_private.gap_lines_34()), '[]'::jsonb);
++  end if;
++
++  u := public.au_social_member();
++  if p_action = 'mine' then
++    return coalesce((select jsonb_agg(jsonb_build_object('track', track_key, 'line', line, 'nth', nth, 'body', body)) from public.au_gap_answers_34 where user_id = u and status = 'pending'), '[]'::jsonb);
++  end if;
++
++  if p_action in ('propose', 'decide') then
++    if n is null or not exists (select 1 from au_private.gap_lines_34() g where g.track_key = k and g.line = v_line) or au_private.gap_put_34(v_line, n, '') is null then
++      raise exception 'Ce passage a déjà été trouvé, ou les paroles ont changé. Actualise la page.'; end if;
++    if p_action = 'propose' or p->>'status' = 'approved' then
++      if length(v_body) not between 1 and 120 then raise exception 'Écris le passage (120 signes au plus).'; end if;
++      if v_body ~ '[][⸬]' or v_body !~ '[[:alnum:]]' then raise exception 'Écris les mots que tu entends, sans signe spécial.'; end if;
++    end if;
++  end if;
++
++  if p_action = 'propose' and not public.au_is_creator() then
++    perform public.au_social_rate(u, 'gap-answer', 60, 86400);
++    update public.au_gap_answers_34 set body = v_body, created_at = now() where user_id = u and track_key = k and line = v_line and nth = n and status = 'pending' returning id into v;
++    if v is null then insert into public.au_gap_answers_34(track_key, line, nth, body, user_id) values (k, v_line, n, v_body, u) returning id into v; end if;
++    return jsonb_build_object('id', v, 'direct', false);
++  end if;
++
++  if p_action <> 'propose' and not public.au_can_review() then raise exception 'Accès réservé à la modération.'; end if;
++
++  if p_action = 'queue' then
++    -- Les réponses identiques (sans compter majuscules et ponctuation) sont regroupées.
++    with a as (select x.*, regexp_replace(lower(x.body), '[^[:alnum:]]+', '', 'g') norm from public.au_gap_answers_34 x join au_private.gap_lines_34() g on g.track_key = x.track_key and g.line = x.line where x.status = 'pending'),
++      b as (select track_key, line, nth, norm, count(*) votes, min(id) first, (array_agg(body order by id))[1] body, (array_agg(user_id order by id))[1] who from a group by 1, 2, 3, 4)
++    select coalesce(jsonb_agg(z order by (z->>'first')::bigint), '[]'::jsonb) into r from (
++      select jsonb_build_object('track', track_key, 'line', line, 'nth', nth, 'first', min(first), 'answers', jsonb_agg(jsonb_build_object('body', body, 'votes', votes, 'author', public.au_profile_public(who)) order by votes desc, first)) z from b group by track_key, line, nth) q;
++    return r;
++
++  elsif p_action = 'propose' or (p_action = 'decide' and p->>'status' = 'approved') then
++    neuf := au_private.gap_put_34(v_line, n, v_body);
++    if au_private.line_edits_34(k, jsonb_build_array(jsonb_build_object('line', v_line, 'text', neuf)), u) = 0 then raise exception 'Les paroles ont changé. Actualise la page.'; end if;
++    update public.au_gap_answers_34 set status = case when regexp_replace(lower(body), '[^[:alnum:]]+', '', 'g') = regexp_replace(lower(v_body), '[^[:alnum:]]+', '', 'g') then 'approved' else 'rejected' end, decided_at = now()
++      where track_key = k and line = v_line and nth = n and status = 'pending';
++    -- Les réponses données pour un autre passage de la même phrase restent valables.
++    update public.au_gap_answers_34 set line = neuf, nth = nth - case when nth > n then 1 else 0 end where track_key = k and line = v_line and status = 'pending';
++    return jsonb_build_object('ok', true, 'direct', true);
++
++  elsif p_action = 'decide' and p->>'status' = 'rejected' then
++    update public.au_gap_answers_34 set status = 'rejected', decided_at = now() where track_key = k and line = v_line and nth = n and status = 'pending'
++      and regexp_replace(lower(body), '[^[:alnum:]]+', '', 'g') = regexp_replace(lower(v_body), '[^[:alnum:]]+', '', 'g');
++    return jsonb_build_object('ok', true);
++
++  elsif p_action = 'mark' then
++    -- Passages touchés à la main dans des paroles déjà en ligne : seul « ⸬ » peut prendre la place de mots, rien d'autre ne change.
++    if jsonb_typeof(p->'edits') is distinct from 'array' or exists (select 1 from jsonb_array_elements(p->'edits') e where coalesce(e->>'text', '') not like '%⸬%' or coalesce(e->>'occ', '') !~ '^\d{1,3}$'
++      or not coalesce(e->>'line', '') like replace(replace(replace(replace(e->>'text', '\', '\\'), '%', '\%'), '_', '\_'), '⸬', '_%')) then raise exception 'Demande invalide.'; end if;
++    if au_private.line_edits_34(k, p->'edits', u) = 0 then raise exception 'Les paroles ont changé. Actualise la page.'; end if;
++    return jsonb_build_object('ok', true);
++  end if;
++  raise exception 'Action inconnue.';
++end $f$;
++
++revoke all on function au_private.gap_put_34(text, integer, text), au_private.gap_curve_34(jsonb, text, text), au_private.line_edits_34(text, jsonb, uuid), au_private.gap_lines_34() from public, anon, authenticated;
++revoke all on function public.au_gaps_34(text, jsonb) from public;
++grant execute on function public.au_gaps_34(text, jsonb) to anon, authenticated;
+diff --git a/work/refonte-26/serveur-27.3/signe.py b/work/refonte-26/serveur-27.3/signe.py
+new file mode 100644
+index 0000000..01fb0ff
+--- /dev/null
++++ b/work/refonte-26/serveur-27.3/signe.py
+@@ -0,0 +1,16 @@
++# Mini-police qui ne contient que « ⸬ » (absent de beaucoup de téléphones). Dessin original : quatre points.
++import base64
++from fontTools.fontBuilder import FontBuilder
++from fontTools.pens.ttGlyphPen import TTGlyphPen
++def dot(p,x,y,r=78):
++    k=r*.414
++    p.moveTo((x+r,y))
++    for a,b in (((x+r,y-k),(x+k,y-r)),((x-k,y-r),(x-r,y-k)),((x-r,y+k),(x-k,y+r)),((x+k,y+r),(x+r,y+k))): p.qCurveTo(a,b,{0:(x+r,y)}.get(1,None) or ((x,y-r) if b==(x+k,y-r) else (x-r,y) if b==(x-r,y-k) else (x,y+r) if b==(x-k,y+r) else (x+r,y)))
++    p.closePath()
++p=TTGlyphPen(None)
++for x in (170,450):
++    for y in (130,410): dot(p,x,y)
++g=p.glyph(); e=TTGlyphPen(None).glyph()
++f=FontBuilder(1000,isTTF=True); f.setupGlyphOrder(['.notdef','s']); f.setupCharacterMap({0x2E2C:'s'}); f.setupGlyf({'.notdef':e,'s':g})
++f.setupHorizontalMetrics({'.notdef':(620,0),'s':(620,92)}); f.setupHorizontalHeader(ascent=800,descent=-200); f.setupNameTable({'familyName':'AU Signe','styleName':'Regular'}); f.setupOS2(sTypoAscender=800,sTypoDescender=-200,usWinAscent=800,usWinDescent=200); f.setupPost(keepGlyphNames=False)
++f.save('/tmp/signe.ttf'); print(base64.b64encode(open('/tmp/signe.ttf','rb').read()).decode())
+diff --git a/work/refonte-26/serveur-27.3/test-local.sql b/work/refonte-26/serveur-27.3/test-local.sql
+new file mode 100644
+index 0000000..ffde751
+--- /dev/null
++++ b/work/refonte-26/serveur-27.3/test-local.sql
+@@ -0,0 +1,70 @@
++-- Essai sur une base locale jetable : psql -f test-local.sql (depuis ce dossier). Jamais sur le vrai serveur.
++\set ON_ERROR_STOP on
++create role anon; create role authenticated; create schema auth; create schema au_private; create table auth.users(id uuid primary key);
++insert into auth.users select ('00000000-0000-0000-0000-00000000000'||i)::uuid from generate_series(1,4) i;
++create function auth.uid() returns uuid language sql as $$select nullif(current_setting('t.u',true),'')::uuid$$;
++create function au_is_creator() returns boolean language sql as $$select coalesce(auth.uid()='00000000-0000-0000-0000-000000000001',false)$$;
++create function au_can_review() returns boolean language sql as $$select public.au_is_creator()$$;
++create function au_social_member() returns uuid language plpgsql as $$begin if auth.uid() is null then raise exception 'Connecte-toi';end if;return auth.uid();end$$;
++create function au_social_rate(uuid,text,integer,integer) returns void language sql as $$select$$;
++create function au_maintenance_check_19(text) returns void language sql as $$select$$;
++create function au_profile_public(uuid) returns jsonb language sql as $$select jsonb_build_object('nickname','M')$$;
++create function au_lyric_heading(s text) returns boolean language sql as $$select btrim(s) ~* '^[\[(]?(refrain|couplet|intro)[\])]?$'$$;
++create function au_lyric_lines(t text) returns jsonb language sql as $$select coalesce(jsonb_agg(btrim(l) order by o),'[]') from regexp_split_to_table(coalesce(t,''),E'\r?\n') with ordinality q(l,o) where btrim(l)<>'' and not public.au_lyric_heading(l)$$;
++create table au_catalog(number integer primary key,published jsonb,draft jsonb,revision int default 1);
++create table au_private.release22_lyrics(track text primary key,body text);
++create table au_sync_published(track_key text primary key,source_hash text,lines jsonb,times jsonb,curves jsonb,sync_mode text,studio_data jsonb,revision int default 1,updated_at timestamptz);
++create table au_couplets_27(id bigint generated always as identity,track_key text,lines jsonb,status text);
++create function au_private.catalog_lyrics_27(k text,txt text,actor uuid) returns void language sql as $$update public.au_catalog set published=jsonb_set(published,'{tracks}',(select jsonb_agg(case when x->>'number'=split_part(k,':',2) then x||jsonb_build_object('lyrics',txt) else x end order by o) from jsonb_array_elements(published->'tracks') with ordinality e(x,o))) where number=split_part(k,':',1)::int$$;
++-- mêmes règles que le vrai serveur : repères strictement croissants, du premier au dernier signe
++create function au_private.studio_validate_19(d jsonb) returns jsonb language plpgsql as $$declare i int;c jsonb;j int;begin
++ if d->>'sync_mode'='highlight' then for i in 0..jsonb_array_length(d->'lines')-1 loop c:=d->'curves'->i;
++  if (c->0->>0)::numeric<>0 or (c->-1->>0)::numeric<>length(d->'lines'->>i) then raise exception 'bords phrase %: % / %',i,c,d->'lines'->>i;end if;
++  for j in 1..jsonb_array_length(c)-1 loop if (c->j->>0)::numeric<=(c->(j-1)->>0)::numeric or (c->j->>1)::numeric<=(c->(j-1)->>1)::numeric then raise exception 'ordre %',c;end if;end loop;end loop;end if;return d;end$$;
++insert into au_catalog values(1,jsonb_build_object('tracks',jsonb_build_array(
++ jsonb_build_object('number',1,'lyrics',E'[Refrain]\nA XXX fin\nB tranquille\n\nA XXX fin'),
++ jsonb_build_object('number',2,'lyrics',E'Une ⸬ et ⸬ là\nAutre'))),null);
++insert into au_sync_published select '1:1',md5(l::text),l,'[1,5,9]',c,'highlight',jsonb_build_object('lines',l,'times','[1,5,9]'::jsonb,'curves',c,'sync_mode','highlight')
++ from (select au_lyric_lines(E'A XXX fin\nB tranquille\nA XXX fin') l,'[[[0,1],[2,2],[3,2.3],[5,3],[6,3.5],[9,4]],[[0,5],[12,8]],[[0,9],[2,10],[5,11],[6,11.5],[9,12]]]'::jsonb c) q;
++insert into au_couplets_27(track_key,lines,status) values('1:1',au_lyric_lines(E'A XXX fin\nB tranquille\nA XXX fin'),'published');
++\i migration-passages.sql
++\i migration-passages.sql
++create function chk(ok boolean, what text) returns void language plpgsql as $$begin if ok is not true then raise exception 'ECHEC : %',what;end if;raise notice 'ok  %',what;end$$;
++create function refuse(q text, motif text) returns void language plpgsql as $$begin begin execute q;exception when others then perform public.chk(sqlerrm ~ motif,'refus : '||sqlerrm);return;end;raise exception 'ECHEC : aurait dû refuser %',q;end$$;
++grant usage on schema auth,au_private to anon; grant execute on all functions in schema auth to anon;
++set role anon;
++select chk(jsonb_array_length(au_gaps_34('list'))=1,'visiteur : voit le passage à trouver, et un « XXX » n''est jamais marqué tout seul');
++select refuse($$select * from au_gap_answers_34$$,'permission denied');
++select refuse($$select au_private.line_edits_34('1:1','[]',null)$$,'permission denied');
++select refuse($$select au_gaps_34('propose','{"track":"1:2","line":"Une ⸬ et ⸬ là","nth":0,"body":"x"}')$$,'Connecte');
++reset role; set t.u='00000000-0000-0000-0000-000000000002';
++select refuse($$select au_gaps_34('queue')$$,'modération');
++select refuse($$select au_gaps_34('mark','{"track":"1:1","edits":[{"line":"A XXX fin","text":"A ⸬ fin","occ":0}]}')$$,'modération');
++select refuse($$select au_gaps_34('decide','{"track":"1:2","line":"Une ⸬ et ⸬ là","nth":0,"body":"x","status":"approved"}')$$,'modération');
++select refuse($$select au_gaps_34('propose','{"track":"1:2","line":"Une ⸬ et ⸬ là","nth":2,"body":"x"}')$$,'déjà été trouvé');
++select refuse($$select au_gaps_34('propose','{"track":"1:2","line":"Une ⸬ et ⸬ là","nth":0,"body":"[x]"}')$$,'signe spécial');
++select refuse($$select au_gaps_34('propose','{"track":"1:2","line":"Une ⸬ et ⸬ là","nth":0,"body":"???"}')$$,'signe spécial');
++select au_gaps_34('propose','{"track":"1:2","line":"Une ⸬ et ⸬ là","nth":0,"body":"faux"}');
++select au_gaps_34('propose','{"track":"1:2","line":"Une ⸬ et ⸬ là","nth":0,"body":"Belle vie"}');
++select au_gaps_34('propose','{"track":"1:2","line":"Une ⸬ et ⸬ là","nth":1,"body":"toi"}');
++select chk(jsonb_array_length(au_gaps_34('mine'))=2,'une seule réponse par passage, modifiable');
++set t.u='00000000-0000-0000-0000-000000000003'; select au_gaps_34('propose','{"track":"1:2","line":"Une ⸬ et ⸬ là","nth":0,"body":"belle  vie !"}');
++set t.u='00000000-0000-0000-0000-000000000004'; select au_gaps_34('propose','{"track":"1:2","line":"Une ⸬ et ⸬ là","nth":0,"body":"autre"}');
++set t.u='00000000-0000-0000-0000-000000000001';
++select chk(jsonb_array_length(au_gaps_34('queue'))=2 and au_gaps_34('queue')->0->'answers'->0->>'votes'='2','réponses identiques regroupées');
++select au_gaps_34('decide','{"track":"1:2","line":"Une ⸬ et ⸬ là","nth":0,"body":"autre","status":"rejected"}');
++select chk(jsonb_array_length(au_gaps_34('queue')->0->'answers')=1,'une réponse refusée quitte la liste');
++select au_gaps_34('decide','{"track":"1:2","line":"Une ⸬ et ⸬ là","nth":0,"body":"Belle vie","status":"approved"}');
++select chk(published->'tracks'->1->>'lyrics'=E'Une Belle vie et ⸬ là\nAutre','texte remplacé, l''autre passage reste') from au_catalog;
++select chk(au_gaps_34('queue')->0->>'line'='Une Belle vie et ⸬ là' and au_gaps_34('queue')->0->>'nth'='0','la réponse de l''autre passage suit');
++select refuse($$select au_gaps_34('mark','{"track":"1:1","edits":[{"line":"A XXX fin","text":"Z ⸬ fin","occ":0}]}')$$,'invalide');
++select refuse($$select au_gaps_34('mark','{"track":"1:1","edits":[{"line":"A XXX fin","text":"A autre fin","occ":0}]}')$$,'invalide');
++select au_gaps_34('mark','{"track":"1:1","edits":[{"line":"A XXX fin","text":"A ⸬ fin","occ":1}]}');
++select chk(published->'tracks'->0->>'lyrics'=E'[Refrain]\nA XXX fin\nB tranquille\n\nA ⸬ fin','seule la phrase touchée est marquée') from au_catalog;
++select chk(lines->>0='A XXX fin' and lines->>2='A ⸬ fin' and studio_data->'lines'=lines and studio_data->'curves'=curves and source_hash=md5(au_lyric_lines((select published->'tracks'->0->>'lyrics' from au_catalog))::text),'synchronisation suivie') from au_sync_published;
++select chk(curves->2='[[0,9],[2,10],[3,11],[4,11.5],[7,12]]','temps exacts après marquage : '||(curves->2)::text) from au_sync_published;
++select chk((select lines->>2 from au_couplets_27)='A ⸬ fin','qui chante quoi suivi');
++select chk((au_gaps_34('propose','{"track":"1:1","line":"A ⸬ fin","nth":0,"body":"longue phrase"}')->>'direct')='true','créateur : direct');
++select chk(curves->2->1='[2,10]' and curves->2->2='[15,11]' and curves->2->-1='[19,12]','les mots autour gardent leurs temps : '||(curves->2)::text) from au_sync_published;
++select chk(times='[1,5,9]' and curves->1='[[0,5],[12,8]]','le reste intact') from au_sync_published;
++select refuse($$select au_gaps_34('propose','{"track":"1:1","line":"A ⸬ fin","nth":0,"body":"x"}')$$,'déjà été trouvé');
+-- 
+2.43.0
+
