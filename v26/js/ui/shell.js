@@ -1,15 +1,15 @@
 // En-tête, onglets, mini-lecteur et lecteur plein écran.
-import { h, icon, clock } from '../core/dom.js?v=202701012100';
-import { on } from '../core/bus.js?v=202701012100';
-import * as player from '../core/player.js?v=202701012100';
-import { getLyrics, locate, lineLetters, gapsOf, backSpan, backWindow } from '../core/lyrics.js?v=202701012100';
-import { makeGap } from './gap-count.js?v=202701012100';
-import { credits } from '../core/credits.js?v=202701012100';
-import { go } from '../router.js?v=202701012100';
-import { favButton, addToPlaylist, markCurrent } from './track.js?v=202701012100';
-import { toast } from './overlay.js?v=202701012100';
-import { account } from '../core/account.js?v=202701012100';
-import { buildFooter } from './footer.js?v=202701012100';
+import { h, icon, clock } from '../core/dom.js?v=202701012130';
+import { on } from '../core/bus.js?v=202701012130';
+import * as player from '../core/player.js?v=202701012130';
+import { getLyrics, locate, lineLetters, gapsOf, backSpan, backWindow } from '../core/lyrics.js?v=202701012130';
+import { makeGap } from './gap-count.js?v=202701012130';
+import { credits } from '../core/credits.js?v=202701012130';
+import { go } from '../router.js?v=202701012130';
+import { favButton, addToPlaylist, markCurrent } from './track.js?v=202701012130';
+import { toast } from './overlay.js?v=202701012130';
+import { account } from '../core/account.js?v=202701012130';
+import { buildFooter } from './footer.js?v=202701012130';
 
 const TABS = [
   ['accueil', 'Accueil', '/', 'home'],
@@ -29,7 +29,7 @@ export function buildShell(app) {
     e.preventDefault();
     clearTimeout(tapTimer);
     taps++;
-    if (taps === 7) { taps = 0; import('./apply.js?v=202701012100').then((m) => m.openApplication()); return; }
+    if (taps === 7) { taps = 0; import('./apply.js?v=202701012130').then((m) => m.openApplication()); return; }
     tapTimer = setTimeout(() => { taps = 0; go('/compte'); }, 600);
   });
   /** 27.0 : la loupe se déplie en champ ; Entrée cherche, Échap ou un clic ailleurs la replie. */
@@ -246,7 +246,7 @@ export function buildShell(app) {
         idSub.textContent = [t.artist, t.volume.title].filter(Boolean).join(' · ');
         songLink.href = '#/ma-musique/sur-cet-appareil';
         songLink.textContent = 'Voir mes musiques importées';
-        actions.replaceChildren(toVolume(t), h('button.btn.btn-line.btn-sm', { type: 'button', onclick: () => { api.close(false); import('../pages/community/studio.js?v=202701012100').then((m) => m.openStudio(t.key)); } }, icon('lyrics'), h('span', { text: 'Synchroniser dans l’Atelier' })));
+        actions.replaceChildren(toVolume(t), h('button.btn.btn-line.btn-sm', { type: 'button', onclick: () => { api.close(false); import('../pages/community/studio.js?v=202701012130').then((m) => m.openStudio(t.key)); } }, icon('lyrics'), h('span', { text: 'Synchroniser dans l’Atelier' })));
         if (view === 'lyrics') loadLyrics();
         if (view === 'queue') paintQueue();
         return;
@@ -353,7 +353,7 @@ export function buildShell(app) {
       if (gaps[0]?.after === -1) kids.push(gaps[0].ui.el);
       lineEls.forEach((b, i) => { kids.push(b); const g = gaps.find((x) => x.after === i); if (g) kids.push(g.ui.el); });
       lyricsList.replaceChildren(...kids);
-      kids.forEach((k, n) => { k._n = n; k._y = 0; k._v = 0; });
+      kids.forEach((k, n) => { k._n = n; k._y = 0; k._v = 0; k._t = 0; });
       lyricsNote.textContent = data.synced ? '' : 'Défilement estimé : ce morceau n’est pas encore synchronisé.';
       paintLyrics(true);
     }
@@ -468,14 +468,15 @@ export function buildShell(app) {
         const n = (k._n || 0) - at;
         if ((n >= -4 && n <= 10) || k._y) {
           k._y = (k._y ?? 0) + delta;
-          k._w = Math.max(3.9, 6 - Math.max(0, n + 1) * 0.35);
+          k._t = (k._t || 0) + delta; // le but glisse lui aussi : la ligne démarre en douceur au lieu de partir d'un coup
+          k._w = Math.max(4.6, 6.4 - Math.max(0, n + 1) * 0.3);
           place(k); // dans la même image que le calage de la liste, même si un mouvement est déjà en cours
         }
       }
       startDrift();
     }
     function place(k) { k.style.transform = Math.abs(k._y) < 0.05 ? '' : 'translate3d(0,' + k._y.toFixed(2) + 'px,0)'; }
-    function settle() { stopDrift(); for (const k of lyricsList.children) { k._y = pushOf(k); k._v = 0; k.style.willChange = ''; place(k); } }
+    function settle() { stopDrift(); for (const k of lyricsList.children) { k._y = pushOf(k); k._v = 0; k._t = 0; k.style.willChange = ''; place(k); } }
     function stopDrift() { cancelAnimationFrame(driftRaf); driftRaf = 0; }
     function startDrift() {
       if (calm.matches) { settle(); return; }
@@ -486,15 +487,16 @@ export function buildShell(app) {
         driftLast = now;
         let alive = false;
         for (const k of lyricsList.children) {
-          const goal = pushOf(k);
+          if (k._t) { k._t *= Math.exp(-6.5 * dt); if (Math.abs(k._t) < 0.1) k._t = 0; }
+          const goal = pushOf(k) + (k._t || 0);
           let x = (k._y || 0) - goal;
-          if (!x && !k._v) continue;
+          if (!x && !k._v && !k._t) continue;
           const w = k._w || 5;
           // Ressort critique : solution exacte, donc aucun à-coup même si une image est sautée.
           const c = (k._v || 0) + w * x, e = Math.exp(-w * dt);
           x = (x + c * dt) * e;
           k._v = ((k._v || 0) - w * c * dt) * e;
-          if (Math.abs(x) < 0.15 && Math.abs(k._v) < 1) { k._y = goal; k._v = 0; k.style.willChange = ''; }
+          if (!k._t && Math.abs(x) < 0.15 && Math.abs(k._v) < 1) { k._y = goal; k._v = 0; k.style.willChange = ''; }
           else { k._y = goal + x; k.style.willChange = 'transform'; alive = true; }
           place(k);
         }

@@ -850,11 +850,11 @@ h1.eyebrow{font-family:var(--body);font-size:clamp(15px,1.6vw,18px);line-height:
 /* Surlignage en couche séparée : .wd garde son texte gris, ::after pose la même écriture en blanc par-dessus. Un masque au bord doux
    (--a → --b, en % du mot, voir fillLine) la dévoile. La brume est l'ombre de cette couche, dévoilée avec elle, puis elle se dissipe. */
 .player .ly .wd{position:relative}
-.player .ly .wd::after{content:attr(data-w);position:absolute;inset:-.5em;padding:.5em;color:var(--on);opacity:0;pointer-events:none;text-shadow:0 0 .38em transparent;transition:opacity 1.4s cubic-bezier(.45,.05,.45,1),text-shadow 1.4s ease}
+.player .ly .wd::after{content:attr(data-w);position:absolute;inset:-.5em;padding:.5em;color:var(--on);opacity:0;pointer-events:none;text-shadow:0 0 .38em transparent;transition:opacity 1.4s cubic-bezier(.37,0,.63,1),text-shadow 1.4s ease}
 .player .ly .wd.on::after{opacity:1;transition:opacity 0s,text-shadow 1.6s ease}
 .player .ly:not(.blocks) .wd.on:not(.full)::after{text-shadow:0 0 .38em color-mix(in srgb,var(--on) 72%,transparent);transition:none}
 .player .ly:not(.blocks) .wd:not(.full)::after{--ma:linear-gradient(90deg,#000 calc(.5em + (100% - 1em)*var(--a,0)/100),transparent calc(.5em + (100% - 1em)*var(--b,0)/100));-webkit-mask-image:var(--ma);mask-image:var(--ma)}
-.player .ly.blocks .wd.on::after{transition:opacity .7s ease}
+.player .ly.blocks .wd.on::after{transition:opacity .7s cubic-bezier(.37,0,.63,1)}
 
 /* La brume des lettres au bord dépasse du texte : le cadre des paroles (qui défile, donc qui coupe) déborde d'autant de chaque côté, texte immobile. */
 .player[data-view=lyrics] .p-words{--halo:20px;margin-inline:calc(var(--halo)*-1)}
