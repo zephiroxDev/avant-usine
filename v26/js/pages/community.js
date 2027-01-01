@@ -1,5 +1,5 @@
-import { h } from '../core/dom.js?v=202701012130';
-import { go } from '../router.js?v=202701012130';
+import { h } from '../core/dom.js?v=202701012200';
+import { go } from '../router.js?v=202701012200';
 
 export const SECTIONS = [
   ['', 'Le fil', 'Histoires et souvenirs autour des morceaux.'],
@@ -10,6 +10,7 @@ export const SECTIONS = [
   ['messages', 'Messages', 'Tes conversations privées.'],
   ['chronologie', 'Chronologie', 'Les dates de sortie des morceaux, complétées par tous.'],
   ['contribuer', 'Contribuer', 'Paroles, synchronisation, explications.'],
+  ['passages', 'Passages à trouver', 'Des mots que personne n’a compris. Touche « ⸬ » si toi, tu les entends.'],
 ];
 
 export default async function community(page, { section = '' }, query) {
@@ -21,6 +22,9 @@ export default async function community(page, { section = '' }, query) {
     h('div.wrap.music-tabs', h('nav.tablist', { 'aria-label': 'Rubriques de la communauté' },
       SECTIONS.map(([id, label]) => h('a.chip', { href: '#/communaute' + (id ? '/' + id : ''), 'aria-selected': String(id === section), text: label })))),
     body);
+  // 27.3 : la rubrique n'apparaît que si le serveur la connaît.
+  const chip = page.querySelector('a[href="#/communaute/passages"]');
+  if (section !== 'passages') { chip.hidden = true; import('../core/passages.js?v=202701012200').then((m) => m.gapsReady()).then((ok) => { chip.hidden = !ok; }); }
   // Même étiquette de version que ce fichier (voir work/refonte-26/version.sh).
   const mod = await import('./community/' + (section || 'feed') + '.js' + new URL(import.meta.url).search);
   return mod.default(body, query, page);

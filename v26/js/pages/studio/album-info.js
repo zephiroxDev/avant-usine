@@ -1,10 +1,10 @@
 // Studio › Albums officiels : corriger à la main le titre, la date, le type et la tracklist d'un album. Rien n'est public avant « Enregistrer ».
-import { h, clock } from '../../core/dom.js?v=202701012130';
-import { act } from '../../core/api.js?v=202701012130';
-import * as albums from '../../core/albums.js?v=202701012130';
-import { forgetSongs } from '../../ui/album-song.js?v=202701012130';
-import { toast, confirm, sheet } from '../../ui/overlay.js?v=202701012130';
-import { readTracks, writeTracks } from './official-prep.js?v=202701012130';
+import { h, clock } from '../../core/dom.js?v=202701012200';
+import { act } from '../../core/api.js?v=202701012200';
+import * as albums from '../../core/albums.js?v=202701012200';
+import { forgetSongs } from '../../ui/album-song.js?v=202701012200';
+import { toast, confirm, sheet } from '../../ui/overlay.js?v=202701012200';
+import { readTracks, writeTracks } from './official-prep.js?v=202701012200';
 
 const draftKey = (slug) => 'au26-album-draft-' + slug;
 const store = (k, v) => { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch { /* brouillon facultatif */ } };

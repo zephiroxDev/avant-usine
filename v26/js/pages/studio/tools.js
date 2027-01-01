@@ -1,12 +1,14 @@
 // Outils du Studio. Chaque fonction reçoit le conteneur de l'outil et le remplit.
-import { h } from '../../core/dom.js?v=202701012130';
-import { act, rpc, client } from '../../core/api.js?v=202701012130';
-import * as cat from '../../core/catalog.js?v=202701012130';
-import { sheet, toast, confirm } from '../../ui/overlay.js?v=202701012130';
-import { forgetLyrics, dress, isSung } from '../../core/lyrics.js?v=202701012130';
-import { forgetCredits } from '../../core/credits.js?v=202701012130';
-import { openPreview, withText, diffLines } from '../../core/preview.js?v=202701012130';
-import { autoRepeat } from '../../core/paste.js?v=202701012130';
+import { h } from '../../core/dom.js?v=202701012200';
+import { act, rpc, client } from '../../core/api.js?v=202701012200';
+import * as cat from '../../core/catalog.js?v=202701012200';
+import { sheet, toast, confirm } from '../../ui/overlay.js?v=202701012200';
+import { forgetLyrics, dress, isSung } from '../../core/lyrics.js?v=202701012200';
+import { forgetCredits } from '../../core/credits.js?v=202701012200';
+import { openPreview, withText, diffLines } from '../../core/preview.js?v=202701012200';
+import { fillSign, refreshLyrics } from '../../core/passages.js?v=202701012200';
+import { markSheet, openPassage } from '../../ui/passage.js?v=202701012200';
+import { autoRepeat } from '../../core/paste.js?v=202701012200';
 
 const when = (iso) => { try { return new Date(iso).toLocaleString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }); } catch { return ''; } };
 const title = (key) => cat.track(key)?.title || key || 'Morceau';
@@ -102,6 +104,27 @@ export async function paroles(box) {
       approve: () => act('au_release22', 'decide', { id: r.id, status: 'approved' }),
       refuse: () => act('au_release22', 'decide', { id: r.id, status: 'rejected' }) }))];
   box.replaceChildren(h('div', { style: { display: 'grid', gap: '10px' } }, all.length ? all : [empty('Aucune proposition de paroles en attente.')]));
+}
+
+/** 27.3 : réponses proposées pour les « ⸬ ». Les réponses identiques sont regroupées ; rien ne change en ligne sans ta décision. */
+export async function passages(box) {
+  const rows = (await act('au_gaps_34', 'queue')) || [];
+  const pick = h('select.input', { 'aria-label': 'Morceau' }, cat.available().map((v) => h('optgroup', { label: v.label }, v.tracks.map((t) => h('option', { value: t.key, text: t.number + '. ' + t.title })))));
+  const list = h('div', { style: { display: 'grid', gap: '10px' } }, rows.length ? rows.map((r) => {
+    const card = h('div.tile.proposal', h('strong', { text: title(r.track) }), h('p.gap-row', { text: r.line }),
+      r.answers.map((a) => {
+        const p = { track: r.track, line: r.line, nth: r.nth, body: a.body };
+        const line = h('div.gap-answer', h('p', { text: '« ' + a.body + ' »' }), h('p.note', { text: a.votes > 1 ? a.votes + ' personnes ont entendu ça' : (a.author?.nickname || 'Membre') }), h('p.note', { text: fillSign(r.line, r.nth, a.body) }),
+          h('div.row-actions', btn('Publier', async () => { await act('au_gaps_34', 'decide', { ...p, status: 'approved' }); refreshLyrics(r.track); toast('Publié : c’est en ligne.'); await passages(box); }, '.btn-main'),
+            btn('Corriger et publier', async () => { const body = await ask('Corriger', 'Texte du passage', { ok: 'Publier', value: a.body, multiline: false, required: true }); if (!body) return; await act('au_gaps_34', 'decide', { ...p, body, status: 'approved' }); refreshLyrics(r.track); toast('Publié : c’est en ligne.'); await passages(box); }),
+            btn('Refuser', async () => { await act('au_gaps_34', 'decide', { ...p, status: 'rejected' }); toast('Réponse refusée.'); await passages(box); })));
+        return line;
+      }),
+      h('div.row-actions', h('button.btn.btn-soft.btn-sm', { type: 'button', text: 'Réécouter', onclick: () => openPassage(r.track, r.line, r.nth, () => passages(box)) })));
+    return card;
+  }) : [empty('Aucune réponse en attente.')]);
+  box.replaceChildren(list, h('div.tile', h('h3', { text: 'Marquer un passage' }), h('p', { text: 'Paroles déjà en ligne : choisis le morceau, puis touche toi-même les mots incompréhensibles.' }), h('label.field', h('span', { text: 'Morceau' }), pick),
+    h('div.row-actions', h('button.btn.btn-line', { type: 'button', text: 'Choisir les mots', onclick: () => markSheet(pick.value) }))));
 }
 
 export async function signalements(box) {
@@ -314,8 +337,8 @@ export async function visites(box) {
 }
 
 // 26.2 : outils des propositions d'infos et des volumes en préparation.
-export { infos, preparation } from './prep-tools.js?v=202701012130';
-export { chiffres, synchronisations } from './sync-tools.js?v=202701012130';
-export { aSynchroniser, bonus } from './bonus-tools.js?v=202701012130';
-export { couplets } from './couplets.js?v=202701012130';
-export { pochettes } from './covers.js?v=202701012130';
+export { infos, preparation } from './prep-tools.js?v=202701012200';
+export { chiffres, synchronisations } from './sync-tools.js?v=202701012200';
+export { aSynchroniser, bonus } from './bonus-tools.js?v=202701012200';
+export { couplets } from './couplets.js?v=202701012200';
+export { pochettes } from './covers.js?v=202701012200';

@@ -1,8 +1,8 @@
 // Pages « À propos » : guide, applications, soutenir, confidentialité.
-import { h, icon } from '../core/dom.js?v=202701012130';
-import { appNotice } from '../ui/app-notice.js?v=202701012130';
-import { go } from '../router.js?v=202701012130';
-import { toast, sheet } from '../ui/overlay.js?v=202701012130';
+import { h, icon } from '../core/dom.js?v=202701012200';
+import { appNotice } from '../ui/app-notice.js?v=202701012200';
+import { go } from '../router.js?v=202701012200';
+import { toast, sheet } from '../ui/overlay.js?v=202701012200';
 
 const PAGES = {
   guide: ['Guide', guide],
@@ -53,6 +53,7 @@ const REST = [
   ['Liens', 'Les liens écrits par les membres sont cliquables. Avant d’ouvrir un site externe, Avant l’usine te prévient et affiche son adresse : vérifie-la avant de continuer.'],
   ['Importer un fichier LRC', 'Musiques importées : bouton « ⋯ » d’un morceau › Importer un fichier LRC. Les fichiers simples sont synchronisés phrase par phrase, et les fichiers enrichis (un temps devant chaque mot) mot par mot. Tout reste sur ton appareil.'],
   ['Featurings', 'Quand un morceau a un invité, ses couplets passent à droite dans sa couleur, et son nom prend la même couleur partout où il est crédité. JuL reste à gauche. Sur la page d’un featuring, « Qui chante quoi ? » te permet de proposer toi-même l’artiste de chaque couplet.'],
+  ['Le signe « ⸬ » dans les paroles', 'Personne n’a encore compris ce passage. Touche « ⸬ » pour le réécouter et proposer ce que tu entends : ta réponse est vérifiée avant d’apparaître. Tous les passages à trouver sont dans Communauté. Quand tu envoies des paroles, tu peux aussi montrer toi-même les mots que tu n’as pas compris.'],
   ['Chercher dans un volume', 'Dans Recherche, ajoute « vol 2 » (ou « volume 2 ») à ta recherche pour ne garder que les morceaux de ce volume. La ponctuation et les accents ne comptent pas.'],
   ['Les albums officiels', 'L’onglet « Officiel » montre les titres et les invités de chaque disque. Touche un titre pour lire ses paroles ou les chercher sur Genius. En bas de chaque album, les titres bonus sont ceux qui n’y figurent pas : tu peux en proposer, ils sont vérifiés avant d’apparaître. L’écoute n’est pas ouverte : elle le sera uniquement avec une autorisation officielle.'],
   ['Sans compte', 'Les Réglages (minuteur de sommeil, animations) et la Sauvegarde de tes favoris et playlists marchent aussi sans compte : ouvre-les depuis l’avatar, en haut à droite, sous le formulaire de connexion.'],

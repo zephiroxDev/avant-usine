@@ -1,13 +1,14 @@
-import { h, icon } from '../../core/dom.js?v=202701012130';
-import { act, rpc } from '../../core/api.js?v=202701012130';
-import * as cat from '../../core/catalog.js?v=202701012130';
-import { account } from '../../core/account.js?v=202701012130';
-import { visitorToken } from '../../core/visitor.js?v=202701012130';
-import { sheet, toast } from '../../ui/overlay.js?v=202701012130';
-import { store } from '../../core/bus.js?v=202701012130';
-import { getLyrics } from '../../core/lyrics.js?v=202701012130';
-import { autoRepeat, expandRepeats } from '../../core/paste.js?v=202701012130';
-import { currentLyrics, isCreator, noteKey, sendLyrics, sendSync, thanks } from '../../core/creator.js?v=202701012130';
+import { h, icon } from '../../core/dom.js?v=202701012200';
+import { act, rpc } from '../../core/api.js?v=202701012200';
+import * as cat from '../../core/catalog.js?v=202701012200';
+import { account } from '../../core/account.js?v=202701012200';
+import { visitorToken } from '../../core/visitor.js?v=202701012200';
+import { sheet, toast } from '../../ui/overlay.js?v=202701012200';
+import { store } from '../../core/bus.js?v=202701012200';
+import { getLyrics } from '../../core/lyrics.js?v=202701012200';
+import { askPassages } from '../../ui/passage.js?v=202701012200';
+import { autoRepeat, expandRepeats } from '../../core/paste.js?v=202701012200';
+import { currentLyrics, isCreator, noteKey, sendLyrics, sendSync, thanks } from '../../core/creator.js?v=202701012200';
 
 const STATUS = { pending: 'En attente de validation', approved: 'Publiée', rejected: 'À reprendre' };
 
@@ -42,9 +43,9 @@ export default function contribuer(body, query) {
   function tile(title, text, run) { return h('button.tile', { type: 'button', onclick: run }, h('h3', { text: title }), h('p', { text })); }
 
   function studio(key, options = {}) {
-    return import('./studio.js?v=202701012130').then((m) => m.openStudio(key, { ...options, onClose: () => { paintDrafts(); loadMine(); } }));
+    return import('./studio.js?v=202701012200').then((m) => m.openStudio(key, { ...options, onClose: () => { paintDrafts(); loadMine(); } }));
   }
-  function voices(key) { import('../studio/couplets.js?v=202701012130').then((m) => sheet('Qui chante quoi ?', (b, s) => { b.classList.add('sheet-wide'); b.addEventListener('cp-sent', () => { s.close(); loadMine(); }); m.couplets(b, key); })); }
+  function voices(key) { import('../studio/couplets.js?v=202701012200').then((m) => sheet('Qui chante quoi ?', (b, s) => { b.classList.add('sheet-wide'); b.addEventListener('cp-sent', () => { s.close(); loadMine(); }); m.couplets(b, key); })); }
 
   /* ---------- 27.0 : Mes brouillons ----------
      Tout ce qui a été commencé sur cet appareil et pas encore envoyé : synchronisations, textes, et ce qui
@@ -115,11 +116,13 @@ export default function contribuer(body, query) {
       send.textContent = 'Envoyer'; fill();
       b.append(h('form', { style: { display: 'grid', gap: '14px' }, onsubmit: async (e) => {
         e.preventDefault();
-        const body = expandRepeats(text.value).text.trim();
+        let body = expandRepeats(text.value).text.trim();
         if (!track) return;
         if (!body) { text.focus(); return; }
         if (body === current.trim()) { msg.textContent = 'Rien n’a changé par rapport aux paroles actuelles.'; return; }
         send.disabled = true; msg.textContent = '';
+        body = await askPassages(b, body); // 27.3 : « Un passage est incompréhensible ? »
+        if (body == null) { send.disabled = false; return; }
         try {
           const r = await sendLyrics(track, body);
           clearTimeout(saver); sent = true; store.del(slot());
@@ -208,7 +211,7 @@ export default function contribuer(body, query) {
   /** LRC, ou JSON déjà au format de l'Atelier → synchronisation prête à envoyer ; null si le format n'est pas reconnu. */
   async function asSync(f, key) {
     const raw = await f.text();
-    if (/\.lrc$/i.test(f.name)) { const { fromLrc } = await import('../../core/lrc.js?v=202701012130'); return fromLrc(raw, await lengthOf(key)); }
+    if (/\.lrc$/i.test(f.name)) { const { fromLrc } = await import('../../core/lrc.js?v=202701012200'); return fromLrc(raw, await lengthOf(key)); }
     const d = JSON.parse(raw), n = d?.lines?.length;
     const ok = ['highlight', 'blocks'].includes(d.sync_mode) && n && [d.times, d.line_ends, d.line_tracks].every((x) => Array.isArray(x) && x.length === n) && Array.isArray(d.tracks) && d.tracks.length;
     return ok ? { sync_mode: d.sync_mode, duration: d.duration, lines: d.lines, times: d.times, line_ends: d.line_ends, tracks: d.tracks, line_tracks: d.line_tracks, version: '2.0', ...(d.sync_mode === 'highlight' ? { curves: d.curves } : {}) } : null;

@@ -1,15 +1,17 @@
 // En-tête, onglets, mini-lecteur et lecteur plein écran.
-import { h, icon, clock } from '../core/dom.js?v=202701012130';
-import { on } from '../core/bus.js?v=202701012130';
-import * as player from '../core/player.js?v=202701012130';
-import { getLyrics, locate, lineLetters, gapsOf, backSpan, backWindow } from '../core/lyrics.js?v=202701012130';
-import { makeGap } from './gap-count.js?v=202701012130';
-import { credits } from '../core/credits.js?v=202701012130';
-import { go } from '../router.js?v=202701012130';
-import { favButton, addToPlaylist, markCurrent } from './track.js?v=202701012130';
-import { toast } from './overlay.js?v=202701012130';
-import { account } from '../core/account.js?v=202701012130';
-import { buildFooter } from './footer.js?v=202701012130';
+import { SIGN, spoken } from '../core/passages.js?v=202701012200';
+import { openPassage } from './passage.js?v=202701012200';
+import { h, icon, clock } from '../core/dom.js?v=202701012200';
+import { on } from '../core/bus.js?v=202701012200';
+import * as player from '../core/player.js?v=202701012200';
+import { getLyrics, locate, lineLetters, gapsOf, backSpan, backWindow } from '../core/lyrics.js?v=202701012200';
+import { makeGap } from './gap-count.js?v=202701012200';
+import { credits } from '../core/credits.js?v=202701012200';
+import { go } from '../router.js?v=202701012200';
+import { favButton, addToPlaylist, markCurrent } from './track.js?v=202701012200';
+import { toast } from './overlay.js?v=202701012200';
+import { account } from '../core/account.js?v=202701012200';
+import { buildFooter } from './footer.js?v=202701012200';
 
 const TABS = [
   ['accueil', 'Accueil', '/', 'home'],
@@ -29,7 +31,7 @@ export function buildShell(app) {
     e.preventDefault();
     clearTimeout(tapTimer);
     taps++;
-    if (taps === 7) { taps = 0; import('./apply.js?v=202701012130').then((m) => m.openApplication()); return; }
+    if (taps === 7) { taps = 0; import('./apply.js?v=202701012200').then((m) => m.openApplication()); return; }
     tapTimer = setTimeout(() => { taps = 0; go('/compte'); }, 600);
   });
   /** 27.0 : la loupe se déplie en champ ; Entrée cherche, Échap ou un clic ailleurs la replie. */
@@ -246,7 +248,7 @@ export function buildShell(app) {
         idSub.textContent = [t.artist, t.volume.title].filter(Boolean).join(' · ');
         songLink.href = '#/ma-musique/sur-cet-appareil';
         songLink.textContent = 'Voir mes musiques importées';
-        actions.replaceChildren(toVolume(t), h('button.btn.btn-line.btn-sm', { type: 'button', onclick: () => { api.close(false); import('../pages/community/studio.js?v=202701012130').then((m) => m.openStudio(t.key)); } }, icon('lyrics'), h('span', { text: 'Synchroniser dans l’Atelier' })));
+        actions.replaceChildren(toVolume(t), h('button.btn.btn-line.btn-sm', { type: 'button', onclick: () => { api.close(false); import('../pages/community/studio.js?v=202701012200').then((m) => m.openStudio(t.key)); } }, icon('lyrics'), h('span', { text: 'Synchroniser dans l’Atelier' })));
         if (view === 'lyrics') loadLyrics();
         if (view === 'queue') paintQueue();
         return;
@@ -306,6 +308,7 @@ export function buildShell(app) {
         // 27.2 : le texte gris ne change jamais. Chaque mot porte par-dessus une copie blanche (.wd::after) qu'un voile doux dévoile
         // en glissant (voir fillLine) : le surlignage est une couche à part, sans conflit avec les lettres (idée d'Iloan).
         const letters = lineLetters(text);
+        const canAsk = /^\d+:\d+$/.test(t.key); // musique importée : personne d'autre ne peut répondre
         const words = [];
         const row = (list, cls) => {
           if (!list.length) return null;
@@ -318,15 +321,19 @@ export function buildShell(app) {
               if (word && /^[?!:;»]$/.test(list[k + 1]?.ch || '')) { word.dataset.w += ' '; continue; }
               word = null; out.push(document.createTextNode(' ')); continue;
             }
-            if (!word) { word = h('span.wd'); word.dataset.w = ''; word._at = at; words.push(word); out.push(word); }
+            if (!word) { word = h('span.wd'); word.dataset.w = ''; word._at = word._i = at; words.push(word); out.push(word); }
             word.dataset.w += ch; word._n = at + 1 - word._at;
           }
-          for (const w of words) w.textContent = w.dataset.w;
+          for (const w of words) { w.textContent = w.dataset.w; if (canAsk && w.dataset.w.includes(SIGN)) w.classList.add('gap'); }
           return h('span.' + cls, { 'aria-hidden': 'true' }, out);
         };
         const v = voices[i];
         const b = h('button.ly' + (data.blocks ? '.blocks' : '') + (v?.side === 'right' ? '.v-right' : '') + (v?.color ? '.v-color' : ''),
-          { type: 'button', role: 'listitem', 'aria-label': (v && voices.some((x) => x && x !== v) ? v.name + ' : ' : '') + text, onclick: () => { if (data.synced) { player.seek(data.times[i]); follow = true; clearTimeout(refollow); } } },
+          { type: 'button', role: 'listitem', 'aria-label': (v && voices.some((x) => x && x !== v) ? v.name + ' : ' : '') + spoken(text), onclick: (e) => {
+            // 27.3 : « ⸬ » a sa propre zone de toucher, il ne déplace jamais la musique.
+            const gap = e.target.closest('.wd.gap');
+            if (gap) { openPassage(t.key, text, [...b.querySelectorAll('.wd.gap')].sort((x, y) => x._i - y._i).indexOf(gap)); return; }
+            if (data.synced) { player.seek(data.times[i]); follow = true; clearTimeout(refollow); } } },
           row(letters.main, 'ly-main'), row(letters.back, 'ly-back'));
         if (v?.color) b.style.setProperty('--vc', v.color);
         if (letters.back.length) { b.classList.add('has-back'); if (!letters.main.length) b.classList.add('only-back'); backs.push({ b, el: b.lastElementChild, i, span: null, on: false, extra: 0 }); }

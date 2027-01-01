@@ -1,15 +1,17 @@
 // Studio : outils du créateur et de la modération. Les droits sont vérifiés par le serveur à chaque appel ;
 // l'interface ne fait que masquer ce qui n'est pas utile. Un outil n'est chargé qu'à son ouverture.
-import { h } from '../../core/dom.js?v=202701012130';
-import { account, can } from '../../core/account.js?v=202701012130';
-import { on } from '../../core/bus.js?v=202701012130';
-import { act } from '../../core/api.js?v=202701012130';
-import { loadPrep, isSupported } from '../../core/prep.js?v=202701012130';
+import { h } from '../../core/dom.js?v=202701012200';
+import { account, can } from '../../core/account.js?v=202701012200';
+import { on } from '../../core/bus.js?v=202701012200';
+import { act } from '../../core/api.js?v=202701012200';
+import { gapsReady } from '../../core/passages.js?v=202701012200';
+import { loadPrep, isSupported } from '../../core/prep.js?v=202701012200';
 
 export const TOOLS = [
   // [id, groupe, titre, description, réservé au créateur ?]
   ['synchros', 'À traiter', 'Synchronisations proposées', 'Vérifier, publier ou renvoyer les synchronisations, les voix et les fichiers reçus.', false],
   ['paroles', 'À traiter', 'Paroles proposées', 'Ajouts et modifications envoyés par les membres.', false],
+  ['passages', 'À traiter', 'Passages à trouver', 'Ce que les membres ont entendu à la place des « ⸬ ».', false],
   ['infos', 'À traiter', 'Infos des morceaux', 'Titres et featurings corrigés par les membres.', true, true],
   ['bonus', 'À traiter', 'Titres bonus', 'Titres proposés pour les albums officiels, à vérifier, modifier et relier aux volumes.', true],
   ['signalements', 'À traiter', 'Signalements', 'Commentaires, messages et contenus signalés.', false],
@@ -36,7 +38,7 @@ export default async function studio(page, params, query) {
   const head = h('header.wrap.page-head', h('a.note', { href: '#/compte', text: '‹ Mon compte' }), h('h1.title', { text: 'Studio' }));
   const body = h('div.wrap', { style: { display: 'grid', gap: '28px' } });
   page.append(head, body);
-  await loadPrep();
+  const [, gaps] = await Promise.all([loadPrep(), gapsReady()]);
   const wanted = (query || new URLSearchParams(location.hash.split('?')[1] || '')).get('outil'); // #/compte/studio?outil=…
   let current = TOOLS.some((t) => t[0] === wanted) ? wanted : '';
   const paint = () => {
@@ -53,7 +55,7 @@ export default async function studio(page, params, query) {
   return on('account', () => { if (rights() === had) return; had = rights(); paint(); });
 
   // Outils 26.2 : affichés seulement quand le serveur a reçu la mise à jour correspondante.
-  function visible() { return TOOLS.filter((t) => (can('creator') || !t[4]) && (!t[5] || isSupported())); }
+  function visible() { return TOOLS.filter((t) => (can('creator') || !t[4]) && (!t[5] || isSupported()) && (t[0] !== 'passages' || gaps)); }
 
   async function dashboard() {
     const groups = [...new Set(visible().map((t) => t[1]))];
@@ -76,6 +78,7 @@ export default async function studio(page, params, query) {
   async function count(id) {
     if (id === 'synchros') { const q = await act('au_sync_moderation', 'queue'); const v = await act('au_couplets_27', 'queue').catch(() => []); return (q?.sync || []).filter((r) => !r.status || r.status === 'pending').length + (v?.length || 0) + (q?.files?.filter((f) => f.status === 'pending' || f.status === 'received').length || 0); }
     if (id === 'paroles') { const [a, b] = await Promise.all([act('au_lyrics_27', 'queue'), act('au_release22', 'proposals').catch(() => [])]); return (a || []).length + (b || []).filter((r) => r.status === 'pending').length; }
+    if (id === 'passages') return ((await act('au_gaps_34', 'queue')) || []).length;
     if (id === 'infos') return ((await act('au_info_proposals_26', 'queue')) || []).length;
     if (id === 'bonus') return ((await act('au_album_bonus_33', 'queue')) || []).length;
     if (id === 'signalements') return ((await act('au_moderation_v12', 'reports')) || []).filter((r) => !r.resolved_at && r.status !== 'resolved').length;
@@ -91,7 +94,7 @@ export default async function studio(page, params, query) {
       h('button.btn.btn-soft.btn-sm', { type: 'button', style: { justifySelf: 'start' }, text: '‹ Tableau de bord', onclick: () => { current = ''; dashboard(); window.scrollTo(0, 0); } }),
       h('h2', { style: { fontSize: '30px' }, text: tool[2] }), h('p.note', { text: tool[3] }), panel));
     window.scrollTo(0, 0);
-    try { const m = await import('./tools.js?v=202701012130'); if (current === id) await m[toolName(id)](panel); }
+    try { const m = await import('./tools.js?v=202701012200'); if (current === id) await m[toolName(id)](panel); }
     catch (e) { panel.replaceChildren(h('p.empty', { text: e.message || 'Outil indisponible.' })); }
   }
 }
