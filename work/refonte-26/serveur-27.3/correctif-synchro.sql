@@ -1,5 +1,5 @@
 -- Correctif de patch_27_3_gap_passages : marquer un passage ne doit jamais masquer une ancienne synchronisation (cas de 3:1, qui a deux textes).
--- Seules 4 lignes changent (« avant » et « same »). En attente de l'accord d'Iloan.
+-- Seules 4 lignes changent (« avant » et « same »). Installé avec l'accord d'Iloan (patch_27_3_gap_passages_keep_sync).
 
 /* Change des phrases précises partout où le morceau les garde (catalogue, synchronisation, qui chante quoi).
    edits = [{line, text, occ}] ; occ = numéro de la phrase parmi celles qui sont identiques (à partir de 0), absent = toutes.
