@@ -1,9 +1,9 @@
-import { rich } from '../../ui/links.js?v=202701012030';
-import { h, icon } from '../../core/dom.js?v=202701012030';
-import { act } from '../../core/api.js?v=202701012030';
-import { account } from '../../core/account.js?v=202701012030';
-import { sheet } from '../../ui/overlay.js?v=202701012030';
-import { go } from '../../router.js?v=202701012030';
+import { rich } from '../../ui/links.js?v=202701012100';
+import { h, icon } from '../../core/dom.js?v=202701012100';
+import { act } from '../../core/api.js?v=202701012100';
+import { account } from '../../core/account.js?v=202701012100';
+import { sheet } from '../../ui/overlay.js?v=202701012100';
+import { go } from '../../router.js?v=202701012100';
 
 export function avatarOf(p, size = 44) {
   const s = { width: size + 'px', height: size + 'px', flex: 'none' };
