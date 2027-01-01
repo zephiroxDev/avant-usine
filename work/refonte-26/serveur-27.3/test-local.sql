@@ -13,6 +13,7 @@ create function au_lyric_heading(s text) returns boolean language sql as $$selec
 create function au_lyric_lines(t text) returns jsonb language sql as $$select coalesce(jsonb_agg(btrim(l) order by o),'[]') from regexp_split_to_table(coalesce(t,''),E'\r?\n') with ordinality q(l,o) where btrim(l)<>'' and not public.au_lyric_heading(l)$$;
 create table au_catalog(number integer primary key,published jsonb,draft jsonb,revision int default 1);
 create table au_private.release22_lyrics(track text primary key,body text);
+create function au_sync_source(k text) returns jsonb language sql stable as $$select jsonb_build_object('hash',md5(public.au_lyric_lines(t->>'lyrics')::text)) from public.au_catalog c cross join lateral jsonb_array_elements(c.published->'tracks') t where c.number||':'||(t->>'number')=k$$;
 create table au_sync_published(track_key text primary key,source_hash text,lines jsonb,times jsonb,curves jsonb,sync_mode text,studio_data jsonb,revision int default 1,updated_at timestamptz);
 create table au_couplets_27(id bigint generated always as identity,track_key text,lines jsonb,status text);
 create function au_private.catalog_lyrics_27(k text,txt text,actor uuid) returns void language sql as $$update public.au_catalog set published=jsonb_set(published,'{tracks}',(select jsonb_agg(case when x->>'number'=split_part(k,':',2) then x||jsonb_build_object('lyrics',txt) else x end order by o) from jsonb_array_elements(published->'tracks') with ordinality e(x,o))) where number=split_part(k,':',1)::int$$;
@@ -68,3 +69,7 @@ select chk((au_gaps_34('propose','{"track":"1:1","line":"A ⸬ fin","nth":0,"bod
 select chk(curves->2->1='[2,10]' and curves->2->2='[15,11]' and curves->2->-1='[19,12]','les mots autour gardent leurs temps : '||(curves->2)::text) from au_sync_published;
 select chk(times='[1,5,9]' and curves->1='[[0,5],[12,8]]','le reste intact') from au_sync_published;
 select refuse($$select au_gaps_34('propose','{"track":"1:1","line":"A ⸬ fin","nth":0,"body":"x"}')$$,'déjà été trouvé');
+-- deux textes différents sur le serveur (cas de 3:1) : la synchronisation reste liée au texte
+insert into au_private.release22_lyrics values('1:1',E'A XXX fin\nB autre mot\nA longue phrase fin');
+select au_gaps_34('mark','{"track":"1:1","edits":[{"line":"A XXX fin","text":"A ⸬ fin","occ":0}]}');
+select chk(source_hash=au_sync_source('1:1')->>'hash' and lines->>0='A ⸬ fin','deux textes : synchronisation toujours affichée') from au_sync_published;

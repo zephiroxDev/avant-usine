@@ -46,13 +46,14 @@ end $f$;
    Le nombre de phrases ne change jamais : aucun temps de synchronisation n'est perdu. */
 create or replace function au_private.line_edits_34(k text, edits jsonb, actor uuid) returns integer
 language plpgsql security definer set search_path to '' as $f$
-declare txt text; neuf text; p public.au_sync_published; cp record; nl jsonb; cv jsonb; d jsonb; same boolean; done integer := 0;
+declare txt text; neuf text; p public.au_sync_published; cp record; nl jsonb; cv jsonb; d jsonb; same boolean; avant text; done integer := 0;
 begin
   if jsonb_typeof(edits) is distinct from 'array' or jsonb_array_length(edits) not between 1 and 200 then raise exception 'Demande invalide.'; end if;
   if exists (select 1 from jsonb_array_elements(edits) e where length(btrim(coalesce(e->>'text',''))) not between 1 and 2000 or coalesce(e->>'line','') = '' or e->>'text' ~ E'[\r\n]'
     or public.au_lyric_heading(e->>'text') or btrim(e->>'text') ~ '^\[.*\]$') then raise exception 'Ce texte ne peut pas remplacer la phrase.'; end if;
   perform pg_advisory_xact_lock(712830, split_part(k, ':', 1)::integer);
   perform pg_advisory_xact_lock(hashtextextended(k, 2061));
+  avant := public.au_sync_source(k)->>'hash';
 
   -- Texte du catalogue (ou sa correction acceptée)
   select coalesce((select body from au_private.release22_lyrics where track = k and btrim(body) <> ''),
@@ -72,7 +73,7 @@ begin
   if found then
     select jsonb_agg(coalesce((select e->>'text' from jsonb_array_elements(edits) e where e->>'line' = btrim(l.s) and (e->>'occ' is null or (e->>'occ')::integer = l.n) limit 1), l.s) order by l.o) into nl
       from (select s, o, row_number() over (partition by btrim(s) order by o) - 1 n from jsonb_array_elements_text(p.lines) with ordinality q(s, o)) l;
-    same := p.source_hash = md5(public.au_lyric_lines(txt)::text);
+    same := p.source_hash = avant; -- la synchronisation suivait le texte : elle doit continuer, sinon elle n'est plus affichée
     if nl is distinct from p.lines then
       cv := p.curves;
       if jsonb_typeof(p.curves) = 'array' then
@@ -84,7 +85,7 @@ begin
       update public.au_sync_published set lines = nl, curves = cv, studio_data = d, revision = revision + 1, updated_at = now() where track_key = k;
       done := done + 1;
     end if;
-    if same and neuf is not null then update public.au_sync_published set source_hash = md5(public.au_lyric_lines(neuf)::text) where track_key = k; end if;
+    if same then update public.au_sync_published set source_hash = public.au_sync_source(k)->>'hash' where track_key = k; end if;
   end if;
 
   -- Qui chante quoi : l'attribution suit le texte
