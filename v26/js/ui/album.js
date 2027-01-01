@@ -1,6 +1,6 @@
 // Pochettes et cartes des albums officiels.
-import { h, icon } from '../core/dom.js?v=202701010010';
-import * as albums from '../core/albums.js?v=202701010010';
+import { h, icon } from '../core/dom.js?v=202701011930';
+import * as albums from '../core/albums.js?v=202701011930';
 
 /** Pochette fixe : celle du créateur, sinon l'originale, sinon un disque dessiné. */
 export function still(a, { big = false, lazy = true, alt = '' } = {}) {

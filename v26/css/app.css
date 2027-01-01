@@ -246,10 +246,6 @@ details.tile[open]>summary{margin-bottom:14px}
 .ly.cur{color:var(--ink)}
 /* Ligne en cours : lettres grises, remplies de blanc progressivement (dégradé doux, voir fillLine dans shell.js). */
 .ly.cur{color:var(--ly-off)}
-.ly .lt.full{color:var(--ly-on)}
-/* Lettre en train de s'allumer : une couleur pleine entre gris et blanc. Ne jamais la rendre transparente (background-clip:text) :
-   en passant à « allumée » elle disparaissait un instant et laissait un trou noir dans le mot. */
-.ly .lt.mid{color:color-mix(in srgb,var(--on,var(--ly-on)) var(--a),var(--off,var(--ly-off)))}
 .ly-main,.ly-back{display:block}
 /* Phrases à venir floues selon la distance (text-shadow, pas de filter : bug WebKit). */
 .ly{transition:color .25s,text-shadow .6s var(--ease)}
@@ -437,11 +433,6 @@ button.at-ln:hover .ok,button.at-ln:focus-visible .ok{text-decoration:underline}
 .player .ly>span{max-width:88%}
 .player .ly.v-right{text-align:right}
 .player .ly.v-right>span{margin-left:auto}
-.player .ly .lt.full{color:var(--on)}
-.player .ly .lt{transition:color 1.3s cubic-bezier(.45,.05,.45,1)}
-.player .ly.cur .lt{transition:color .9s cubic-bezier(.3,.15,.4,1)}
-.player .ly.held .lt{transition:color .5s cubic-bezier(.3,.15,.4,1)}
-.player .ly .lt.mid{transition:none}
 .player .ly .wd{display:inline-block;transition:transform .9s cubic-bezier(.25,.8,.25,1)}
 .player .ly.cur .wd.on{transform:translateY(-2px)}
 /* Pas de lueur par lettre : elle se peignait par-dessus la lettre d'avant. Sur écran tactile, les mots ne se soulèvent pas
@@ -449,7 +440,6 @@ button.at-ln:hover .ok,button.at-ln:focus-visible .ok{text-decoration:underline}
 @media (pointer:coarse){
   .player .ly .wd,.player .ly.cur .wd.on{transform:none;transition:none}
 }
-.player .ly.blocks .lt,.player .ly.blocks.cur .lt{transition:color .7s ease}
 .player .ly-back{font-family:inherit;font-weight:700;font-size:.62em}
 @media (hover:hover){.player .ly:hover{background:rgb(255 255 255/.05)}}
 .player .ly:focus-visible{outline:2px solid rgb(255 255 255/.6);outline-offset:2px}
@@ -648,7 +638,7 @@ html.wr-lock,html.wr-lock body{overflow:hidden}
 @media (min-width:900px){.player[data-view=lyrics] .ly .ly-back{left:.32em;top:calc(100% - .5em)}.player[data-view=lyrics] .ly.v-right .ly-back{left:auto;right:.32em}.player[data-view=lyrics] .ly.only-back .ly-back{top:.36em}}
 /* Pause marquée dans l'Atelier : les paroles restent, en gris. */
 .p-lyrics .ly{transition:color .9s ease,opacity .9s ease}
-.player .p-lyrics.hush .ly .lt,.player .p-lyrics.hush .ly .lt.mid{color:rgb(255 255 255/.3)!important;background:none!important;text-shadow:none!important;transition:color .5s ease}
+.player .p-lyrics.hush .ly .wd::after{opacity:0!important;transition:opacity .5s ease!important}
 .player .p-lyrics.hush .ly .wd{transform:none!important}
 /* Fin des paroles : tout s'efface, il reste le fond aux couleurs de la pochette. */
 .player .p-lyrics.over .ly,.player .p-lyrics.over .ly-gap{opacity:0;transition:opacity 1.6s ease;pointer-events:none}
@@ -857,13 +847,14 @@ h1.eyebrow{font-family:var(--body);font-size:clamp(15px,1.6vw,18px);line-height:
 .player .ly{--on:#fff;--off:rgb(255 255 255/.2);--dim:rgb(255 255 255/.2)}
 .player .ly.v-color{--on:color-mix(in srgb,var(--vc) 58%,#fff);--off:color-mix(in srgb,var(--vc) 30%,transparent);--dim:color-mix(in srgb,var(--vc) 30%,transparent)}
 
-/* Brume légère : une copie floue de la lettre, placée DERRIÈRE les lettres du mot (jamais d'ombre sur .lt lui-même : elle tachait les lettres voisines). */
-.player .ly .wd{isolation:isolate}
-.player .ly .lt{position:relative}
-.player .ly:not(.blocks) .lt.glow::before{content:attr(data-c);position:absolute;z-index:-1;left:0;top:0;line-height:normal;color:transparent;text-shadow:0 0 .3em var(--on);opacity:0;pointer-events:none;animation:ly-mist 1.6s ease-out}
-@keyframes ly-mist{0%{opacity:0}30%{opacity:.5}100%{opacity:0}}
-.player .p-lyrics.hush .ly .lt::before{animation:none!important}
-@media (prefers-reduced-motion:reduce){.player .ly .lt.glow::before{animation:none!important}}
+/* Surlignage en couche séparée : .wd garde son texte gris, ::after pose la même écriture en blanc par-dessus. Un masque au bord doux
+   (--a → --b, en % du mot, voir fillLine) la dévoile. La brume est l'ombre de cette couche, dévoilée avec elle, puis elle se dissipe. */
+.player .ly .wd{position:relative}
+.player .ly .wd::after{content:attr(data-w);position:absolute;inset:-.4em;padding:.4em;color:var(--on);opacity:0;pointer-events:none;text-shadow:0 0 .34em transparent;transition:opacity 1.4s cubic-bezier(.45,.05,.45,1),text-shadow 1.4s ease}
+.player .ly .wd.on::after{opacity:1;transition:opacity 0s,text-shadow 1.6s ease}
+.player .ly:not(.blocks) .wd.on:not(.full)::after{text-shadow:0 0 .34em color-mix(in srgb,var(--on) 55%,transparent);transition:none}
+.player .ly:not(.blocks) .wd:not(.full)::after{--ma:linear-gradient(90deg,#000 calc(.4em + (100% - .8em)*var(--a,0)/100),transparent calc(.4em + (100% - .8em)*var(--b,0)/100));-webkit-mask-image:var(--ma);mask-image:var(--ma)}
+.player .ly.blocks .wd.on::after{transition:opacity .7s ease}
 
 /* 27.2 : titres bonus, en bas de chaque album officiel. */
 .bonus{display:grid;gap:14px;margin-top:44px;padding-top:26px;border-top:1px solid var(--line)}

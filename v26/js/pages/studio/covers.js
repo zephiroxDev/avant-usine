@@ -1,11 +1,11 @@
 // Studio : infos (album-info.js) et pochettes des albums officiels. Les fichiers partent tels quels, sans aucune compression.
-import { h } from '../../core/dom.js?v=202701010010';
-import { act, upload, removeFile } from '../../core/api.js?v=202701010010';
-import * as albums from '../../core/albums.js?v=202701010010';
-import { still, heroCover } from '../../ui/album.js?v=202701010010';
-import { progressButton } from '../../ui/motion.js?v=202701010010';
-import { albumInfo } from './album-info.js?v=202701010010';
-import { toast, confirm } from '../../ui/overlay.js?v=202701010010';
+import { h } from '../../core/dom.js?v=202701011930';
+import { act, upload, removeFile } from '../../core/api.js?v=202701011930';
+import * as albums from '../../core/albums.js?v=202701011930';
+import { still, heroCover } from '../../ui/album.js?v=202701011930';
+import { progressButton } from '../../ui/motion.js?v=202701011930';
+import { albumInfo } from './album-info.js?v=202701011930';
+import { toast, confirm } from '../../ui/overlay.js?v=202701011930';
 
 export const BUCKET = 'au-album-covers', MAX = 50 * 1024 * 1024;
 export const TYPES = { still: { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/avif': 'avif', 'image/gif': 'gif' }, motion: { 'video/mp4': 'mp4', 'video/webm': 'webm', 'image/gif': 'gif', 'image/webp': 'webp', 'image/avif': 'avif' } };

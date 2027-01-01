@@ -1,15 +1,15 @@
 // En-tête, onglets, mini-lecteur et lecteur plein écran.
-import { h, icon, clock } from '../core/dom.js?v=202701010010';
-import { on } from '../core/bus.js?v=202701010010';
-import * as player from '../core/player.js?v=202701010010';
-import { getLyrics, locate, lineLetters, gapsOf, backSpan, backWindow } from '../core/lyrics.js?v=202701010010';
-import { makeGap } from './gap-count.js?v=202701010010';
-import { credits } from '../core/credits.js?v=202701010010';
-import { go } from '../router.js?v=202701010010';
-import { favButton, addToPlaylist, markCurrent } from './track.js?v=202701010010';
-import { toast } from './overlay.js?v=202701010010';
-import { account } from '../core/account.js?v=202701010010';
-import { buildFooter } from './footer.js?v=202701010010';
+import { h, icon, clock } from '../core/dom.js?v=202701011930';
+import { on } from '../core/bus.js?v=202701011930';
+import * as player from '../core/player.js?v=202701011930';
+import { getLyrics, locate, lineLetters, gapsOf, backSpan, backWindow } from '../core/lyrics.js?v=202701011930';
+import { makeGap } from './gap-count.js?v=202701011930';
+import { credits } from '../core/credits.js?v=202701011930';
+import { go } from '../router.js?v=202701011930';
+import { favButton, addToPlaylist, markCurrent } from './track.js?v=202701011930';
+import { toast } from './overlay.js?v=202701011930';
+import { account } from '../core/account.js?v=202701011930';
+import { buildFooter } from './footer.js?v=202701011930';
 
 const TABS = [
   ['accueil', 'Accueil', '/', 'home'],
@@ -29,7 +29,7 @@ export function buildShell(app) {
     e.preventDefault();
     clearTimeout(tapTimer);
     taps++;
-    if (taps === 7) { taps = 0; import('./apply.js?v=202701010010').then((m) => m.openApplication()); return; }
+    if (taps === 7) { taps = 0; import('./apply.js?v=202701011930').then((m) => m.openApplication()); return; }
     tapTimer = setTimeout(() => { taps = 0; go('/compte'); }, 600);
   });
   /** 27.0 : la loupe se déplie en champ ; Entrée cherche, Échap ou un clic ailleurs la replie. */
@@ -246,7 +246,7 @@ export function buildShell(app) {
         idSub.textContent = [t.artist, t.volume.title].filter(Boolean).join(' · ');
         songLink.href = '#/ma-musique/sur-cet-appareil';
         songLink.textContent = 'Voir mes musiques importées';
-        actions.replaceChildren(toVolume(t), h('button.btn.btn-line.btn-sm', { type: 'button', onclick: () => { api.close(false); import('../pages/community/studio.js?v=202701010010').then((m) => m.openStudio(t.key)); } }, icon('lyrics'), h('span', { text: 'Synchroniser dans l’Atelier' })));
+        actions.replaceChildren(toVolume(t), h('button.btn.btn-line.btn-sm', { type: 'button', onclick: () => { api.close(false); import('../pages/community/studio.js?v=202701011930').then((m) => m.openStudio(t.key)); } }, icon('lyrics'), h('span', { text: 'Synchroniser dans l’Atelier' })));
         if (view === 'lyrics') loadLyrics();
         if (view === 'queue') paintQueue();
         return;
@@ -303,10 +303,10 @@ export function buildShell(app) {
       const voices = data.voices || [];
       lineEls = data.lines.map((text, i) => {
         // Chœurs entre parenthèses : sous la ligne principale, en plus petit.
-        // Chaque lettre est un élément (remplissage progressif, dégradé doux), regroupées par mot :
-        // un mot chanté s'éclaire et se soulève légèrement, comme dans la vidéo de référence.
+        // 27.2 : le texte gris ne change jamais. Chaque mot porte par-dessus une copie blanche (.wd::after) qu'un voile doux dévoile
+        // en glissant (voir fillLine) : le surlignage est une couche à part, sans conflit avec les lettres (idée d'Iloan).
         const letters = lineLetters(text);
-        const spans = [], words = [];
+        const words = [];
         const row = (list, cls) => {
           if (!list.length) return null;
           const out = [];
@@ -315,13 +315,13 @@ export function buildShell(app) {
             const { ch, i: at } = list[k];
             if (/\s/.test(ch)) {
               // « ? ! : ; » » restent collés au mot d'avant (espace fine insécable) : jamais seuls en début de ligne.
-              if (word && /^[?!:;»]$/.test(list[k + 1]?.ch || '')) { word.append(' '); continue; }
+              if (word && /^[?!:;»]$/.test(list[k + 1]?.ch || '')) { word.dataset.w += ' '; continue; }
               word = null; out.push(document.createTextNode(' ')); continue;
             }
-            if (!word) { word = h('span.wd'); word._at = at; words.push(word); out.push(word); }
-            const s = h('span.lt', { text: ch });
-            s._at = at; s.dataset.c = ch; spans.push(s); word.append(s);
+            if (!word) { word = h('span.wd'); word.dataset.w = ''; word._at = at; words.push(word); out.push(word); }
+            word.dataset.w += ch; word._n = at + 1 - word._at;
           }
+          for (const w of words) w.textContent = w.dataset.w;
           return h('span.' + cls, { 'aria-hidden': 'true' }, out);
         };
         const v = voices[i];
@@ -330,12 +330,12 @@ export function buildShell(app) {
           row(letters.main, 'ly-main'), row(letters.back, 'ly-back'));
         if (v?.color) b.style.setProperty('--vc', v.color);
         if (letters.back.length) { b.classList.add('has-back'); if (!letters.main.length) b.classList.add('only-back'); backs.push({ b, el: b.lastElementChild, i, span: null, on: false, extra: 0 }); }
-        b._spans = spans; b._words = words; b._len = letters.length; b._p = -1;
+        b._words = words; b._len = letters.length; b._p = -1;
         // 27.2 : défilement estimé avec chœurs → la phrase et ses chœurs s'éclairent chacun de leur côté (les chœurs à un moment au hasard).
         if (!data.synced && letters.main.length && letters.back.length) {
-          const part = (list, el) => { const at = new Map(list.map((x, k) => [x.i, k])), mine = (x) => el.contains(x); const sp = spans.filter(mine), wo = words.filter(mine);
-            for (const x of [...sp, ...wo]) x._at = at.get(x._at) ?? 0;
-            return { _spans: sp, _words: wo, _len: list.length, _p: -1 }; };
+          const part = (list, el) => { const at = new Map(list.map((x, k) => [x.i, k])), mine = (x) => el.contains(x); const wo = words.filter(mine);
+            for (const x of wo) x._at = at.get(x._at) ?? 0;
+            return { _words: wo, _len: list.length, _p: -1 }; };
           b._parts = [part(letters.main, b.firstElementChild), part(letters.back, b.lastElementChild)];
           b._window = backWindow(data, i);
         }
@@ -510,8 +510,21 @@ export function buildShell(app) {
     /** Remplissage progressif : un dégradé étalé sur plusieurs lettres (27.0, avant : une seule) avance au rythme du chant.
      *  p = avancement de la ligne (0 → 1). À p = 1, toutes les lettres sont entièrement allumées.
      *  Phrase par phrase (blocks) : p vaut 1 dès le début, toute la phrase s'allume d'un coup (fondu CSS). */
-    // 27.2 : balayage lettre après lettre à la vitesse de la voix (vidéo de référence d'Iloan, 31 décembre 2026). Une lettre s'allume au moment
-    // où elle est chantée, jamais avant ; le fondu (très doux) et la brume qui se dissipe derrière elle sont faits en CSS.
+    // 27.2 : le voile. Dans le mot chanté, son bord suit la voix (jamais en avance sur le mot suivant) ; il s'étale sur EDGE lettres.
+    // Une fois le mot chanté, il finit de glisser tout seul, puis disparaît (.full : plus de masque à calculer).
+    const EDGE = 3.5, lit = new Set();
+    let sweepRaf = 0, sweepLast = 0;
+    function veil(w) { const f = (x) => (x / w._n * 100).toFixed(2); w.style.setProperty('--a', f(w._x - EDGE)); w.style.setProperty('--b', f(w._x)); }
+    function sweep(now) {
+      const dt = Math.min(0.05, (now - sweepLast) / 1000); sweepLast = now;
+      for (const w of lit) {
+        const sung = w._q >= w._n - 0.05, aim = sung ? w._n + EDGE : w._q + Math.min(1, w._q);
+        if (aim < w._x - 2) w._x = aim; // retour en arrière dans le morceau
+        else w._x = Math.max(w._x, Math.min(aim, w._x + Math.max((aim - w._x) * 9, sung ? 7 : 0) * dt));
+        if (w._x >= w._n + EDGE - 0.05) { w.classList.add('full'); lit.delete(w); } else veil(w);
+      }
+      sweepRaf = lit.size ? requestAnimationFrame(sweep) : 0;
+    }
     function fillLine(b, p) {
       if (b._parts) {
         const [from, to] = b._window;
@@ -521,9 +534,15 @@ export function buildShell(app) {
       if (b._p === p) return;
       b._p = p;
       const pos = p > 0 ? p * b._len + 0.1 : -1; // 0,1 : arrondi des temps enregistrés
-      for (const w of b._words) w.classList.toggle('on', pos > w._at);
-      for (const s of b._spans) { const on = pos > s._at; if (s._v !== on) { s._v = on; s.classList.toggle('full', on); if (on) s.classList.add('glow'); } }
-      if (!p) { clearTimeout(b._mist); b._mist = setTimeout(() => { for (const s of b._spans) if (!s._v) s.classList.remove('glow'); }, 1700); } // la brume finit de se dissiper pendant le fondu
+      for (const w of b._words) {
+        w._q = pos - w._at;
+        const on = w._q > 0;
+        if (on === !!w._on) continue;
+        w._on = on;
+        if (on) { w._x = 0; w.classList.remove('full'); veil(w); lit.add(w); } else lit.delete(w); // éteint : la couche blanche s'efface en fondu (CSS)
+        w.classList.toggle('on', on);
+      }
+      if (lit.size && !sweepRaf) { sweepLast = performance.now(); sweepRaf = requestAnimationFrame(sweep); }
     }
 
     function paintQueue() {
